@@ -6,6 +6,7 @@ struct CompanionCover: View {
     let title: LocalizedStringKey
     let symbol: String
     var titleID: String = ""
+    var height: CGFloat = 250
 
     var body: some View {
         ZStack(alignment: .bottomLeading) {
@@ -22,7 +23,7 @@ struct CompanionCover: View {
             }
             .foregroundStyle(.white).padding(22)
         }
-        .frame(height: 250)
+        .frame(minHeight: height)
         .clipShape(.rect(cornerRadius: 28))
         .overlay { RoundedRectangle(cornerRadius: 28).strokeBorder(.white.opacity(0.14)) }
     }

@@ -59,8 +59,7 @@ struct StartupOnboardingView: View {
     private var connectionPage: some View {
         OnboardingPageShell(topPadding: 22) {
             VStack(alignment: .leading, spacing: 12) {
-                Text("Choose your voice connection")
-                    .font(.largeTitle.bold())
+                CompanionCover(portrait: "preview-" + ["aria", "bella", "ciel"][selectedClip], title: "Choose your voice connection", symbol: "waveform", height: 180)
                 ForEach(LiveMode.allCases, id: \.self) { mode in
                     VoiceConnectionChoice(mode: mode, selected: connection == mode) { connection = mode }
                         .accessibilityIdentifier("onboarding.mode." + mode.rawValue)
@@ -329,28 +328,34 @@ private struct OnboardingVideoCarousel: View {
             VStack(spacing: 12) {
                 TabView(selection: $selectedClip) {
                     ForEach(Array(clips.enumerated()), id: \.element.resourceName) { index, clip in
-                        ZStack(alignment: .bottomLeading) {
-                            Image("preview-" + clip.resourceName)
-                                .resizable().scaledToFill()
-                                .frame(width: proxy.size.width, height: max(1, proxy.size.height - 72))
-                                .clipped()
-                            if isVisible && playingClip == index && selectedClip == index {
-                                RecordingPlayer(resourceName: clip.resourceName) { playingClip = nil }
+                        HStack(spacing: 14) {
+                            ZStack {
+                                Image("screen-" + clip.resourceName)
+                                    .resizable().aspectRatio(contentMode: .fit)
+                                if isVisible && playingClip == index && selectedClip == index {
+                                    RecordingPlayer(resourceName: clip.resourceName) { playingClip = nil }
+                                }
                             }
-                            LinearGradient(colors: [.clear, .black.opacity(0.72)], startPoint: .center, endPoint: .bottom)
-                                .allowsHitTesting(false)
-                            HStack {
+                            .aspectRatio(0.46, contentMode: .fit)
+                            .clipShape(.rect(cornerRadius: 18))
+                            VStack(alignment: .leading, spacing: 16) {
+                                Image(systemName: "waveform").font(.title2).foregroundStyle(Color.amicaBlue)
                                 Text(LocalizedStringKey(clip.title)).font(.title2.bold())
-                                Spacer()
+                                    .fixedSize(horizontal: false, vertical: true)
                                 Button {
                                     playingClip = playingClip == index ? nil : index
                                 } label: {
                                     Image(systemName: playingClip == index ? "stop.fill" : "play.fill")
-                                        .frame(width: 46, height: 46).background(.regularMaterial, in: Circle())
+                                        .frame(width: 48, height: 48).foregroundStyle(.black)
+                                        .background(Color.amicaBlue, in: Circle())
                                 }
                                 .accessibilityLabel(playingClip == index ? Text("Stop voice preview") : Text("Play voice preview"))
-                            }.foregroundStyle(.white).padding(16)
+                            }
+                            .frame(maxWidth: .infinity, alignment: .leading)
                         }
+                        .padding(14)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        .background(.white.opacity(0.055))
                         .clipShape(.rect(cornerRadius: 24)).tag(index)
                     }
                 }
@@ -397,7 +402,7 @@ private struct RecordingPlayer: UIViewRepresentable {
         let player = AVPlayer(url: url)
         player.isMuted = ScowldTestEnvironment.isRunningTests
         surface.playerLayer.player = player
-        surface.playerLayer.videoGravity = .resizeAspectFill
+        surface.playerLayer.videoGravity = .resizeAspect
         context.coordinator.observer = NotificationCenter.default.addObserver(forName: .AVPlayerItemDidPlayToEndTime, object: player.currentItem, queue: .main) { _ in
             MainActor.assumeIsolated { onEnd() }
         }

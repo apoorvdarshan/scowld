@@ -142,6 +142,12 @@ final class ScowldUITests: XCTestCase {
         let character = app.buttons["onboarding.character.2"]
         reveal(character, in: app)
         character.tap()
+        let play = app.buttons["Play voice preview"].firstMatch
+        reveal(play, in: app)
+        play.tap()
+        let stop = app.buttons["Stop voice preview"].firstMatch
+        XCTAssertTrue(stop.waitForExistence(timeout: 2))
+        waitUntil(stop, "exists == false")
         next.tap()
         waitUntil(app.staticTexts["Choose your voice connection"], "hittable == true")
         XCTAssertFalse(next.isEnabled)
