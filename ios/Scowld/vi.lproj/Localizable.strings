@@ -157,3 +157,5 @@
 "Download LFM3 in Settings" = "Tải LFM3 trong Cài đặt";
 "Voice runs on this iPhone. No API key is required." = "Giọng nói được xử lý trên iPhone này. Không cần khóa API.";
 "Download" = "Tải xuống";
+"Interrupt replies by speaking" = "Ngắt lời bằng giọng nói";
+"Verifying model…" = "Đang xác minh mô hình…";

@@ -157,3 +157,5 @@
 "Download LFM3 in Settings" = "設定でLFM3をダウンロードしてください";
 "Voice runs on this iPhone. No API key is required." = "音声はこのiPhone上で処理されます。APIキーは不要です。";
 "Download" = "ダウンロード";
+"Interrupt replies by speaking" = "話しかけて返答を中断";
+"Verifying model…" = "モデルを検証中…";

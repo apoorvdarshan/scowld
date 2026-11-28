@@ -222,6 +222,7 @@ final class LiveAudioEngine: LiveAudioIO {
         do {
             engine.prepare()
             try engine.start()
+            onPlaybackFinished?()
             logger.info("[LiveAudio] Restarted after an audio route change")
         } catch {
             logger.error("[LiveAudio] Couldn't restart: \(error.localizedDescription, privacy: .public)")

@@ -157,3 +157,5 @@
 "Download LFM3 in Settings" = "Hämta LFM3 i Inställningar";
 "Voice runs on this iPhone. No API key is required." = "Rösten bearbetas på denna iPhone. Ingen API-nyckel behövs.";
 "Download" = "Hämta";
+"Interrupt replies by speaking" = "Avbryt svar genom att prata";
+"Verifying model…" = "Verifierar modellen…";

@@ -22,6 +22,8 @@ nonisolated final class LocalAudioSocket: LiveSocket, @unchecked Sendable {
     private let lock = NSLock()
     private var closed = false
     private var generation = 0
+    private let allowsInterruption: Bool
+    private var generatingReply = false
     private var engine: LFMAudio? // inference queue only
     private let events: AsyncThrowingStream<String, Error>.Continuation
     private var reader: AsyncThrowingStream<String, Error>.Iterator
@@ -38,6 +40,7 @@ nonisolated final class LocalAudioSocket: LiveSocket, @unchecked Sendable {
         events = stream.continuation
         reader = stream.stream.makeAsyncIterator()
         instructions = config.instructions
+        allowsInterruption = config.allowsInterruption
         queue.async { [self] in
             guard !lock.withLock({ closed }) else { return }
             let files = LFMFiles.assets.map { LFMFiles.directory.appending(path: $0.name).path }
@@ -56,7 +59,7 @@ nonisolated final class LocalAudioSocket: LiveSocket, @unchecked Sendable {
         return message
     }
     func send(_ text: String) async throws {
-        guard !lock.withLock({ closed }), let pcm = Data(base64Encoded: text), !pcm.isEmpty else { return }
+        guard !lock.withLock({ closed || (!allowsInterruption && generatingReply) }), let pcm = Data(base64Encoded: text), !pcm.isEmpty else { return }
         let rms = pcm.withUnsafeBytes { bytes in
             var sum = 0.0
             for i in stride(from: 0, to: bytes.count - 1, by: 2) {
@@ -82,10 +85,14 @@ nonisolated final class LocalAudioSocket: LiveSocket, @unchecked Sendable {
         guard quietBytes >= 19_200 || speech.count >= 16_000 * 2 * 20 else { return }
         let utterance = speech
         speech.removeAll(); quietBytes = 0
-        let id = lock.withLock { generation }
+        let id = lock.withLock {
+            generatingReply = true
+            return generation
+        }
         queue.async { [self] in respond(to: utterance, generation: id) }
     }
     private func respond(to pcm: Data, generation id: Int) {
+        defer { lock.withLock { if generation == id { generatingReply = false } } }
         let cancelled = { [self] in lock.withLock { closed || generation != id } }
         guard !cancelled(), let engine else { return }
         var transcript = Data()

@@ -157,3 +157,5 @@
 "Download LFM3 in Settings" = "Скачайте LFM3 в настройках";
 "Voice runs on this iPhone. No API key is required." = "Голос обрабатывается на этом iPhone. Ключ API не нужен.";
 "Download" = "Скачать";
+"Interrupt replies by speaking" = "Прерывать ответы голосом";
+"Verifying model…" = "Проверка модели…";

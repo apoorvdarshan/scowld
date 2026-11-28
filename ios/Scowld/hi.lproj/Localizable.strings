@@ -157,3 +157,5 @@
 "Download LFM3 in Settings" = "सेटिंग्स में LFM3 डाउनलोड करें";
 "Voice runs on this iPhone. No API key is required." = "आवाज़ इसी iPhone पर संसाधित होती है। API कुंजी की ज़रूरत नहीं है।";
 "Download" = "डाउनलोड करें";
+"Interrupt replies by speaking" = "बोलकर जवाब बीच में रोकें";
+"Verifying model…" = "मॉडल सत्यापित हो रहा है…";

@@ -157,3 +157,5 @@
 "Download LFM3 in Settings" = "Ayarlardan LFM3’ü indirin";
 "Voice runs on this iPhone. No API key is required." = "Ses bu iPhone’da işlenir. API anahtarı gerekmez.";
 "Download" = "İndir";
+"Interrupt replies by speaking" = "Konuşarak yanıtları kes";
+"Verifying model…" = "Model doğrulanıyor…";

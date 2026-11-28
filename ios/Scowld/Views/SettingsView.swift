@@ -7,6 +7,7 @@ struct SettingsView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.openURL) private var openURL
     @State private var selectedLanguageID = HostedServiceConfig.deviceLanguageID
+    @AppStorage(LiveConversation.interruptionKey) private var allowsInterruption = true
     @State private var showAICaption = false
     @State private var isLoadingSettings = false
     @State private var selectedAIProviderID = AIProvider.gemini.rawValue
@@ -78,6 +79,11 @@ struct SettingsView: View {
                                     guard !isLoadingSettings else { return }
                                     saveDisplaySettings()
                                 }
+                        }
+                        settingRow {
+                            Toggle("Interrupt replies by speaking", isOn: $allowsInterruption)
+                                .tint(.amicaBlue)
+                                .accessibilityIdentifier("settings.voiceInterruption")
                         }
                     }
 
@@ -268,9 +274,21 @@ struct SettingsView: View {
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
                 } else if let task = download.task {
-                    HStack(spacing: 10) {
-                        ProgressView().tint(.amicaBlue)
-                        Text("Downloading and verifying LFM3…").font(.subheadline)
+                    TimelineView(.periodic(from: .now, by: 0.25)) { _ in
+                        let bytes = download.progress.completedUnitCount
+                        let fraction = Double(bytes) / Double(LFMFiles.totalBytes)
+                        VStack(alignment: .leading, spacing: 5) {
+                            ProgressView(value: fraction).tint(.amicaBlue)
+                            HStack {
+                                Text(verbatim: ByteCountFormatter.string(fromByteCount: bytes, countStyle: .file)
+                                    + " / " + ByteCountFormatter.string(fromByteCount: LFMFiles.totalBytes, countStyle: .file))
+                                Spacer()
+                                Text(fraction, format: .percent.precision(.fractionLength(0)).rounded(rule: .down))
+                            }
+                            .font(.caption.monospacedDigit())
+                            .foregroundStyle(.secondary)
+                            if bytes == LFMFiles.totalBytes { Text("Verifying model…").font(.caption) }
+                        }
                     }
                     Button("Cancel download") { task.cancel() }
                         .buttonStyle(.bordered)

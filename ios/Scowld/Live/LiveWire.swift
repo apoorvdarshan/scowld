@@ -8,6 +8,7 @@ nonisolated struct LiveSessionConfig: Sendable, Equatable {
     let voice: String
     let apiKey: String
     let instructions: String
+    var allowsInterruption = true
 }
 
 /// What a provider says during a live session, in one shared vocabulary.
@@ -147,7 +148,7 @@ nonisolated struct GeminiLiveWire: LiveWire {
         let model = config.model.hasPrefix("models/") ? config.model : "models/\(config.model)"
         var resumption: [String: Any] = [:]
         if let resumptionHandle { resumption["handle"] = resumptionHandle }
-        let setup: [String: Any] = [
+        var setup: [String: Any] = [
             "model": model,
             "generationConfig": [
                 "responseModalities": ["AUDIO"],
@@ -161,6 +162,9 @@ nonisolated struct GeminiLiveWire: LiveWire {
             "contextWindowCompression": ["slidingWindow": [String: Any]()],
             "sessionResumption": resumption,
         ]
+        if !config.allowsInterruption {
+            setup["realtimeInputConfig"] = ["activityHandling": "NO_INTERRUPTION"]
+        }
         return [LiveJSON.string(["setup": setup])]
     }
 
@@ -257,7 +261,7 @@ nonisolated struct OpenAIRealtimeWire: LiveWire {
             "audio": [
                 "input": [
                     "format": ["type": "audio/pcm", "rate": 24_000],
-                    "turn_detection": ["type": "semantic_vad", "create_response": true, "interrupt_response": true],
+                    "turn_detection": ["type": "semantic_vad", "create_response": true, "interrupt_response": config.allowsInterruption],
                 ],
                 "output": [
                     "format": ["type": "audio/pcm", "rate": 24_000],

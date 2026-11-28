@@ -28,6 +28,9 @@ nonisolated final class LiveSession: @unchecked Sendable {
     private var isReady = false
     private var isClosed = false
     private var queued: [(message: String, audioBytes: Int)] = []
+    private var replyGenerating = false
+    private var replyPlaying = false
+    private var protectedUntil: TimeInterval = 0
     private var hasEmittedAudio = false
     private var queuedAudioBytes = 0
     private var resumptionHandle: String?
@@ -72,7 +75,33 @@ nonisolated final class LiveSession: @unchecked Sendable {
 
     func send(audio pcm16: Data) {
         guard !pcm16.isEmpty else { return }
-        enqueue(wire.audioMessage(pcm16), audioBytes: pcm16.count)
+        let silence = !config.allowsInterruption && lock.withLock {
+            replyGenerating || replyPlaying || ProcessInfo.processInfo.systemUptime < protectedUntil
+        }
+        // Keep realtime audio clocks moving, but never replay speech from a protected reply.
+        let input = silence ? Data(repeating: 0, count: pcm16.count) : pcm16
+        enqueue(wire.audioMessage(input), audioBytes: input.count)
+    }
+
+    func protectReplyPlayback(_ chunk: LipSyncChunk) {
+        guard !config.allowsInterruption else { return }
+        if config.provider == .openaiLive {
+            // GPT-Live can stream silence and has no turn-complete event. Protect
+            // audible output on the playback timeline, including short speech gaps.
+            guard let lastSpeech = chunk.levels.lastIndex(where: { $0 > 0.005 }) else { return }
+            let end = ProcessInfo.processInfo.systemUptime + chunk.delay + Double(lastSpeech + 1) * chunk.step
+            lock.withLock { protectedUntil = max(protectedUntil, end + 0.3) }
+        } else {
+            lock.withLock { replyGenerating = true; replyPlaying = true }
+        }
+    }
+
+    func finishReplyPlayback() {
+        lock.withLock { replyPlaying = false }
+    }
+
+    func finishReplyGeneration() {
+        lock.withLock { replyGenerating = false }
     }
 
     func send(text: String, image: Data? = nil) {

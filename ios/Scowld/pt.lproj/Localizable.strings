@@ -157,3 +157,5 @@
 "Download LFM3 in Settings" = "Baixe LFM3 nos Ajustes";
 "Voice runs on this iPhone. No API key is required." = "A voz é processada neste iPhone. Não é necessária uma chave de API.";
 "Download" = "Baixar";
+"Interrupt replies by speaking" = "Interromper respostas ao falar";
+"Verifying model…" = "Verificando o modelo…";

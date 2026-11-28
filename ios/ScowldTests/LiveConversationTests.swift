@@ -225,6 +225,26 @@ final class LiveConversationTests: XCTestCase {
         XCTAssertEqual(truncate["audio_end_ms"] as? Int, 400)
     }
 
+    func testDisablingInterruptionSendsSilenceUntilTheReplyFinishesPlaying() async throws {
+        let h = makeConversation(.openai)
+        UserDefaults.standard.set(false, forKey: LiveConversation.interruptionKey)
+        h.conversation.start()
+        let socket = try XCTUnwrap(h.sockets.last)
+        let audio = try XCTUnwrap(h.audio())
+        await waitUntil { h.conversation.phase == .live }
+        socket.deliver(audioDelta(pcm(100), item: "reply"))
+        await waitUntil { h.conversation.isAssistantSpeaking }
+        socket.deliver(#"{"type":"input_audio_buffer.speech_started"}"#)
+        socket.deliver(#"{"type":"response.done"}"#)
+        let speech = pcm(6, value: 7)
+        audio.speak(speech)
+        await waitUntil { socket.sentJSON.contains { $0["audio"] as? String == Data(repeating: 0, count: 6).base64EncodedString() } }
+        XCTAssertEqual(audio.stopPlaybackCount, 0)
+        audio.finishPlayback()
+        audio.speak(speech)
+        await waitUntil { socket.sentJSON.contains { $0["audio"] as? String == speech.base64EncodedString() } }
+    }
+
     func testGeminiInterruptionStopsPlaybackWithoutATruncate() async throws {
         let h = makeConversation(.gemini)
         h.conversation.start()

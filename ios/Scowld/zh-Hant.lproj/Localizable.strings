@@ -157,3 +157,5 @@
 "Download LFM3 in Settings" = "在設定中下載 LFM3";
 "Voice runs on this iPhone. No API key is required." = "語音會在這部 iPhone 上處理，無需 API 金鑰。";
 "Download" = "下載";
+"Interrupt replies by speaking" = "說話時打斷回覆";
+"Verifying model…" = "正在驗證模型…";
