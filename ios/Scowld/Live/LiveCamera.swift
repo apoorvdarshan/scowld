@@ -14,10 +14,11 @@ nonisolated final class LiveCamera: NSObject, AVCaptureVideoDataOutputSampleBuff
     static let encodeInterval: TimeInterval = 0.5
     static let maximumSide: CGFloat = 512
 
-    private let session = AVCaptureSession()
+    // Created on the capture queue only when the user enables camera vision.
+    private lazy var session = AVCaptureSession()
     private let queue = DispatchQueue(label: "com.scowld.live.camera")
-    private let output = AVCaptureVideoDataOutput()
-    private let context = CIContext()
+    private lazy var output = AVCaptureVideoDataOutput()
+    private lazy var context = CIContext()
     private let lock = NSLock()
     private var latest: Data?
     private var lastEncodedAt: TimeInterval = 0
@@ -56,7 +57,7 @@ nonisolated final class LiveCamera: NSObject, AVCaptureVideoDataOutputSampleBuff
 
     func stop() {
         queue.async { [self] in
-            if session.isRunning {
+            if isConfigured, session.isRunning {
                 session.stopRunning()
                 logger.info("[Camera] Stopped")
             }

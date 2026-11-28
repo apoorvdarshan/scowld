@@ -150,7 +150,6 @@ struct HomeView: View {
         .onAppear {
             HostedServiceConfig.applyBYOKDefaults()
             refreshProviderKey()
-            ScowldAudioSession.configureAmicaWebAudioPlayback()
             connectLiveConversation()
 
             // Tests and screenshot previews never prompt for, or use, the microphone
@@ -450,8 +449,8 @@ struct HomeView: View {
     private func refreshProviderKey() {
         let provider = HostedServiceConfig.selectedProvider()
         selectedProvider = provider
-        hasProviderKey = KeychainManager.exists(key: provider.keychainKey)
         liveMode = HostedServiceConfig.liveMode()
+        hasProviderKey = liveMode != .ownKey || KeychainManager.exists(key: provider.keychainKey)
         if !supportsCamera { cameraOn = false; camera.stop() }
     }
 
@@ -716,53 +715,18 @@ class AmicaLocalServer {
     private func handleClient(_ client: Int32) {
         defer { close(client) }
 
-        // Read full request (headers + body)
-        var allData = Data()
-        var buffer = [UInt8](repeating: 0, count: 65536)
-        let separator = Data([0x0D, 0x0A, 0x0D, 0x0A]) // \r\n\r\n
-        var contentLength = 0
-        var headerEnd = 0
-
-        // First read — usually gets headers + body for small requests
-        let firstRead = read(client, &buffer, buffer.count)
-        guard firstRead > 0 else { return }
-        allData.append(contentsOf: buffer[0..<firstRead])
-
-        // Find header/body boundary
-        guard let sepRange = allData.range(of: separator) else { return }
-        headerEnd = sepRange.upperBound
-
-        // Parse Content-Length
-        if let hdrStr = String(data: allData[0..<sepRange.lowerBound], encoding: .utf8) {
-            for line in hdrStr.components(separatedBy: "\r\n") {
-                if line.lowercased().hasPrefix("content-length:") {
-                    contentLength = Int(line.dropFirst("content-length:".count).trimmingCharacters(in: .whitespaces)) ?? 0
-                }
-            }
+        // The companion only serves files. Start responding as soon as the headers
+        // arrive, without waiting for a request body or an idle socket timeout.
+        var headers = Data()
+        var buffer = [UInt8](repeating: 0, count: 8192)
+        let separator = Data([13, 10, 13, 10])
+        while headers.range(of: separator) == nil {
+            guard headers.count < 65536 else { return }
+            let count = read(client, &buffer, buffer.count)
+            guard count > 0 else { return }
+            headers.append(contentsOf: buffer.prefix(count))
         }
-
-        // If we know Content-Length, read until we have it all
-        if contentLength > 0 {
-            let totalNeeded = headerEnd + contentLength
-            while allData.count < totalNeeded {
-                let n = read(client, &buffer, min(buffer.count, totalNeeded - allData.count))
-                if n <= 0 { break }
-                allData.append(contentsOf: buffer[0..<n])
-            }
-        } else {
-            // No Content-Length — try reading more with a short poll
-            var pollFd = pollfd(fd: client, events: Int16(POLLIN), revents: 0)
-            while Darwin.poll(&pollFd, 1, 50) > 0 { // 50ms timeout
-                let n = read(client, &buffer, buffer.count)
-                if n <= 0 { break }
-                allData.append(contentsOf: buffer[0..<n])
-            }
-        }
-
-        // Body = everything after headers
-        let requestBody: Data? = headerEnd < allData.count ? Data(allData[headerEnd...]) : nil
-
-        let headerStr = String(data: allData[0..<sepRange.lowerBound], encoding: .utf8) ?? ""
+        let headerStr = String(decoding: headers, as: UTF8.self)
         let lines = headerStr.components(separatedBy: "\r\n")
         guard let firstLine = lines.first else { return }
 

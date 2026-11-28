@@ -15,7 +15,7 @@ nonisolated private final class WakeMicrophone: @unchecked Sendable {
 
     private let queue = DispatchQueue(label: "com.apoorvdarshan.Scowld.wake-microphone", qos: .userInitiated)
     // Touched only on `queue`.
-    private let engine = AVAudioEngine()
+    private var engine: AVAudioEngine?
     private var hasInputTap = false
 
     /// Starts feeding microphone buffers to `append` (on an audio thread), then
@@ -28,6 +28,8 @@ nonisolated private final class WakeMicrophone: @unchecked Sendable {
                 try session.setCategory(.playAndRecord, mode: .default, options: [.defaultToSpeaker, .allowBluetoothHFP, .mixWithOthers])
                 try session.setActive(true, options: .notifyOthersOnDeactivation)
 
+                let engine = self.engine ?? AVAudioEngine()
+                self.engine = engine
                 let input = engine.inputNode
                 let format = input.outputFormat(forBus: 0)
                 guard format.sampleRate > 0, format.channelCount > 0 else { throw Failure.invalidInputFormat }
@@ -61,6 +63,7 @@ nonisolated private final class WakeMicrophone: @unchecked Sendable {
     }
 
     private func stopEngine() {
+        guard let engine else { return }
         if engine.isRunning {
             engine.stop()
         }
@@ -78,7 +81,7 @@ final class HandsFreeWakeListener: NSObject {
     var isRunning = false
     var heardText = ""
 
-    private let speechRecognizer = SFSpeechRecognizer(locale: Locale(identifier: "en-US"))
+    @ObservationIgnored private lazy var speechRecognizer = SFSpeechRecognizer(locale: Locale(identifier: "en-US"))
     private let microphone = WakeMicrophone()
     private var recognitionRequest: SFSpeechAudioBufferRecognitionRequest?
     private var recognitionTask: SFSpeechRecognitionTask?
