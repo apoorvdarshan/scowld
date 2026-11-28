@@ -14,12 +14,12 @@
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "eslint": "^10.16.0",
-    "fast-check": "4.10.2",
-    "fast-xml-parser": "5.12.0",
+    "fast-check": "4.11.0",
+    "fast-xml-parser": "5.12.1",
     "globals": "^17.14.0",
-    "html-validate": "^11.18.0",
-    "vitest": "5.1.0",
-    "wrangler": "^4.158.0"
+    "html-validate": "^11.22.1",
+    "vitest": "5.1.2",
+    "wrangler": "^4.168.0"
   },
   "allowScripts": {
     "esbuild@0.28.2": true,
