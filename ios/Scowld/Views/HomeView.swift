@@ -714,6 +714,8 @@ class AmicaLocalServer {
 
     private func handleClient(_ client: Int32) {
         defer { close(client) }
+        var suppressSignal: Int32 = 1
+        setsockopt(client, SOL_SOCKET, SO_NOSIGPIPE, &suppressSignal, socklen_t(MemoryLayout<Int32>.size))
 
         // The companion only serves files. Start responding as soon as the headers
         // arrive, without waiting for a request body or an idle socket timeout.
@@ -784,12 +786,22 @@ class AmicaLocalServer {
         header += "Connection: close\r\n"
         header += "\r\n"
 
-        let headerData = Data(header.utf8)
-        headerData.withUnsafeBytes { ptr in
-            _ = write(client, ptr.baseAddress!, headerData.count)
+        if writeAll(Data(header.utf8), to: client) {
+            _ = writeAll(data, to: client)
         }
-        data.withUnsafeBytes { ptr in
-            _ = write(client, ptr.baseAddress!, data.count)
+    }
+
+    // Large VRMs need the full advertised Content-Length even after a short write.
+    private func writeAll(_ data: Data, to client: Int32) -> Bool {
+        data.withUnsafeBytes { bytes in
+            var offset = 0
+            while offset < bytes.count {
+                let sent = write(client, bytes.baseAddress!.advanced(by: offset), bytes.count - offset)
+                if sent < 0, errno == EINTR { continue }
+                guard sent > 0 else { return false }
+                offset += sent
+            }
+            return true
         }
     }
 
@@ -801,10 +813,7 @@ class AmicaLocalServer {
         header += "Access-Control-Max-Age: 86400\r\n"
         header += "Connection: close\r\n"
         header += "\r\n"
-        let headerData = Data(header.utf8)
-        headerData.withUnsafeBytes { ptr in
-            _ = write(client, ptr.baseAddress!, headerData.count)
-        }
+        _ = writeAll(Data(header.utf8), to: client)
     }
 
     static func mimeType(for ext: String) -> String {
@@ -1009,7 +1018,12 @@ struct AmicaFullView: UIViewRepresentable {
         }
 
         func setRuntimeActive(_ active: Bool) {
+            let wasActive = isRuntimeActive
             isRuntimeActive = active
+            if active, !wasActive {
+                // WebKit can lay out the 3D canvas at zero size while its tab is hidden.
+                webView?.evaluateJavaScript("requestAnimationFrame(() => window.dispatchEvent(new Event('resize'))); void 0;")
+            }
             if !active {
                 stopLipSync()
             }
@@ -1108,6 +1122,10 @@ struct AmicaFullView: UIViewRepresentable {
 
         // MARK: Navigation
 
+        func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
+            webView.reload()
+        }
+
         func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
             logger.info("[Amica] Page loaded")
             // Force full-screen coverage via CSS
@@ -1115,6 +1133,13 @@ struct AmicaFullView: UIViewRepresentable {
                 var s = document.createElement('style');
                 s.textContent = 'html, body { margin: 0; padding: 0; width: 100%; height: 100%; } body { padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); box-sizing: border-box; } canvas { position: fixed !important; top: 0 !important; left: 0 !important; width: 100vw !important; height: 100vh !important; }';
                 document.head.appendChild(s);
+                // Size changes from detaching/reattaching the tab are not always window resizes.
+                let observer = new ResizeObserver(entries => {
+                    if (entries.some(entry => entry.contentRect.width > 0 && entry.contentRect.height > 0)) {
+                        window.dispatchEvent(new Event('resize'));
+                    }
+                });
+                observer.observe(document.documentElement);
                 var vm = document.querySelector('meta[name=viewport]');
                 if (vm) vm.content = 'width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no';
             """)
