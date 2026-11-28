@@ -57,53 +57,97 @@ struct StartupOnboardingView: View {
     }
 
     private var connectionPage: some View {
-        OnboardingPageShell(topPadding: 22) {
-            VStack(alignment: .leading, spacing: 12) {
-                CompanionCover(portrait: "preview-" + ["aria", "bella", "ciel"][selectedClip], title: "Choose your voice connection", symbol: "waveform", height: 180)
-                ForEach(LiveMode.allCases, id: \.self) { mode in
-                    VoiceConnectionChoice(mode: mode, selected: connection == mode) { connection = mode }
-                        .accessibilityIdentifier("onboarding.mode." + mode.rawValue)
-                }
-                if connection == .ownKey {
-                    HStack {
-                        Label("Provider", systemImage: "network")
+        OnboardingPageShell(topPadding: 24) {
+            VStack(alignment: .leading, spacing: 24) {
+                VStack(alignment: .leading, spacing: 14) {
+                    HStack(spacing: 8) {
+                        Image(systemName: "waveform")
+                        Text("Voice").textCase(.uppercase).tracking(1.8)
                         Spacer()
-                        Picker("Provider", selection: $provider) {
-                            ForEach(AIProvider.allCases.filter { $0 != .lfm }, id: \.self) { item in
-                                Text(item.displayName).tag(item)
-                            }
-                        }
-                        .labelsHidden().tint(.orange)
+                        Text(verbatim: "03 / 04").monospacedDigit()
                     }
-                    .padding(12).background(.orange.opacity(0.08), in: .rect(cornerRadius: 14))
+                    .font(.caption.weight(.semibold)).foregroundStyle(Color.amicaBlue)
+                    Text("Choose your voice connection")
+                        .font(.largeTitle.weight(.semibold)).tracking(-0.8)
+                        .accessibilityAddTraits(.isHeader)
                 }
-                if connection == .onDevice {
-                    let download = LFMDownload.shared
-                    Text("Pause briefly after speaking so LFM3 knows you’ve finished.").font(.footnote)
-                    if download.installed {
-                        Label("Available offline · Audio only", systemImage: "checkmark.circle")
-                    } else if let task = download.task {
-                        TimelineView(.periodic(from: .now, by: 0.25)) { _ in
-                            ProgressView(value: download.progress.fractionCompleted) {
-                                Text(download.progress.fractionCompleted, format: .percent)
-                            }
+
+                VStack(spacing: 0) {
+                    ForEach(LiveMode.allCases, id: \.self) { mode in
+                        if mode != .premium { Divider().padding(.leading, 52) }
+                        VoiceConnectionChoice(mode: mode, selected: connection == mode) { connection = mode }
+                            .accessibilityIdentifier("onboarding.mode." + mode.rawValue)
+                        if connection == mode && mode == .ownKey {
+                            providerMenu.padding([.horizontal, .bottom], 14)
                         }
-                        Button("Cancel download") { task.cancel() }
-                    } else {
-                        Button("Download LFM3 (1.27 GB)") { download.start() }
-                            .buttonStyle(.borderedProminent)
-                            .tint(.amicaBlue)
-                        Text("You can download it later in Settings.").font(.footnote)
+                        if connection == mode && mode == .onDevice {
+                            VStack(alignment: .leading, spacing: 10) { offlineSetup }
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .padding([.horizontal, .bottom], 16)
+                        }
                     }
-                    if let error = download.error { Text(error).font(.caption).foregroundStyle(.red) }
-                } else if connection == .premium || (connection == .ownKey && provider.cameraSupport != .unsupported) {
-                    Label("Turn on the camera and show her things.", systemImage: "eye").font(.footnote)
                 }
+                .background(.white.opacity(0.055), in: .rect(cornerRadius: 20))
+                .overlay { RoundedRectangle(cornerRadius: 20).strokeBorder(.white.opacity(0.1)) }
+
                 if connection != nil {
-                    Toggle("Interrupt replies by speaking", isOn: $allowsInterruption).tint(.amicaBlue)
+                    DisclosureGroup {
+                        VStack(alignment: .leading, spacing: 14) {
+                            Toggle("Interrupt replies by speaking", isOn: $allowsInterruption)
+                            if connection == .premium || (connection == .ownKey && provider.cameraSupport != .unsupported) {
+                                Label("Turn on the camera and show her things.", systemImage: "video")
+                                    .font(.footnote).foregroundStyle(.secondary)
+                            }
+                        }.padding(.top, 12)
+                    } label: {
+                        Label("Conversation", systemImage: "slider.horizontal.3").font(.subheadline.weight(.medium))
+                    }
+                    .tint(.amicaBlue)
                 }
             }
         }
+    }
+
+    private var providerMenu: some View {
+        Menu {
+            Picker("Provider", selection: $provider) {
+                ForEach(AIProvider.allCases.filter { $0 != .lfm }, id: \.self) { item in
+                    Text(item.displayName).tag(item)
+                }
+            }
+        } label: {
+            VStack(alignment: .leading, spacing: 3) {
+                Text("Provider").font(.caption).foregroundStyle(.secondary)
+                HStack {
+                    Text(provider.displayName).font(.subheadline.weight(.medium))
+                    Spacer()
+                    Image(systemName: "chevron.up.chevron.down").font(.caption)
+                }
+            }
+            .padding(12).background(.black.opacity(0.22), in: .rect(cornerRadius: 10))
+        }
+        .buttonStyle(.plain)
+    }
+
+    @ViewBuilder private var offlineSetup: some View {
+        let download = LFMDownload.shared
+        Text("Pause briefly after speaking so LFM3 knows you’ve finished.").font(.footnote)
+        if download.installed {
+            Label("Available offline · Audio only", systemImage: "checkmark.circle")
+        } else if let task = download.task {
+            TimelineView(.periodic(from: .now, by: 0.25)) { _ in
+                ProgressView(value: download.progress.fractionCompleted) {
+                    Text(download.progress.fractionCompleted, format: .percent)
+                }
+            }
+            Button("Cancel download") { task.cancel() }
+        } else {
+            Button("Download LFM3 (1.27 GB)") { download.start() }
+                .buttonStyle(.borderedProminent)
+                .tint(.amicaBlue)
+            Text("You can download it later in Settings.").font(.footnote)
+        }
+        if let error = download.error { Text(error).font(.caption).foregroundStyle(.red) }
     }
 
     private var videoPage: some View {

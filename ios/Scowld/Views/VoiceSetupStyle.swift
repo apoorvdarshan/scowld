@@ -34,29 +34,29 @@ struct VoiceConnectionChoice: View {
     let selected: Bool
     let action: () -> Void
 
-    private var content: (LocalizedStringKey, LocalizedStringKey, String, Color) {
+    private var content: (LocalizedStringKey, LocalizedStringKey, String) {
         switch mode {
-        case .premium: ("Scowld Premium", "Talk without your own API key.", "sparkles", .amicaBlue)
-        case .ownKey: ("Own API Key", "Add your API key in Settings.", "key.fill", .orange)
-        case .onDevice: ("On Device", "Voice runs on this iPhone. No API key is required.", "cpu", .mint)
+        case .premium: ("Scowld Premium", "Talk without your own API key.", "sparkles")
+        case .ownKey: ("Own API Key", "Add your API key in Settings.", "key.fill")
+        case .onDevice: ("On Device", "Voice runs on this iPhone. No API key is required.", "cpu")
         }
     }
 
     var body: some View {
-        let (title, detail, symbol, tint) = content
+        let (title, detail, symbol) = content
         Button(action: action) {
             HStack(spacing: 12) {
-                Image(systemName: symbol).font(.headline).foregroundStyle(tint)
-                    .frame(width: 42, height: 46).background(tint.opacity(0.12), in: .rect(cornerRadius: 13))
+                Image(systemName: symbol).font(.headline).foregroundStyle(selected ? Color.amicaBlue : Color.secondary)
+                    .frame(width: 26)
                 VStack(alignment: .leading, spacing: 4) {
                     Text(title).font(.headline)
-                    Text(detail).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                    Text(detail).font(.subheadline).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                 }
                 Spacer(minLength: 0)
-                Image(systemName: selected ? "checkmark.circle.fill" : "circle").foregroundStyle(selected ? tint : .secondary)
+                Image(systemName: selected ? "checkmark.circle.fill" : "circle").foregroundStyle(selected ? Color.amicaBlue : .secondary)
             }
-            .padding(12).background(selected ? tint.opacity(0.12) : .white.opacity(0.045), in: .rect(cornerRadius: 18))
-            .overlay { RoundedRectangle(cornerRadius: 18).strokeBorder(selected ? tint.opacity(0.8) : .white.opacity(0.1)) }
+            .padding(.horizontal, 14).padding(.vertical, 16)
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain).accessibilityAddTraits(selected ? .isSelected : [])
     }
