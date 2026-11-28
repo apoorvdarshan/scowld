@@ -145,3 +145,15 @@
 "Talk without your own API key." = "Говорите без собственного ключа API.";
 "more on %@" = "пополнение %@";
 "Plays a short line in this voice using a few seconds of your Premium minutes." = "Воспроизводит короткую фразу этим голосом, расходуя несколько секунд ваших минут Premium.";
+
+"On Device" = "На устройстве";
+"Download LFM3 (1.27 GB)" = "Скачать LFM3 (1,27 ГБ)";
+"Delete downloaded model" = "Удалить скачанную модель";
+"Delete LFM3 from this iPhone?" = "Удалить LFM3 с этого iPhone?";
+"Delete model" = "Удалить модель";
+"Downloading and verifying LFM3…" = "Загрузка и проверка LFM3…";
+"Cancel download" = "Отменить загрузку";
+"Available offline · Audio only" = "Доступно офлайн · Только звук";
+"Download LFM3 in Settings" = "Скачайте LFM3 в настройках";
+"Voice runs on this iPhone. No API key is required." = "Голос обрабатывается на этом iPhone. Ключ API не нужен.";
+"Download" = "Скачать";

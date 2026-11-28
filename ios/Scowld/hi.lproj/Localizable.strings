@@ -145,3 +145,15 @@
 "Talk without your own API key." = "अपनी API key के बिना बात करें।";
 "more on %@" = "%@ को और मिलेंगे";
 "Plays a short line in this voice using a few seconds of your Premium minutes." = "आपके Premium मिनटों के कुछ सेकंड इस्तेमाल करके इस आवाज़ में एक छोटी लाइन चलाता है।";
+
+"On Device" = "डिवाइस पर";
+"Download LFM3 (1.27 GB)" = "LFM3 डाउनलोड करें (1.27 GB)";
+"Delete downloaded model" = "डाउनलोड किया गया मॉडल हटाएँ";
+"Delete LFM3 from this iPhone?" = "इस iPhone से LFM3 हटाएँ?";
+"Delete model" = "मॉडल हटाएँ";
+"Downloading and verifying LFM3…" = "LFM3 डाउनलोड और सत्यापित हो रहा है…";
+"Cancel download" = "डाउनलोड रद्द करें";
+"Available offline · Audio only" = "ऑफ़लाइन उपलब्ध · केवल ऑडियो";
+"Download LFM3 in Settings" = "सेटिंग्स में LFM3 डाउनलोड करें";
+"Voice runs on this iPhone. No API key is required." = "आवाज़ इसी iPhone पर संसाधित होती है। API कुंजी की ज़रूरत नहीं है।";
+"Download" = "डाउनलोड करें";

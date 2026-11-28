@@ -220,7 +220,7 @@ struct SettingsView: View {
         ) {
             settingRow {
                 Picker("Connection", selection: $liveMode) {
-                    Text("Scowld Premium").tag(LiveMode.premium)
+                    Text("Premium").tag(LiveMode.premium)
                     Text("Own API Key").tag(LiveMode.ownKey)
                     Text("On Device").tag(LiveMode.onDevice)
                 }
@@ -246,21 +246,75 @@ struct SettingsView: View {
 
     @ViewBuilder private var localModelRows: some View {
         let download = LFMDownload.shared
-        Text("LFM3-Audio-2B · 1.27 GB")
-        if download.installed {
-            Label("Available offline · Audio only", systemImage: "checkmark.circle")
-            Button("Delete downloaded model", role: .destructive) { confirmModelDeletion = true }
-                .confirmationDialog("Delete LFM3 from this iPhone?", isPresented: $confirmModelDeletion) {
-                    Button("Delete model", role: .destructive) { download.remove() }
+        settingRow {
+            VStack(alignment: .leading, spacing: 12) {
+                if !download.installed, download.task == nil {
+                    ViewThatFits(in: .horizontal) {
+                        HStack(spacing: 12) {
+                            localModelTitle.fixedSize(horizontal: true, vertical: false)
+                            Spacer(minLength: 0)
+                            downloadModelButton.fixedSize()
+                        }
+                        VStack(alignment: .leading, spacing: 12) {
+                            localModelTitle
+                            downloadModelButton
+                        }
+                    }
+                } else {
+                    localModelTitle
                 }
-        } else if let task = download.task {
-            ProgressView("Downloading and verifying LFM3…")
-            Button("Cancel download") { task.cancel() }
-        } else {
-            Button("Download LFM3 (1.27 GB)") { download.start() }
+                if download.installed {
+                    Label("Available offline · Audio only", systemImage: "checkmark.circle.fill")
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                } else if let task = download.task {
+                    HStack(spacing: 10) {
+                        ProgressView().tint(.amicaBlue)
+                        Text("Downloading and verifying LFM3…").font(.subheadline)
+                    }
+                    Button("Cancel download") { task.cancel() }
+                        .buttonStyle(.bordered)
+                }
+            }
+            .padding(.vertical, 2)
         }
-        if let error = download.error { Text(error).foregroundStyle(.red) }
-        Link("LFM Open License", destination: URL(string: "https://huggingface.co/LiquidAI/LFM3-Audio-2B-GGUF/blob/39670cb5c42e9c4bfe046519ba7ffbe47f9552ad/LICENSE")!)
+        if download.installed {
+            settingsActionRow(title: String(localized: "Delete downloaded model"), systemImage: "trash", tint: .red) {
+                confirmModelDeletion = true
+            }
+            .confirmationDialog("Delete LFM3 from this iPhone?", isPresented: $confirmModelDeletion) {
+                Button("Delete model", role: .destructive) { download.remove() }
+            }
+        }
+        if let error = download.error {
+            settingsInfoRow(title: error, systemImage: "exclamationmark.circle", color: .red)
+        }
+        settingsActionRow(title: "LFM Open License", systemImage: "doc.text", tint: .secondary) {
+            openURL(URL(string: "https://huggingface.co/LiquidAI/LFM3-Audio-2B-GGUF/blob/39670cb5c42e9c4bfe046519ba7ffbe47f9552ad/LICENSE")!)
+        }
+    }
+
+    private var downloadModelButton: some View {
+        glassActionButton("Download", systemImage: "arrow.down.circle.fill") { LFMDownload.shared.start() }
+            .accessibilityLabel("Download LFM3 (1.27 GB)")
+    }
+
+    private var localModelTitle: some View {
+        HStack(spacing: 12) {
+            Image(systemName: "waveform")
+                .font(.headline)
+                .foregroundStyle(Color.amicaBlue)
+                .frame(width: 36, height: 36)
+                .background(Color.amicaBlue.opacity(0.14), in: RoundedRectangle(cornerRadius: 10))
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 3) {
+                Text(verbatim: "LFM3 Audio")
+                    .font(.headline)
+                Text(verbatim: "2B · 1.27 GB")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+        }
     }
 
     // MARK: Premium
@@ -607,7 +661,7 @@ struct SettingsView: View {
             } else {
                 Spacer(minLength: 0)
             }
-            liquidGlassSaveButton(isDisabled: isDisabled, action: action)
+            glassActionButton("Save", systemImage: "checkmark", isDisabled: isDisabled, action: action)
                 .accessibilityIdentifier("\(identifier).save")
         }
         .padding(.horizontal, 14)
@@ -615,13 +669,15 @@ struct SettingsView: View {
     }
 
     @ViewBuilder
-    private func liquidGlassSaveButton(
-        isDisabled: Bool,
+    private func glassActionButton(
+        _ title: LocalizedStringKey,
+        systemImage: String,
+        isDisabled: Bool = false,
         action: @escaping () -> Void
     ) -> some View {
         if #available(iOS 26.0, *) {
             Button(action: action) {
-                Label("Save", systemImage: "checkmark")
+                Label(title, systemImage: systemImage)
                     .font(.subheadline.weight(.semibold))
             }
             .buttonStyle(.glassProminent)
@@ -629,7 +685,7 @@ struct SettingsView: View {
             .disabled(isDisabled)
         } else {
             Button(action: action) {
-                Label("Save", systemImage: "checkmark")
+                Label(title, systemImage: systemImage)
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(.white)
                     .padding(.horizontal, 20)

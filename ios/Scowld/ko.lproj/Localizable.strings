@@ -145,3 +145,15 @@
 "Talk without your own API key." = "내 API 키 없이 대화하세요.";
 "more on %@" = "%@에 충전";
 "Plays a short line in this voice using a few seconds of your Premium minutes." = "Premium 시간 몇 초를 사용해 이 목소리로 짧은 대사를 재생합니다.";
+
+"On Device" = "기기에서";
+"Download LFM3 (1.27 GB)" = "LFM3 다운로드(1.27GB)";
+"Delete downloaded model" = "다운로드한 모델 삭제";
+"Delete LFM3 from this iPhone?" = "이 iPhone에서 LFM3를 삭제할까요?";
+"Delete model" = "모델 삭제";
+"Downloading and verifying LFM3…" = "LFM3 다운로드 및 확인 중…";
+"Cancel download" = "다운로드 취소";
+"Available offline · Audio only" = "오프라인 사용 가능 · 음성 전용";
+"Download LFM3 in Settings" = "설정에서 LFM3를 다운로드하세요";
+"Voice runs on this iPhone. No API key is required." = "음성은 이 iPhone에서 처리됩니다. API 키가 필요하지 않습니다.";
+"Download" = "다운로드";

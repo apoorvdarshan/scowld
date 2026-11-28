@@ -145,3 +145,15 @@
 "Talk without your own API key." = "Bicara tanpa kunci API sendiri.";
 "more on %@" = "bertambah pada %@";
 "Plays a short line in this voice using a few seconds of your Premium minutes." = "Memutar kalimat singkat dengan suara ini menggunakan beberapa detik menit Premium Anda.";
+
+"On Device" = "Di Perangkat";
+"Download LFM3 (1.27 GB)" = "Unduh LFM3 (1,27 GB)";
+"Delete downloaded model" = "Hapus model yang diunduh";
+"Delete LFM3 from this iPhone?" = "Hapus LFM3 dari iPhone ini?";
+"Delete model" = "Hapus model";
+"Downloading and verifying LFM3…" = "Mengunduh dan memverifikasi LFM3…";
+"Cancel download" = "Batalkan unduhan";
+"Available offline · Audio only" = "Tersedia offline · Hanya audio";
+"Download LFM3 in Settings" = "Unduh LFM3 di Pengaturan";
+"Voice runs on this iPhone. No API key is required." = "Suara diproses di iPhone ini. Tidak perlu kunci API.";
+"Download" = "Unduh";

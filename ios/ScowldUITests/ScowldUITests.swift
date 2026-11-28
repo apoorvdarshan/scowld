@@ -412,7 +412,7 @@ final class ScowldUITests: XCTestCase {
         XCTAssertFalse(camera.isEnabled)
         XCTAssertTrue(app.staticTexts["LFM3 Audio (On Device) can't see the camera."].exists)
         openTab("Settings", in: app)
-        connection.buttons["Scowld Premium"].tap()
+        connection.buttons["Premium"].tap()
         openTab("Chat", in: app)
         XCTAssertTrue(camera.isEnabled)
         XCTAssertEqual(camera.label, "Turn on camera vision")

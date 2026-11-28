@@ -70,7 +70,7 @@ nonisolated struct GPTLiveWire: LiveWire {
         LiveJSON.string(["type": "session.input_audio.append", "audio": pcm16.base64EncodedString()])
     }
     func textMessages(_ text: String, image: Data?) -> [String] {
-        [LiveJSON.string(["type": "session.instructions.append", "event_id": UUID().uuidString, "content": text])]
+        [LiveJSON.string(["type": "session.instructions.append", "event_id": UUID().uuidString, "delegation_id": NSNull(), "content": text])]
     }
     func imageMessages(_ jpeg: Data) -> [String] { [] }
     func truncateMessage(itemID: String, audioEndMs: Int) -> String? { nil }

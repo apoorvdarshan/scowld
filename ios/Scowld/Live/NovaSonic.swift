@@ -66,7 +66,7 @@ nonisolated final class NovaSocket: LiveSocket, @unchecked Sendable {
             throw LiveSocketError.closed("Enter temporary AWS session credentials in Settings.")
         }
         let resolver = StaticAWSCredentialIdentityResolver(.init(accessKey: key, secret: secret, sessionToken: token))
-        var settings = try BedrockRuntimeClient.BedrockRuntimeClientConfiguration(region: "us-east-1")
+        let settings = try BedrockRuntimeClient.BedrockRuntimeClientConfiguration(region: "us-east-1")
         settings.awsCredentialIdentityResolver = resolver
         let client = BedrockRuntimeClient(config: settings)
         let outgoing = AsyncThrowingStream<Input, Error>.makeStream(bufferingPolicy: .bufferingOldest(512))

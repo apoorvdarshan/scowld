@@ -361,7 +361,7 @@ struct HomeView: View {
                 return LiveStatus(icon: "sparkles", text: need.text, isError: false, isBusy: false, action: .premium(need.sheet))
             }
             if liveMode == .onDevice {
-                return LFMDownload.shared.installed ? nil : LiveStatus(icon: "arrow.down.circle", text: "Download LFM3 in Settings", isError: false, isBusy: false, action: .settings)
+                return LFMDownload.shared.installed ? nil : LiveStatus(icon: "arrow.down.circle", text: NSLocalizedString("Download LFM3 in Settings", comment: "Missing local model"), isError: false, isBusy: false, action: .settings)
             }
             // Until a key is saved, say so up front and link to Settings.
             guard !hasProviderKey else { return nil }

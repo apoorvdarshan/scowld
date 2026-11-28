@@ -145,3 +145,15 @@
 "Talk without your own API key." = "不需自備 API 金鑰即可對話。";
 "more on %@" = "%@補充";
 "Plays a short line in this voice using a few seconds of your Premium minutes." = "使用你幾秒鐘的 Premium 分鐘數，以此聲音播放一句簡短台詞。";
+
+"On Device" = "在裝置上";
+"Download LFM3 (1.27 GB)" = "下載 LFM3（1.27 GB）";
+"Delete downloaded model" = "刪除已下載的模型";
+"Delete LFM3 from this iPhone?" = "從這部 iPhone 刪除 LFM3？";
+"Delete model" = "刪除模型";
+"Downloading and verifying LFM3…" = "正在下載並驗證 LFM3…";
+"Cancel download" = "取消下載";
+"Available offline · Audio only" = "可離線使用 · 僅音訊";
+"Download LFM3 in Settings" = "在設定中下載 LFM3";
+"Voice runs on this iPhone. No API key is required." = "語音會在這部 iPhone 上處理，無需 API 金鑰。";
+"Download" = "下載";

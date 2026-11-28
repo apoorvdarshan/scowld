@@ -145,3 +145,15 @@
 "Talk without your own API key." = "Trò chuyện mà không cần khóa API riêng.";
 "more on %@" = "thêm vào %@";
 "Plays a short line in this voice using a few seconds of your Premium minutes." = "Phát một câu ngắn bằng giọng này, dùng vài giây trong số phút Premium của bạn.";
+
+"On Device" = "Trên thiết bị";
+"Download LFM3 (1.27 GB)" = "Tải LFM3 (1,27 GB)";
+"Delete downloaded model" = "Xóa mô hình đã tải";
+"Delete LFM3 from this iPhone?" = "Xóa LFM3 khỏi iPhone này?";
+"Delete model" = "Xóa mô hình";
+"Downloading and verifying LFM3…" = "Đang tải và xác minh LFM3…";
+"Cancel download" = "Hủy tải xuống";
+"Available offline · Audio only" = "Dùng được ngoại tuyến · Chỉ âm thanh";
+"Download LFM3 in Settings" = "Tải LFM3 trong Cài đặt";
+"Voice runs on this iPhone. No API key is required." = "Giọng nói được xử lý trên iPhone này. Không cần khóa API.";
+"Download" = "Tải xuống";
