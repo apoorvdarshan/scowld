@@ -257,7 +257,10 @@ final class LiveAudioEngine: LiveAudioIO {
         // Voice processing can deliver more than one channel; the provider wants mono.
         converter.downmix = true
         let sink = onMicrophoneAudio
-        input.installTap(onBus: 0, bufferSize: 2048, format: inputFormat, block: Self.microphoneTap(converter: converter, targetFormat: targetFormat, sink: sink))
+        let tap = Self.microphoneTap(converter: converter, targetFormat: targetFormat, sink: sink)
+        guard ScowldInstallAudioTap(input, 2048, inputFormat, tap) else {
+            throw LiveAudioError.microphoneUnavailable
+        }
         hasMicrophoneTap = true
     }
 

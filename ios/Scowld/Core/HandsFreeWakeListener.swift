@@ -24,18 +24,18 @@ nonisolated private final class WakeMicrophone: @unchecked Sendable {
         queue.async { [self] in
             let started: Bool
             do {
+                stopEngine()
                 let session = AVAudioSession.sharedInstance()
                 try session.setCategory(.playAndRecord, mode: .default, options: [.defaultToSpeaker, .allowBluetoothHFP, .mixWithOthers])
                 try session.setActive(true, options: .notifyOthersOnDeactivation)
 
-                let engine = self.engine ?? AVAudioEngine()
+                let engine = AVAudioEngine()
                 self.engine = engine
                 let input = engine.inputNode
                 let format = input.outputFormat(forBus: 0)
                 guard format.sampleRate > 0, format.channelCount > 0 else { throw Failure.invalidInputFormat }
-                stopEngine()
-                input.installTap(onBus: 0, bufferSize: 1024, format: format) { buffer, _ in
-                    append(buffer)
+                guard ScowldInstallAudioTap(input, 1024, nil, { buffer, _ in append(buffer) }) else {
+                    throw Failure.invalidInputFormat
                 }
                 hasInputTap = true
                 engine.prepare()
@@ -71,7 +71,7 @@ nonisolated private final class WakeMicrophone: @unchecked Sendable {
             engine.inputNode.removeTap(onBus: 0)
             hasInputTap = false
         }
-        engine.reset()
+        self.engine = nil
     }
 }
 
@@ -150,9 +150,10 @@ final class HandsFreeWakeListener: NSObject {
         request.requiresOnDeviceRecognition = true
         recognitionRequest = request
 
+        let current = generation
         recognitionTask = speechRecognizer.recognitionTask(with: request) { [weak self] result, error in
             Task { @MainActor [weak self] in
-                guard let self else { return }
+                guard let self, self.generation == current else { return }
 
                 if let result {
                     let transcript = result.bestTranscription.formattedString
@@ -167,7 +168,6 @@ final class HandsFreeWakeListener: NSObject {
         }
 
         isStarting = true
-        let current = generation
         microphone.start(append: { buffer in
             request.append(buffer)
         }, completion: { [weak self] started in
@@ -198,11 +198,11 @@ final class HandsFreeWakeListener: NSObject {
     private func restartIfNeeded() {
         guard isRunning, !isStoppingForWake else { return }
         stop()
-        guard !wakeName.isEmpty else { return }
+        let stoppedGeneration = generation
 
         Task { @MainActor [weak self] in
             try? await Task.sleep(for: .milliseconds(250))
-            guard let self, !self.wakeName.isEmpty else { return }
+            guard let self, self.generation == stoppedGeneration else { return }
             self.startRecognition()
         }
     }
