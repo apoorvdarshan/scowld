@@ -395,7 +395,27 @@ final class ScowldUITests: XCTestCase {
         waitUntil(provider, "value == %@", "xAI Grok Voice")
         XCTAssertEqual(app.buttons["settings.ai.model"].value as? String, "grok-voice-latest")
         XCTAssertEqual(app.buttons["settings.ai.voice"].value as? String, "Ara - Warm, friendly")
-        XCTAssertTrue(app.staticTexts["xAI Grok Voice can't see the camera. Choose Gemini or OpenAI for vision."].exists)
+        XCTAssertTrue(app.staticTexts["xAI Grok Voice can't see the camera."].exists)
+    }
+
+    @MainActor
+    func testOnDeviceVoiceRequiresDownloadAndTurnsCameraOff() throws {
+        let app = launchApp()
+        let camera = app.buttons["chat.camera"]
+        XCTAssertTrue(camera.waitForExistence(timeout: 20))
+        camera.tap()
+        openTab("Settings", in: app)
+        let connection = app.segmentedControls["settings.ai.mode"]
+        connection.buttons["On Device"].tap()
+        XCTAssertTrue(app.buttons["Download LFM3 (1.27 GB)"].waitForExistence(timeout: 5))
+        openTab("Chat", in: app)
+        XCTAssertFalse(camera.isEnabled)
+        XCTAssertTrue(app.staticTexts["LFM3 Audio (On Device) can't see the camera."].exists)
+        openTab("Settings", in: app)
+        connection.buttons["Scowld Premium"].tap()
+        openTab("Chat", in: app)
+        XCTAssertTrue(camera.isEnabled)
+        XCTAssertEqual(camera.label, "Turn on camera vision")
     }
 
     @MainActor

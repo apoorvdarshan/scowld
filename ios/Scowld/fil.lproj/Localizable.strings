@@ -82,7 +82,7 @@
 "Listening..." = "Nakikinig...";
 "Allow microphone access in iPhone Settings to talk with her." = "Payagan ang access sa mikropono sa Settings ng iPhone para makausap siya.";
 "Get your %@ API key" = "Kunin ang iyong %@ API key";
-"%@ can't see the camera. Choose Gemini or OpenAI for vision." = "Hindi nakikita ng %@ ang camera. Piliin ang Gemini o OpenAI para sa vision.";
+"%@ can't see the camera." = "Hindi nakikita ng %@ ang camera.";
 "She answers in %@." = "Sumasagot siya sa %@.";
 "This iPhone language isn't in the list, so she answers in the language you speak." = "Wala sa listahan ang wika ng iPhone na ito, kaya sumasagot siya sa wikang ginagamit mo.";
 "Allow camera access in iPhone Settings so she can see." = "Payagan ang access sa camera sa Settings ng iPhone para makakita siya.";

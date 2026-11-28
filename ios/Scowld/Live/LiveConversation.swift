@@ -96,7 +96,7 @@ final class LiveConversation {
         HostedServiceConfig.applyBYOKDefaults()
         let mode = loadMode()
         // Premium conversations are Gemini Live through Scowld's relay.
-        let provider = mode == .premium ? .gemini : HostedServiceConfig.selectedProvider()
+        let provider: AIProvider = mode == .onDevice ? .lfm : (mode == .premium ? .gemini : HostedServiceConfig.selectedProvider())
         self.mode = mode
         self.provider = provider
         ranOutOfMinutes = false
@@ -111,6 +111,13 @@ final class LiveConversation {
             }
             wire = ScowldPremiumWire()
             credential = userID
+        case .onDevice:
+            guard LFMFiles.installed else {
+                showError(NSLocalizedString("Download LFM3 in Settings", comment: "Missing local model"))
+                return
+            }
+            wire = provider.wire
+            credential = ""
         case .ownKey:
             guard let key = loadKey(provider)?.trimmingCharacters(in: .whitespacesAndNewlines), !key.isEmpty else {
                 showError(String.localizedStringWithFormat(
@@ -215,6 +222,13 @@ final class LiveConversation {
             ))
             return
         }
+        if provider == .nova, phase == .live, !isAssistantSpeaking,
+           current.timeIntervalSince(startedAt) >= 450, current.timeIntervalSince(lastActivity) >= 1 {
+            // Bedrock limits one stream to eight minutes. Saved chat context seeds its replacement.
+            end()
+            start()
+            return
+        }
         if !isAssistantSpeaking, current.timeIntervalSince(lastActivity) > Self.idleTimeout {
             logger.info("[Live] Ending an idle conversation")
             end()
@@ -244,6 +258,7 @@ final class LiveConversation {
             replyText += text
             assistantCaption = replyText
         case .userText(let text, let replacing):
+            if provider == .openaiLive, !replyText.isEmpty { saveTurn() }
             noteActivity()
             pendingUserText = replacing ? text : pendingUserText + text
         case .userSpeechStarted:

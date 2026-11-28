@@ -32,6 +32,27 @@ final class LiveWireTests: XCTestCase {
         XCTAssertNil(wire.request(for: config).value(forHTTPHeaderField: "xi-api-key"))
     }
 
+    func testAdditionalProvidersRespectTheirTransportAndCameraCapabilities() throws {
+        let qwen = QwenWire(workspace: "test-workspace")
+        let qwenRequest = try qwen.request(for: config(.qwen))
+        XCTAssertEqual(qwenRequest.url?.host, "test-workspace.ap-southeast-1.maas.aliyuncs.com")
+        XCTAssertEqual(qwenRequest.value(forHTTPHeaderField: "Authorization"), "Bearer test-key")
+        XCTAssertThrowsError(try QwenWire(workspace: "example.com/").request(for: config(.qwen)))
+        XCTAssertEqual(qwen.parse(#"{"type":"session.updated"}"#), [.ready])
+        XCTAssertEqual(qwen.imageMessages(Data([1])).count, 1)
+        for provider: AIProvider in [.nova, .lfm, .openaiLive] {
+            XCTAssertEqual(provider.cameraSupport, .unsupported)
+            XCTAssertTrue(provider.wire.imageMessages(Data([1])).isEmpty)
+        }
+        let live = GPTLiveWire()
+        XCTAssertEqual(live.request(for: config(.openaiLive)).url?.path, "/v1/live/sessions")
+        XCTAssertEqual(live.parse(#"{"type":"session.output_audio.delta","delta":"AQI="}"#), [.audio(Data([1, 2]), itemID: nil)])
+        let nova = NovaWire()
+        XCTAssertTrue(nova.parse(#"{"event":{"contentStart":{"type":"TEXT","role":"ASSISTANT","contentName":"a","additionalModelFields":"{\"generationStage\":\"SPECULATIVE\"}"}}}"#).isEmpty)
+        XCTAssertTrue(nova.parse(#"{"event":{"textOutput":{"contentName":"a","content":"draft"}}}"#).isEmpty)
+        XCTAssertEqual(nova.parse(#"{"event":{"completionEnd":{}}}"#), [.turnComplete])
+    }
+
     private func json(_ message: String) throws -> [String: Any] {
         try XCTUnwrap(LiveJSON.object(message))
     }

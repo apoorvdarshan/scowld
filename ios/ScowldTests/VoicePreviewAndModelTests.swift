@@ -8,17 +8,17 @@ final class LiveModelCatalogTests: XCTestCase {
     }
 
     func testRequestsUseTheKeyTheWayEachProviderExpects() throws {
-        let gemini = LiveModelCatalog.request(for: .gemini, apiKey: "g-key")
+        let gemini = LiveModelCatalog.request(for: .gemini, apiKey: "g-key")!
         let query = URLComponents(url: try XCTUnwrap(gemini.url), resolvingAgainstBaseURL: false)?.queryItems ?? []
         XCTAssertEqual(gemini.url?.host(), "generativelanguage.googleapis.com")
         XCTAssertEqual(gemini.value(forHTTPHeaderField: "x-goog-api-key"), "g-key")
         XCTAssertFalse(query.contains { $0.name == "key" }, "The key never goes in the URL")
 
-        let openAI = LiveModelCatalog.request(for: .openai, apiKey: "o-key")
+        let openAI = LiveModelCatalog.request(for: .openai, apiKey: "o-key")!
         XCTAssertEqual(openAI.url?.absoluteString, "https://api.openai.com/v1/models")
         XCTAssertEqual(openAI.value(forHTTPHeaderField: "Authorization"), "Bearer o-key")
 
-        let xai = LiveModelCatalog.request(for: .xai, apiKey: "x-key")
+        let xai = LiveModelCatalog.request(for: .xai, apiKey: "x-key")!
         XCTAssertEqual(xai.url?.absoluteString, "https://api.x.ai/v1/models")
         XCTAssertEqual(xai.value(forHTTPHeaderField: "Authorization"), "Bearer x-key")
     }

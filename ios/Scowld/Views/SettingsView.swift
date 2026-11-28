@@ -16,6 +16,9 @@ struct SettingsView: View {
     @State private var aiAPIKey = ""
     @State private var hasSavedAIAPIKey = false
     @State private var aiSettingsMessage: String?
+    @AppStorage(GPTLiveWire.delegationKey) private var delegatesReasoning = false
+    @State private var confirmModelDeletion = false
+    @AppStorage(QwenWire.workspaceKey) private var qwenWorkspace = ""
     @State private var fetchedModels: [String] = []
     @State private var voicePreviewer = VoicePreviewer()
     @State private var liveMode: LiveMode = .premium
@@ -213,12 +216,13 @@ struct SettingsView: View {
             icon: "waveform.and.mic",
             footer: liveMode == .premium
                 ? "Scowld Premium relays your conversation to Google Gemini Live with Scowld's own key, so you don't need one. Nothing is stored on the way."
-                : "Scowld streams your voice to the provider you choose and plays her voice back. Your API key stays in the iOS Keychain and is sent only to that provider."
+                : liveMode == .onDevice ? "Voice runs on this iPhone. No API key is required." : "Scowld streams your voice to the provider you choose and plays her voice back. Your API key stays in the iOS Keychain and is sent only to that provider."
         ) {
             settingRow {
                 Picker("Connection", selection: $liveMode) {
                     Text("Scowld Premium").tag(LiveMode.premium)
                     Text("Own API Key").tag(LiveMode.ownKey)
+                    Text("On Device").tag(LiveMode.onDevice)
                 }
                 .pickerStyle(.segmented)
                 .accessibilityIdentifier("settings.ai.mode")
@@ -232,10 +236,31 @@ struct SettingsView: View {
 
             if liveMode == .premium {
                 premiumRows
+            } else if liveMode == .onDevice {
+                localModelRows
             } else {
                 ownKeyRows
             }
         }
+    }
+
+    @ViewBuilder private var localModelRows: some View {
+        let download = LFMDownload.shared
+        Text("LFM3-Audio-2B · 1.27 GB")
+        if download.installed {
+            Label("Available offline · Audio only", systemImage: "checkmark.circle")
+            Button("Delete downloaded model", role: .destructive) { confirmModelDeletion = true }
+                .confirmationDialog("Delete LFM3 from this iPhone?", isPresented: $confirmModelDeletion) {
+                    Button("Delete model", role: .destructive) { download.remove() }
+                }
+        } else if let task = download.task {
+            ProgressView("Downloading and verifying LFM3…")
+            Button("Cancel download") { task.cancel() }
+        } else {
+            Button("Download LFM3 (1.27 GB)") { download.start() }
+        }
+        if let error = download.error { Text(error).foregroundStyle(.red) }
+        Link("LFM Open License", destination: URL(string: "https://huggingface.co/LiquidAI/LFM3-Audio-2B-GGUF/blob/39670cb5c42e9c4bfe046519ba7ffbe47f9552ad/LICENSE")!)
     }
 
     // MARK: Premium
@@ -393,7 +418,7 @@ struct SettingsView: View {
     private var ownKeyRows: some View {
         menuRow("Provider", value: selectedAIProvider.displayName, identifier: "settings.ai.provider") {
             Picker("Provider", selection: $selectedAIProviderID) {
-                ForEach(AIProvider.allCases, id: \.rawValue) { provider in
+                ForEach(AIProvider.allCases.filter { $0 != .lfm }, id: \.rawValue) { provider in
                     Text(provider.displayName).tag(provider.rawValue)
                 }
             }
@@ -431,6 +456,20 @@ struct SettingsView: View {
             settingsInfoRow(title: message, systemImage: "exclamationmark.triangle.fill", color: .red)
         }
 
+        if selectedAIProvider == .qwen {
+            TextField("Model Studio Workspace ID (Singapore)", text: $qwenWorkspace)
+                .textInputAutocapitalization(.never)
+                .autocorrectionDisabled()
+        }
+        if selectedAIProvider == .nova {
+            Text("Use temporary AWS credentials JSON for Bedrock in us-east-1 (AccessKeyId, SecretAccessKey, SessionToken).")
+                .font(.footnote)
+        }
+        if selectedAIProvider == .openaiLive {
+            Toggle("Use a separately billed reasoning model", isOn: $delegatesReasoning)
+            Text("GPT-Live can delegate harder questions to an OpenAI reasoning model. Your provider bills that usage separately.")
+                .font(.footnote)
+        }
         settingRow {
             apiKeyField(placeholder: aiAPIKeyPlaceholder, text: $aiAPIKey, isRevealed: $revealAIKey, identifier: "settings.ai.apiKey")
         }
@@ -449,7 +488,7 @@ struct SettingsView: View {
         if selectedAIProvider.cameraSupport == .unsupported {
             settingsInfoRow(
                 title: String.localizedStringWithFormat(
-                    NSLocalizedString("%@ can't see the camera. Choose Gemini or OpenAI for vision.", comment: "Audio-only provider"),
+                    NSLocalizedString("%@ can't see the camera.", comment: "Audio-only provider"),
                     selectedAIProvider.displayName
                 ),
                 systemImage: "eye.slash"

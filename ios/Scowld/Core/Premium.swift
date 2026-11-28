@@ -58,6 +58,7 @@ nonisolated enum PremiumIdentity {
 nonisolated enum LiveMode: String, CaseIterable, Sendable {
     case premium
     case ownKey
+    case onDevice
 }
 
 // MARK: - Balance

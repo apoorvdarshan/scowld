@@ -10,11 +10,19 @@ nonisolated enum AIProvider: String, CaseIterable, Codable, Sendable {
     case openai
     case xai
     case elevenlabs
+    case qwen
+    case nova
+    case openaiLive
+    case lfm
 
     var displayName: String {
         switch self {
         case .gemini: "Google Gemini Live"
         case .openai: "OpenAI Realtime"
+        case .lfm: "LFM3 Audio (On Device)"
+        case .qwen: "Alibaba Qwen Realtime"
+        case .nova: "Amazon Nova Sonic"
+        case .openaiLive: "OpenAI GPT-Live"
         case .elevenlabs: "ElevenLabs Realtime"
         case .xai: "xAI Grok Voice"
         }
@@ -25,6 +33,10 @@ nonisolated enum AIProvider: String, CaseIterable, Codable, Sendable {
         switch self {
         case .gemini: "Gemini"
         case .openai: "OpenAI"
+        case .lfm: "LFM3"
+        case .qwen: "Qwen"
+        case .nova: "AWS"
+        case .openaiLive: "OpenAI Live"
         case .elevenlabs: "ElevenLabs"
         case .xai: "xAI"
         }
@@ -36,6 +48,10 @@ nonisolated enum AIProvider: String, CaseIterable, Codable, Sendable {
             ["gemini-3.8-live", "gemini-3.8-live-extended-thinking"]
         case .openai:
             ["gpt-realtime-2.1-mini", "gpt-realtime-2.1"]
+        case .lfm: ["LFM3-Audio-2B"]
+        case .qwen: ["qwen3.8-omni-flash-realtime"]
+        case .nova: ["amazon.nova-2-sonic-v1:0"]
+        case .openaiLive: ["gpt-live-1.1"]
         case .elevenlabs:
             ["eleven_realtime_v1_mini", "eleven_realtime_v1_max"]
         case .xai:
@@ -75,6 +91,10 @@ nonisolated enum AIProvider: String, CaseIterable, Codable, Sendable {
                 LiveVoice(id: "coral", style: "Friendly"),
                 LiveVoice(id: "sage", style: "Calm"),
             ]
+        case .lfm: [LiveVoice(id: "female", style: "Natural")]
+        case .qwen: [LiveVoice(id: "Tina", style: "Bright")]
+        case .nova: [LiveVoice(id: "tiffany", style: "Warm")]
+        case .openaiLive: [LiveVoice(id: "marin", style: "Warm"), LiveVoice(id: "pearl", style: "Natural")]
         case .elevenlabs:
             [LiveVoice(id: "EXAVITQu4vr4xnSDxMaL", style: "Warm", displayName: "Sarah")]
         case .xai:
@@ -94,6 +114,10 @@ nonisolated enum AIProvider: String, CaseIterable, Codable, Sendable {
         switch self {
         case .gemini: .continuous
         case .openai: .perTurn
+        case .lfm: .unsupported
+        case .qwen: .continuous
+        case .nova: .unsupported
+        case .openaiLive: .unsupported
         case .xai, .elevenlabs: .unsupported
         }
     }
@@ -117,6 +141,10 @@ nonisolated enum AIProvider: String, CaseIterable, Codable, Sendable {
         switch self {
         case .gemini: URL(string: "https://aistudio.google.com/apikey")!
         case .openai: URL(string: "https://platform.openai.com/api-keys")!
+        case .lfm: URL(string: "https://docs.liquid.ai/lfm/models/lfm3-audio-2b")!
+        case .qwen: URL(string: "https://modelstudio.console.alibabacloud.com/")!
+        case .nova: URL(string: "https://console.aws.amazon.com/bedrock/")!
+        case .openaiLive: URL(string: "https://platform.openai.com/api-keys")!
         case .elevenlabs: URL(string: "https://elevenlabs.io/app/settings/api-keys")!
         case .xai: URL(string: "https://console.x.ai")!
         }
@@ -160,6 +188,10 @@ nonisolated enum AIProvider: String, CaseIterable, Codable, Sendable {
                 "gpt-4o-mini-realtime-preview": "gpt-realtime-2.1-mini",
                 "gpt-4o-mini-realtime-preview-2024-12-17": "gpt-realtime-2.1-mini",
             ]
+        case .lfm: [:]
+        case .qwen: [:]
+        case .nova: [:]
+        case .openaiLive: ["gpt-live-1": "gpt-live-1.1"]
         case .elevenlabs: [:]
         case .xai:
             ["grok-voice-2.0": "grok-voice-3.0"]

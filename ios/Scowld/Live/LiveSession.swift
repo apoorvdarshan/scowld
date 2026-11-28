@@ -28,6 +28,7 @@ nonisolated final class LiveSession: @unchecked Sendable {
     private var isReady = false
     private var isClosed = false
     private var queued: [(message: String, audioBytes: Int)] = []
+    private var hasEmittedAudio = false
     private var queuedAudioBytes = 0
     private var resumptionHandle: String?
 
@@ -48,13 +49,24 @@ nonisolated final class LiveSession: @unchecked Sendable {
             Task { [weak self, config] in
                 do {
                     let request = try await eleven.authorizedRequest(for: config)
-                    self?.open(request: request)
+                    self?.open { self?.makeSocket(request) }
                 } catch {
                     self?.connectionFailed(0, error)
                 }
             }
         } else {
-            open(request: wire.request(for: config))
+            do {
+                if wire is NovaWire {
+                    let socket = try NovaSocket(config: config)
+                    open { socket }
+                } else if wire is LocalAudioWire {
+                    let socket = try LocalAudioSocket(config: config)
+                    open { socket }
+                } else {
+                    let request = try wire.request(for: config)
+                    open { makeSocket(request) }
+                }
+            } catch { connectionFailed(0, error) }
         }
     }
 
@@ -70,6 +82,8 @@ nonisolated final class LiveSession: @unchecked Sendable {
     }
 
     func send(image jpeg: Data) {
+        // Qwen rejects a frame until at least one microphone packet has been sent.
+        if wire is QwenWire, !lock.withLock({ hasEmittedAudio }) { return }
         for message in wire.imageMessages(jpeg) {
             enqueue(message, audioBytes: 0)
         }
@@ -96,13 +110,13 @@ nonisolated final class LiveSession: @unchecked Sendable {
 
     // MARK: - Connection
 
-    private func open(request: URLRequest) {
+    private func open(_ createSocket: () -> (any LiveSocket)?) {
         let (stream, continuation) = AsyncStream<String>.makeStream()
         let opened: (id: Int, socket: any LiveSocket, handle: String?)? = lock.withLock {
             guard !isClosed else { return nil }
             connection += 1
             isReady = false
-            let socket = makeSocket(request)
+            guard let socket = createSocket() else { return nil }
             self.socket = socket
             self.outbox = continuation
             return (connection, socket, resumptionHandle)
@@ -164,18 +178,16 @@ nonisolated final class LiveSession: @unchecked Sendable {
     }
 
     private func markReady(_ id: Int) {
-        let flushed: (AsyncStream<String>.Continuation, [String])? = lock.withLock {
-            guard id == connection, !isClosed, let outbox else { return nil }
-            isReady = true
-            let messages = queued.map(\.message)
+        let ready = lock.withLock {
+            guard id == connection, !isClosed, !isReady, let outbox else { return false }
+            for entry in queued { outbox.yield(entry.message) }
+            hasEmittedAudio = queuedAudioBytes > 0
             queued.removeAll()
             queuedAudioBytes = 0
-            return (outbox, messages)
+            isReady = true
+            return true
         }
-        guard let (outbox, messages) = flushed else { return }
-        for message in messages {
-            outbox.yield(message)
-        }
+        guard ready else { return }
         onEvent(.ready)
     }
 
@@ -188,8 +200,9 @@ nonisolated final class LiveSession: @unchecked Sendable {
             return
         }
         if isReady, let outbox {
-            lock.unlock()
             outbox.yield(message)
+            if audioBytes > 0 { hasEmittedAudio = true }
+            lock.unlock()
             return
         }
         queued.append((message, audioBytes))

@@ -33,6 +33,7 @@ final class VoicePreviewer {
     @ObservationIgnored private var audio: (any LiveAudioIO)?
     @ObservationIgnored private var number = 0
     @ObservationIgnored private var replyFinished = false
+    @ObservationIgnored private var silenceTask: Task<Void, Never>?
     @ObservationIgnored private var timeoutTask: Task<Void, Never>?
 
     init(
@@ -92,6 +93,16 @@ final class VoicePreviewer {
         state = .loading
         session.connect()
         session.send(text: Self.line(name: name))
+        if wire is GPTLiveWire {
+            // GPT-Live advances the voice timeline from continuous input, even for a preview.
+            silenceTask = Task { [weak session] in
+                let silence = Data(repeating: 0, count: 960)
+                while !Task.isCancelled {
+                    session?.send(audio: silence)
+                    try? await Task.sleep(for: .milliseconds(20))
+                }
+            }
+        }
 
         timeoutTask = Task { [weak self] in
             try? await Task.sleep(for: .seconds(timeout))
@@ -105,6 +116,8 @@ final class VoicePreviewer {
 
     func stop() {
         number += 1
+        silenceTask?.cancel()
+        silenceTask = nil
         timeoutTask?.cancel()
         timeoutTask = nil
         session?.close()
@@ -156,7 +169,7 @@ final class VoicePreviewer {
     }
 
     private func playbackFinished(preview current: Int) {
-        guard current == number, replyFinished else { return }
+        guard current == number, replyFinished || session?.wire is GPTLiveWire else { return }
         finish()
     }
 

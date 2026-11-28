@@ -52,7 +52,7 @@ nonisolated protocol LiveWire: Sendable {
     /// Whether the session is ready only after the provider acknowledges the setup.
     var waitsForSetupAcknowledgement: Bool { get }
 
-    func request(for config: LiveSessionConfig) -> URLRequest
+    func request(for config: LiveSessionConfig) throws -> URLRequest
     func setupMessages(for config: LiveSessionConfig, resumptionHandle: String?) -> [String]
     func audioMessage(_ pcm16: Data) -> String
     /// Text, optionally with a camera frame, followed by a request for a reply. Settings
@@ -63,6 +63,11 @@ nonisolated protocol LiveWire: Sendable {
     /// Tells the provider how much of a reply the user actually heard, or nil if unsupported.
     func truncateMessage(itemID: String, audioEndMs: Int) -> String?
     func parse(_ message: String) -> [LiveEvent]
+}
+
+nonisolated extension LiveWire {
+    /// Native transports (Bedrock and on-device inference) do not open WebSockets.
+    func request(for config: LiveSessionConfig) throws -> URLRequest { throw LiveSocketError.unexpectedMessage }
 }
 
 // MARK: - Scowld Premium
@@ -112,6 +117,10 @@ nonisolated extension AIProvider {
         case .gemini: GeminiLiveWire()
         case .openai: OpenAIRealtimeWire()
         case .xai: XAIVoiceWire()
+        case .qwen: QwenWire(workspace: UserDefaults.standard.string(forKey: QwenWire.workspaceKey) ?? "")
+        case .lfm: LocalAudioWire()
+        case .nova: NovaWire()
+        case .openaiLive: GPTLiveWire(delegatesReasoning: UserDefaults.standard.bool(forKey: GPTLiveWire.delegationKey))
         case .elevenlabs: ElevenRealtimeWire()
         }
     }

@@ -82,7 +82,7 @@
 "Listening..." = "正在聆聽...";
 "Allow microphone access in iPhone Settings to talk with her." = "請在 iPhone「設定」中允許取用麥克風，才能和她對話。";
 "Get your %@ API key" = "取得你的 %@ API 金鑰";
-"%@ can't see the camera. Choose Gemini or OpenAI for vision." = "%@ 無法看到相機畫面。如需視覺功能，請選擇 Gemini 或 OpenAI。";
+"%@ can't see the camera." = "%@ 無法看到相機畫面。";
 "She answers in %@." = "她用%@回答。";
 "This iPhone language isn't in the list, so she answers in the language you speak." = "這台 iPhone 的語言不在清單中，因此她會用你說的語言回答。";
 "Allow camera access in iPhone Settings so she can see." = "請在 iPhone「設定」中允許取用相機，這樣她才能看見。";

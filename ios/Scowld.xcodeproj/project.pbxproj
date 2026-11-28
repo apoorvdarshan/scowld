@@ -8,6 +8,8 @@
 
 /* Begin PBXBuildFile section */
 		5C0D1D000000000000000001 /* RevenueCat in Frameworks */ = {isa = PBXBuildFile; productRef = 5C0D1D000000000000000003 /* RevenueCat */; };
+		5C0D2D000000000000000001 /* AWSBedrockRuntime in Frameworks */ = {isa = PBXBuildFile; productRef = 5C0D2D000000000000000003 /* AWSBedrockRuntime */; };
+		5C0D3D000000000000000001 /* LocalVoice in Frameworks */ = {isa = PBXBuildFile; productRef = 5C0D3D000000000000000003 /* LocalVoice */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -71,6 +73,8 @@
 			buildActionMask = 2147483647;
 			files = (
 				5C0D1D000000000000000001 /* RevenueCat in Frameworks */,
+				5C0D2D000000000000000001 /* AWSBedrockRuntime in Frameworks */,
+				5C0D3D000000000000000001 /* LocalVoice in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -141,6 +145,8 @@
 			name = Scowld;
 			packageProductDependencies = (
 				5C0D1D000000000000000003 /* RevenueCat */,
+				5C0D2D000000000000000003 /* AWSBedrockRuntime */,
+				5C0D3D000000000000000003 /* LocalVoice */,
 			);
 			productName = Scowld;
 			productReference = BA82249B2F6521F9002E853D /* Scowld.app */;
@@ -224,6 +230,8 @@
 			minimizedProjectReferenceProxies = 1;
 			packageReferences = (
 				5C0D1D000000000000000002 /* XCRemoteSwiftPackageReference "purchases-ios" */,
+				5C0D2D000000000000000002 /* XCRemoteSwiftPackageReference "aws-sdk-swift" */,
+				5C0D3D000000000000000002 /* XCLocalSwiftPackageReference "LocalVoice" */,
 			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = BA82249C2F6521F9002E853D /* Products */;
@@ -626,7 +634,19 @@
 				minimumVersion = 5.102.2;
 			};
 		};
+		5C0D2D000000000000000002 /* XCRemoteSwiftPackageReference "aws-sdk-swift" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/awslabs/aws-sdk-swift.git";
+			requirement = {
+				kind = exactVersion;
+				version = 1.6.0;
+			};
+		};
 /* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCLocalSwiftPackageReference section */
+		5C0D3D000000000000000002 /* XCLocalSwiftPackageReference "LocalVoice" */ = {isa = XCLocalSwiftPackageReference; relativePath = LocalVoice; };
+/* End XCLocalSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
 		5C0D1D000000000000000003 /* RevenueCat */ = {
@@ -634,6 +654,12 @@
 			package = 5C0D1D000000000000000002 /* XCRemoteSwiftPackageReference "purchases-ios" */;
 			productName = RevenueCat;
 		};
+		5C0D2D000000000000000003 /* AWSBedrockRuntime */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 5C0D2D000000000000000002 /* XCRemoteSwiftPackageReference "aws-sdk-swift" */;
+			productName = AWSBedrockRuntime;
+		};
+		5C0D3D000000000000000003 /* LocalVoice */ = {isa = XCSwiftPackageProductDependency; productName = LocalVoice; };
 /* End XCSwiftPackageProductDependency section */
 	};
 	rootObject = BA8224932F6521F9002E853D /* Project object */;
