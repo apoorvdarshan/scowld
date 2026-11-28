@@ -257,7 +257,14 @@ struct AboutView: View {
 
                     aboutSection("Social", icon: "link") {
                         linkRow(
-                            title: "Instagram",
+                            title: "Scowld on Instagram",
+                            subtitle: "@getscowld",
+                            systemImage: "camera.fill",
+                            url: URL(string: "https://www.instagram.com/getscowld/")!
+                        )
+
+                        linkRow(
+                            title: "Meet the Developer on Instagram",
                             subtitle: "@apoorvxi",
                             systemImage: "camera.fill",
                             url: URL(string: "https://www.instagram.com/apoorvxi/")!
