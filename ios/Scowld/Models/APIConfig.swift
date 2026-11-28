@@ -9,11 +9,13 @@ nonisolated enum AIProvider: String, CaseIterable, Codable, Sendable {
     case gemini
     case openai
     case xai
+    case elevenlabs
 
     var displayName: String {
         switch self {
         case .gemini: "Google Gemini Live"
         case .openai: "OpenAI Realtime"
+        case .elevenlabs: "ElevenLabs Realtime"
         case .xai: "xAI Grok Voice"
         }
     }
@@ -23,6 +25,7 @@ nonisolated enum AIProvider: String, CaseIterable, Codable, Sendable {
         switch self {
         case .gemini: "Gemini"
         case .openai: "OpenAI"
+        case .elevenlabs: "ElevenLabs"
         case .xai: "xAI"
         }
     }
@@ -33,6 +36,8 @@ nonisolated enum AIProvider: String, CaseIterable, Codable, Sendable {
             ["gemini-3.8-live", "gemini-3.8-live-extended-thinking"]
         case .openai:
             ["gpt-realtime-2.1-mini", "gpt-realtime-2.1"]
+        case .elevenlabs:
+            ["eleven_realtime_v1_mini", "eleven_realtime_v1_max"]
         case .xai:
             ["grok-voice-latest", "grok-voice-3.0"]
         }
@@ -70,6 +75,8 @@ nonisolated enum AIProvider: String, CaseIterable, Codable, Sendable {
                 LiveVoice(id: "coral", style: "Friendly"),
                 LiveVoice(id: "sage", style: "Calm"),
             ]
+        case .elevenlabs:
+            [LiveVoice(id: "EXAVITQu4vr4xnSDxMaL", style: "Warm", displayName: "Sarah")]
         case .xai:
             [
                 LiveVoice(id: "ara", style: "Warm, friendly"),
@@ -87,7 +94,7 @@ nonisolated enum AIProvider: String, CaseIterable, Codable, Sendable {
         switch self {
         case .gemini: .continuous
         case .openai: .perTurn
-        case .xai: .unsupported
+        case .xai, .elevenlabs: .unsupported
         }
     }
 
@@ -110,6 +117,7 @@ nonisolated enum AIProvider: String, CaseIterable, Codable, Sendable {
         switch self {
         case .gemini: URL(string: "https://aistudio.google.com/apikey")!
         case .openai: URL(string: "https://platform.openai.com/api-keys")!
+        case .elevenlabs: URL(string: "https://elevenlabs.io/app/settings/api-keys")!
         case .xai: URL(string: "https://console.x.ai")!
         }
     }
@@ -152,6 +160,7 @@ nonisolated enum AIProvider: String, CaseIterable, Codable, Sendable {
                 "gpt-4o-mini-realtime-preview": "gpt-realtime-2.1-mini",
                 "gpt-4o-mini-realtime-preview-2024-12-17": "gpt-realtime-2.1-mini",
             ]
+        case .elevenlabs: [:]
         case .xai:
             ["grok-voice-2.0": "grok-voice-3.0"]
         }
@@ -161,10 +170,11 @@ nonisolated enum AIProvider: String, CaseIterable, Codable, Sendable {
 nonisolated struct LiveVoice: Identifiable, Hashable, Sendable {
     let id: String
     let style: String
+    var displayName: String? = nil
 
     /// Gemini voices are capitalized already; OpenAI and xAI IDs are lowercase.
     var name: String {
-        id.prefix(1).uppercased() + id.dropFirst()
+        displayName ?? (id.prefix(1).uppercased() + id.dropFirst())
     }
 }
 

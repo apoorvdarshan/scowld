@@ -112,6 +112,7 @@ nonisolated extension AIProvider {
         case .gemini: GeminiLiveWire()
         case .openai: OpenAIRealtimeWire()
         case .xai: XAIVoiceWire()
+        case .elevenlabs: ElevenRealtimeWire()
         }
     }
 }
@@ -384,6 +385,57 @@ nonisolated struct XAIVoiceWire: LiveWire {
 
     func parse(_ message: String) -> [LiveEvent] {
         OpenAIRealtimeWire.parseRealtimeEvent(message)
+    }
+}
+
+/// ElevenLabs negotiates the model, prompt and voice when minting the socket credential.
+nonisolated struct ElevenRealtimeWire: LiveWire {
+    private let realtime = OpenAIRealtimeWire()
+    let inputSampleRate = 24_000.0
+    let outputSampleRate = 24_000.0
+    let waitsForSetupAcknowledgement = true
+
+    func credentialRequest(for config: LiveSessionConfig) -> URLRequest {
+        var request = URLRequest(url: URL(string: "https://api.elevenlabs.io/v1/convai/realtime/client_secrets")!)
+        request.httpMethod = "POST"
+        request.setValue(config.apiKey, forHTTPHeaderField: "xi-api-key")
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.httpBody = Data(LiveJSON.string(["session": [
+            "type": "realtime", "model": config.model, "instructions": config.instructions,
+            "output_modalities": ["audio"],
+            "audio": ["input": ["format": ["type": "audio/pcm", "rate": 24000],
+                                "turn_detection": ["type": "semantic_vad", "eagerness": "medium"]],
+                      "output": ["format": ["type": "audio/pcm"], "voice": config.voice]],
+        ]]).utf8)
+        return request
+    }
+
+    func request(for config: LiveSessionConfig) -> URLRequest {
+        URLRequest(url: URL(string: "wss://api.elevenlabs.io/v1/convai/realtime")!)
+    }
+
+    func authorizedRequest(for config: LiveSessionConfig, session: URLSession = .shared) async throws -> URLRequest {
+        let (data, response) = try await session.data(for: credentialRequest(for: config))
+        guard let http = response as? HTTPURLResponse else { throw LiveSocketError.unexpectedMessage }
+        guard (200..<300).contains(http.statusCode) else { throw LiveSocketError.refused(statusCode: http.statusCode) }
+        struct Secret: Decodable { let value: String }
+        let secret = try JSONDecoder().decode(Secret.self, from: data)
+        guard !secret.value.isEmpty else { throw LiveSocketError.unexpectedMessage }
+        var request = request(for: config)
+        request.setValue("realtime, openai-insecure-api-key.\(secret.value)", forHTTPHeaderField: "Sec-WebSocket-Protocol")
+        return request
+    }
+
+    func setupMessages(for config: LiveSessionConfig, resumptionHandle: String?) -> [String] { [] }
+    func audioMessage(_ pcm16: Data) -> String { realtime.audioMessage(pcm16) }
+    func textMessages(_ text: String, image: Data?) -> [String] { realtime.textMessages(text, image: nil) }
+    func imageMessages(_ jpeg: Data) -> [String] { [] }
+    func truncateMessage(itemID: String, audioEndMs: Int) -> String? {
+        realtime.truncateMessage(itemID: itemID, audioEndMs: audioEndMs)
+    }
+    func parse(_ message: String) -> [LiveEvent] {
+        if LiveJSON.object(message)?["type"] as? String == "session.created" { return [.ready] }
+        return realtime.parse(message)
     }
 }
 

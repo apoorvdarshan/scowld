@@ -44,7 +44,18 @@ nonisolated final class LiveSession: @unchecked Sendable {
     }
 
     func connect() {
-        open()
+        if let eleven = wire as? ElevenRealtimeWire {
+            Task { [weak self, config] in
+                do {
+                    let request = try await eleven.authorizedRequest(for: config)
+                    self?.open(request: request)
+                } catch {
+                    self?.connectionFailed(0, error)
+                }
+            }
+        } else {
+            open(request: wire.request(for: config))
+        }
     }
 
     func send(audio pcm16: Data) {
@@ -85,8 +96,7 @@ nonisolated final class LiveSession: @unchecked Sendable {
 
     // MARK: - Connection
 
-    private func open() {
-        let request = wire.request(for: config)
+    private func open(request: URLRequest) {
         let (stream, continuation) = AsyncStream<String>.makeStream()
         let opened: (id: Int, socket: any LiveSocket, handle: String?)? = lock.withLock {
             guard !isClosed else { return nil }
@@ -217,7 +227,7 @@ nonisolated final class LiveSession: @unchecked Sendable {
         logger.info("[Live] Moving to a new connection")
         outbox?.finish()
         socket?.close()
-        open()
+        connect()
     }
 
     private func connectionFailed(_ id: Int, _ error: Error) {

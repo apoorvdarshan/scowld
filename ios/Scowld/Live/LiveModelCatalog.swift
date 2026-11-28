@@ -16,6 +16,10 @@ nonisolated enum LiveModelCatalog {
             var request = URLRequest(url: URL(string: "https://api.openai.com/v1/models")!)
             request.setValue("Bearer \(apiKey)", forHTTPHeaderField: "Authorization")
             return request
+        case .elevenlabs:
+            var request = URLRequest(url: URL(string: "https://api.elevenlabs.io/v1/models")!)
+            request.setValue(apiKey, forHTTPHeaderField: "xi-api-key")
+            return request
         case .xai:
             var request = URLRequest(url: URL(string: "https://api.x.ai/v1/models")!)
             request.setValue("Bearer \(apiKey)", forHTTPHeaderField: "Authorization")
@@ -25,6 +29,9 @@ nonisolated enum LiveModelCatalog {
 
     /// The live model IDs in a provider's model list.
     static func liveModels(in data: Data, for provider: AIProvider) -> [String] {
+        if provider == .elevenlabs, let models = (try? JSONSerialization.jsonObject(with: data)) as? [[String: Any]] {
+            return models.compactMap { $0["model_id"] as? String }.filter { $0.hasPrefix("eleven_realtime_") }.sorted()
+        }
         guard let json = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] else { return [] }
         let ids: [String]
         switch provider {
@@ -45,6 +52,7 @@ nonisolated enum LiveModelCatalog {
                 return model["id"] as? String
             }
             .filter { $0.hasPrefix("gpt-realtime") || $0.hasPrefix("gpt-4o-realtime") || $0.hasPrefix("gpt-4o-mini-realtime") }
+        case .elevenlabs: return []
         case .xai:
             let models = (json["data"] ?? json["models"]) as? [[String: Any]] ?? []
             ids = models.compactMap { $0["id"] as? String }.filter { $0.hasPrefix("grok-voice") }

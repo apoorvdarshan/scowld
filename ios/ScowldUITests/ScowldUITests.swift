@@ -395,7 +395,7 @@ final class ScowldUITests: XCTestCase {
         waitUntil(provider, "value == %@", "xAI Grok Voice")
         XCTAssertEqual(app.buttons["settings.ai.model"].value as? String, "grok-voice-latest")
         XCTAssertEqual(app.buttons["settings.ai.voice"].value as? String, "Ara - Warm, friendly")
-        XCTAssertTrue(app.staticTexts["Grok Voice can't see the camera. Choose Gemini or OpenAI for vision."].exists)
+        XCTAssertTrue(app.staticTexts["xAI Grok Voice can't see the camera. Choose Gemini or OpenAI for vision."].exists)
     }
 
     @MainActor

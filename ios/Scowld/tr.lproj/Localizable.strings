@@ -82,7 +82,7 @@
 "Listening..." = "Dinliyor...";
 "Allow microphone access in iPhone Settings to talk with her." = "Onunla konuşmak için iPhone Ayarları’nda mikrofon erişimine izin verin.";
 "Get your %@ API key" = "%@ API anahtarınızı alın";
-"Grok Voice can't see the camera. Choose Gemini or OpenAI for vision." = "Grok Voice kamerayı göremez. Görme için Gemini veya OpenAI’ı seçin.";
+"%@ can't see the camera. Choose Gemini or OpenAI for vision." = "%@ kamerayı göremez. Görme için Gemini veya OpenAI’ı seçin.";
 "She answers in %@." = "%@ dilinde yanıt verir.";
 "This iPhone language isn't in the list, so she answers in the language you speak." = "Bu iPhone’un dili listede yok, bu yüzden konuştuğunuz dilde yanıt verir.";
 "Allow camera access in iPhone Settings so she can see." = "Görebilmesi için iPhone Ayarları’nda kamera erişimine izin verin.";

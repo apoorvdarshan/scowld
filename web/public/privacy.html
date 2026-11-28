@@ -50,7 +50,7 @@
 <article class="prose">
 <section>
 <h2>1. Overview</h2>
-<p>Scowld is a free, open-source iOS AI companion app. Conversations run live, speech to speech, with the provider you choose (Google Gemini Live, OpenAI Realtime, or xAI Grok Voice), using your own API key. The provider hears your voice directly and answers in its own voice. Alternatively, the optional paid Scowld Premium lets you talk without an API key: it relays your conversation through Scowld&apos;s server to Google Gemini Live (see Scowld Premium). Scowld 2.0.1 and earlier instead use separate AI chat, speech-to-text, and text-to-speech providers that you choose (see AI and Voice Processing). API keys you enter are stored in the iOS Keychain on your device and are sent only to that provider; with your own key, nothing goes through a Scowld server. Scowld also includes an optional hands-free wake mode for starting a live conversation by saying the selected companion name.</p>
+<p>Scowld is a free, open-source iOS AI companion app. Conversations run live, speech to speech, with the provider you choose (Google Gemini Live, OpenAI Realtime, ElevenLabs Realtime, or xAI Grok Voice), using your own API key. The provider hears your voice directly and answers in its own voice. Alternatively, the optional paid Scowld Premium lets you talk without an API key: it relays your conversation through Scowld&apos;s server to Google Gemini Live (see Scowld Premium). Scowld 2.0.1 and earlier instead use separate AI chat, speech-to-text, and text-to-speech providers that you choose (see AI and Voice Processing). API keys you enter are stored in the iOS Keychain on your device and are sent only to that provider; with your own key, nothing goes through a Scowld server. Scowld also includes an optional hands-free wake mode for starting a live conversation by saying the selected companion name.</p>
 <p>This policy explains what information is processed when you use the app and website.</p>
 </section>
 
@@ -108,7 +108,7 @@
 <li>With Google Gemini Live, Scowld sends a camera frame about every 2 seconds.</li>
 <li>With OpenAI Realtime, Scowld sends the latest frame with each thing you say.</li>
 <li>With Scowld Premium, Scowld sends at most one camera frame every 2 seconds, through Scowld&apos;s server to Google Gemini Live.</li>
-<li>xAI Grok Voice does not support the camera, so no frames are sent.</li>
+<li>ElevenLabs Realtime and xAI Grok Voice do not support the camera, so no frames are sent.</li>
 <li>Frames are captured on device and sent only to the selected provider (with Scowld Premium, through Scowld&apos;s server, which does not store them). Scowld does not record or store camera data, and does not save images to your photo library.</li>
 <li>Camera access can be disabled from the app or iOS settings.</li>
 <li>When the camera is off, Scowld does not capture camera frames.</li>
@@ -144,7 +144,7 @@
 <h2>8. Third-Party Providers</h2>
 <p>Scowld can integrate with third-party providers you configure, and relies on a few third-party services itself. These providers may process data needed to provide app features:</p>
 <ul>
-<li><strong class="legal__strong-dim">Live voice providers</strong>: Google (Gemini Live), OpenAI (Realtime), and xAI (Grok Voice). The provider you select receives your microphone audio, conversation context, and camera frames as described above. With Scowld Premium, Google receives your Premium conversations through Scowld&apos;s server, under Scowld&apos;s API key, and processes them under Google&apos;s terms for the Gemini API.</li>
+<li><strong class="legal__strong-dim">Live voice providers</strong>: Google (Gemini Live), OpenAI (Realtime), ElevenLabs (Realtime), and xAI (Grok Voice). The provider you select receives your microphone audio, conversation context, and camera frames as described above. With Scowld Premium, Google receives your Premium conversations through Scowld&apos;s server, under Scowld&apos;s API key, and processes them under Google&apos;s terms for the Gemini API.</li>
 <li><strong class="legal__strong-dim">Earlier versions</strong>: Scowld 2.0.1 and earlier send data to the separate AI chat, speech-to-text, and text-to-speech providers you configure in those versions.</li>
 <li><strong class="legal__strong-dim">Apple</strong> for iOS platform services such as Keychain, on-device speech recognition, camera, microphone, and app distribution.</li>
 <li><strong class="legal__strong-dim">RevenueCat</strong> to validate and record Scowld Premium subscriptions, minute packs, and optional tips (in-app purchases), and to let Scowld&apos;s server check your Premium purchases.</li>

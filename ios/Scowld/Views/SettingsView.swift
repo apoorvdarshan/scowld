@@ -448,7 +448,10 @@ struct SettingsView: View {
 
         if selectedAIProvider.cameraSupport == .unsupported {
             settingsInfoRow(
-                title: NSLocalizedString("Grok Voice can't see the camera. Choose Gemini or OpenAI for vision.", comment: "xAI camera note"),
+                title: String.localizedStringWithFormat(
+                    NSLocalizedString("%@ can't see the camera. Choose Gemini or OpenAI for vision.", comment: "Audio-only provider"),
+                    selectedAIProvider.displayName
+                ),
                 systemImage: "eye.slash"
             )
         }
