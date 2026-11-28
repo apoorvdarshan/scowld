@@ -18,7 +18,7 @@ struct StartupOnboardingView: View {
 
     var body: some View {
         ZStack {
-            Color.black.ignoresSafeArea()
+            LinearGradient(colors: [Color(red: 0.09, green: 0.13, blue: 0.21), .black], startPoint: .topLeading, endPoint: .bottomTrailing).ignoresSafeArea()
 
             VStack(spacing: 0) {
                 TabView(selection: $selectedPage) {
@@ -46,29 +46,12 @@ struct StartupOnboardingView: View {
     private var welcomePage: some View {
         OnboardingPageShell {
             VStack(spacing: 24) {
-                Image("ScowldLogo")
-                    .resizable()
-                    .scaledToFit()
-                    .frame(width: 106, height: 106)
-                    .clipShape(RoundedRectangle(cornerRadius: 30, style: .continuous))
-                    .overlay {
-                        RoundedRectangle(cornerRadius: 30, style: .continuous)
-                            .strokeBorder(.white.opacity(0.18), lineWidth: 1)
-                    }
-                    .shadow(color: .amicaBlue.opacity(0.38), radius: 26, y: 16)
-
-                VStack(spacing: 10) {
-                    Text("Welcome to Scowld")
-                        .font(.system(size: 42, weight: .bold, design: .rounded))
-                        .multilineTextAlignment(.center)
-                        .minimumScaleFactor(0.72)
-
-                    Text("A voice companion with an animated character, memory, and expressive replies.")
+                CompanionCover(portrait: "preview-aria", title: "Welcome to Scowld", symbol: "waveform")
+                Text("A voice companion with an animated character, memory, and expressive replies.")
                         .font(.headline)
                         .foregroundStyle(.secondary)
                         .multilineTextAlignment(.center)
                         .lineSpacing(3)
-                }
             }
         }
     }
@@ -78,19 +61,22 @@ struct StartupOnboardingView: View {
             VStack(alignment: .leading, spacing: 12) {
                 Text("Choose your voice connection")
                     .font(.largeTitle.bold())
-                connectionChoice(.premium, title: "Scowld Premium", icon: "sparkles")
-                connectionChoice(.ownKey, title: "Own API Key", icon: "key.fill")
-                connectionChoice(.onDevice, title: "On Device", icon: "iphone")
-                if connection == .premium {
-                    Text("Talk without your own API key.").font(.footnote)
+                ForEach(LiveMode.allCases, id: \.self) { mode in
+                    VoiceConnectionChoice(mode: mode, selected: connection == mode) { connection = mode }
+                        .accessibilityIdentifier("onboarding.mode." + mode.rawValue)
                 }
                 if connection == .ownKey {
-                    Picker("Provider", selection: $provider) {
-                        ForEach(AIProvider.allCases.filter { $0 != .lfm }, id: \.self) { item in
-                            Text(item.displayName).tag(item)
+                    HStack {
+                        Label("Provider", systemImage: "network")
+                        Spacer()
+                        Picker("Provider", selection: $provider) {
+                            ForEach(AIProvider.allCases.filter { $0 != .lfm }, id: \.self) { item in
+                                Text(item.displayName).tag(item)
+                            }
                         }
+                        .labelsHidden().tint(.orange)
                     }
-                    Text("Add your API key in Settings.").font(.footnote)
+                    .padding(12).background(.orange.opacity(0.08), in: .rect(cornerRadius: 14))
                 }
                 if connection == .onDevice {
                     let download = LFMDownload.shared
@@ -119,22 +105,6 @@ struct StartupOnboardingView: View {
                 }
             }
         }
-    }
-
-    private func connectionChoice(_ mode: LiveMode, title: LocalizedStringKey, icon: String) -> some View {
-        Button { connection = mode } label: {
-            HStack {
-                Label(title, systemImage: icon)
-                Spacer()
-                Image(systemName: connection == mode ? "checkmark.circle.fill" : "circle")
-                    .foregroundStyle(connection == mode ? Color.amicaBlue : .secondary)
-            }
-            .padding(14)
-            .background(.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 16))
-        }
-        .buttonStyle(.plain)
-        .accessibilityAddTraits(connection == mode ? .isSelected : [])
-        .accessibilityIdentifier("onboarding.mode." + mode.rawValue)
     }
 
     private var videoPage: some View {
@@ -252,14 +222,13 @@ struct StartupOnboardingView: View {
 
     private var footer: some View {
         VStack(spacing: 16) {
-            HStack(spacing: 7) {
+            HStack(spacing: 5) {
                 ForEach(0..<pageCount, id: \.self) { page in
-                    Capsule()
-                        .fill(page == selectedPage ? Color.amicaBlue : Color.white.opacity(0.18))
-                        .frame(width: page == selectedPage ? 28 : 8, height: 8)
-                        .animation(.spring(response: 0.28, dampingFraction: 0.82), value: selectedPage)
+                    Capsule().fill(page <= selectedPage ? Color.amicaBlue : Color.white.opacity(0.16))
+                        .frame(height: 3)
                 }
             }
+            .accessibilityHidden(true)
 
             HStack(spacing: 12) {
                 if selectedPage > 0 {
@@ -333,17 +302,12 @@ private struct OnboardingPageShell<Content: View>: View {
 
     var body: some View {
         ScrollView {
-            VStack {
-                Spacer(minLength: topPadding)
-
-                content
-                    .padding(22)
-                    .frame(maxWidth: UIDevice.current.userInterfaceIdiom == .pad ? 640 : .infinity)
-
-                Spacer(minLength: 18)
-            }
-            .frame(maxWidth: .infinity)
-            .frame(minHeight: UIScreen.main.bounds.height - 124)
+            content
+                .padding(.horizontal, 22)
+                .padding(.top, topPadding)
+                .padding(.bottom, 20)
+                .frame(maxWidth: 620)
+                .frame(maxWidth: .infinity)
         }
         .scrollIndicators(.hidden)
     }
@@ -352,7 +316,7 @@ private struct OnboardingPageShell<Content: View>: View {
 private struct OnboardingVideoCarousel: View {
     let isVisible: Bool
     @Binding var selectedClip: Int
-    private let videoAspectRatio: CGFloat = 540.0 / 720.0
+    @State private var playingClip: Int?
 
     private let clips = [
         OnboardingClip(title: "Character 1", resourceName: "aria"),
@@ -362,43 +326,46 @@ private struct OnboardingVideoCarousel: View {
 
     var body: some View {
         GeometryReader { proxy in
-            let availableHeight = max(1, proxy.size.height - 90)
-            let availableWidth = max(180, proxy.size.width - 36)
-            let videoHeight = min(availableHeight, availableWidth / videoAspectRatio)
-            let videoWidth = videoHeight * videoAspectRatio
-
-            VStack(spacing: 14) {
+            VStack(spacing: 12) {
                 TabView(selection: $selectedClip) {
                     ForEach(Array(clips.enumerated()), id: \.element.resourceName) { index, clip in
-                        VStack(spacing: 10) {
-                            LoopingOnboardingVideoView(resourceName: clip.resourceName, isActive: isVisible && selectedClip == index)
-                                .frame(width: videoWidth, height: videoHeight)
-                                .background(.black.opacity(0.28), in: RoundedRectangle(cornerRadius: 30, style: .continuous))
-                                .clipShape(RoundedRectangle(cornerRadius: 30, style: .continuous))
-                                .overlay {
-                                    RoundedRectangle(cornerRadius: 30, style: .continuous)
-                                        .strokeBorder(.white.opacity(0.12), lineWidth: 1)
+                        ZStack(alignment: .bottomLeading) {
+                            Image("preview-" + clip.resourceName)
+                                .resizable().scaledToFill()
+                                .frame(width: proxy.size.width, height: max(1, proxy.size.height - 72))
+                                .clipped()
+                            if isVisible && playingClip == index && selectedClip == index {
+                                RecordingPlayer(resourceName: clip.resourceName) { playingClip = nil }
+                            }
+                            LinearGradient(colors: [.clear, .black.opacity(0.72)], startPoint: .center, endPoint: .bottom)
+                                .allowsHitTesting(false)
+                            HStack {
+                                Text(LocalizedStringKey(clip.title)).font(.title2.bold())
+                                Spacer()
+                                Button {
+                                    playingClip = playingClip == index ? nil : index
+                                } label: {
+                                    Image(systemName: playingClip == index ? "stop.fill" : "play.fill")
+                                        .frame(width: 46, height: 46).background(.regularMaterial, in: Circle())
                                 }
-                                .shadow(color: .black.opacity(0.38), radius: 20, y: 14)
-
-                            Label(LocalizedStringKey(clip.title), systemImage: "checkmark.circle.fill")
-                                .font(.headline)
-                                .foregroundStyle(.white)
+                                .accessibilityLabel(playingClip == index ? Text("Stop voice preview") : Text("Play voice preview"))
+                            }.foregroundStyle(.white).padding(16)
                         }
-                        .frame(maxWidth: .infinity, maxHeight: .infinity)
-                        .tag(index)
+                        .clipShape(.rect(cornerRadius: 24)).tag(index)
                     }
                 }
                 .tabViewStyle(.page(indexDisplayMode: .never))
+                .onChange(of: selectedClip) { playingClip = nil }
+                .onChange(of: isVisible) { if !isVisible { playingClip = nil } }
 
                 HStack(spacing: 6) {
                     ForEach(clips.indices, id: \.self) { index in
                         Button { selectedClip = index } label: {
-                            Text((index + 1).formatted())
-                                .font(.subheadline.weight(.semibold))
-                                .foregroundStyle(selectedClip == index ? Color.black : Color.white)
-                                .frame(width: 36, height: 30)
-                                .background(selectedClip == index ? Color.amicaBlue : Color.white.opacity(0.12), in: Capsule())
+                            Image("preview-" + clips[index].resourceName)
+                                .resizable().scaledToFill()
+                                .frame(width: 52, height: 44)
+                                .clipShape(.rect(cornerRadius: 12))
+                                .overlay { RoundedRectangle(cornerRadius: 12).strokeBorder(selectedClip == index ? Color.amicaBlue : .clear, lineWidth: 3) }
                                 .padding(.vertical, 7)
                         }
                         .buttonStyle(.plain)
@@ -417,80 +384,42 @@ private struct OnboardingClip {
     let resourceName: String
 }
 
-private struct LoopingOnboardingVideoView: UIViewRepresentable {
+private struct RecordingPlayer: UIViewRepresentable {
     let resourceName: String
-    let isActive: Bool
+    let onEnd: () -> Void
 
-    func makeCoordinator() -> Coordinator {
-        Coordinator()
+    func makeCoordinator() -> Coordinator { Coordinator() }
+
+    func makeUIView(context: Context) -> RecordingSurface {
+        let surface = RecordingSurface()
+        guard let url = Bundle.main.url(forResource: resourceName, withExtension: "mp4")
+            ?? Bundle.main.url(forResource: resourceName, withExtension: "mp4", subdirectory: "OnboardingVideos") else { return surface }
+        let player = AVPlayer(url: url)
+        player.isMuted = ScowldTestEnvironment.isRunningTests
+        surface.playerLayer.player = player
+        surface.playerLayer.videoGravity = .resizeAspectFill
+        context.coordinator.observer = NotificationCenter.default.addObserver(forName: .AVPlayerItemDidPlayToEndTime, object: player.currentItem, queue: .main) { _ in
+            MainActor.assumeIsolated { onEnd() }
+        }
+        if !player.isMuted {
+            try? ScowldAudioSession.activatePlayback()
+        }
+        player.play()
+        return surface
     }
 
-    func makeUIView(context: Context) -> LoopingOnboardingVideoUIView {
-        let view = LoopingOnboardingVideoUIView()
-        view.playerLayer.videoGravity = .resizeAspect
-        context.coordinator.configure(resourceName: resourceName, in: view)
-        context.coordinator.setActive(isActive)
-        return view
+    func updateUIView(_ view: RecordingSurface, context: Context) {}
+
+    static func dismantleUIView(_ view: RecordingSurface, coordinator: Coordinator) {
+        if let observer = coordinator.observer { NotificationCenter.default.removeObserver(observer) }
+        view.playerLayer.player?.pause()
+        view.playerLayer.player = nil
     }
 
-    func updateUIView(_ uiView: LoopingOnboardingVideoUIView, context: Context) {
-        context.coordinator.configure(resourceName: resourceName, in: uiView)
-        context.coordinator.setActive(isActive)
-    }
-
-    final class Coordinator {
-        private var playing = false
-        private var currentResourceName: String?
-        private var player: AVQueuePlayer?
-        private var looper: AVPlayerLooper?
-
-        func configure(resourceName: String, in view: LoopingOnboardingVideoUIView) {
-            guard currentResourceName != resourceName else { return }
-            currentResourceName = resourceName
-
-            guard let url = videoURL(for: resourceName) else {
-                view.playerLayer.player = nil
-                player = nil
-                looper = nil
-                return
-            }
-
-            let item = AVPlayerItem(url: url)
-            let queuePlayer = AVQueuePlayer()
-            queuePlayer.isMuted = ScowldTestEnvironment.isRunningTests
-            queuePlayer.volume = 1
-            queuePlayer.actionAtItemEnd = .none
-            looper = AVPlayerLooper(player: queuePlayer, templateItem: item)
-            player = queuePlayer
-            view.playerLayer.player = queuePlayer
-        }
-
-        func setActive(_ isActive: Bool) {
-            guard playing != isActive else { return }
-            playing = isActive
-            if isActive {
-                prepareAudioPlayback()
-                player?.play()
-            } else {
-                player?.pause()
-            }
-        }
-
-        private func prepareAudioPlayback() {
-            let session = AVAudioSession.sharedInstance()
-            try? session.setCategory(.playback, mode: .moviePlayback)
-            try? session.setActive(true)
-        }
-
-        private func videoURL(for resourceName: String) -> URL? {
-            Bundle.main.url(forResource: resourceName, withExtension: "mp4")
-            ?? Bundle.main.url(forResource: resourceName, withExtension: "mp4", subdirectory: "OnboardingVideos")
-            ?? Bundle.main.url(forResource: resourceName, withExtension: "mp4", subdirectory: "Resources/OnboardingVideos")
-        }
-    }
+    final class Coordinator { var observer: NSObjectProtocol? }
 }
 
-private final class LoopingOnboardingVideoUIView: UIView {
+private final class RecordingSurface: UIView {
     override static var layerClass: AnyClass {
         AVPlayerLayer.self
     }

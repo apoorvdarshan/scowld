@@ -164,3 +164,5 @@
 "Add your API key in Settings." = "Voeg je API-sleutel toe in Instellingen.";
 "Pause briefly after speaking so LFM3 knows you’ve finished." = "Pauzeer even na het spreken zodat LFM3 weet dat je klaar bent.";
 "You can download it later in Settings." = "Je kunt het model later downloaden in Instellingen.";
+"Play voice preview" = "Stemvoorbeeld afspelen";
+"Stop voice preview" = "Stemvoorbeeld stoppen";

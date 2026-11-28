@@ -164,3 +164,5 @@
 "Add your API key in Settings." = "请在设置中添加 API 密钥。";
 "Pause briefly after speaking so LFM3 knows you’ve finished." = "说完后稍作停顿，让 LFM3 知道该回答了。";
 "You can download it later in Settings." = "你也可以稍后在设置中下载。";
+"Play voice preview" = "播放语音示例";
+"Stop voice preview" = "停止语音示例";

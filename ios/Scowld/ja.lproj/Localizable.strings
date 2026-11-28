@@ -164,3 +164,5 @@
 "Add your API key in Settings." = "設定でAPIキーを追加してください。";
 "Pause briefly after speaking so LFM3 knows you’ve finished." = "話し終えたら少し間を空けると、LFM3が返答を始めます。";
 "You can download it later in Settings." = "後から設定でダウンロードできます。";
+"Play voice preview" = "音声サンプルを再生";
+"Stop voice preview" = "音声サンプルを停止";

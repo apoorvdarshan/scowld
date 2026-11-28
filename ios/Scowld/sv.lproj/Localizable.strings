@@ -164,3 +164,5 @@
 "Add your API key in Settings." = "Lägg till din API-nyckel i Inställningar.";
 "Pause briefly after speaking so LFM3 knows you’ve finished." = "Pausa kort efter att du har talat så att LFM3 vet att du är klar.";
 "You can download it later in Settings." = "Du kan hämta modellen senare i Inställningar.";
+"Play voice preview" = "Spela upp röstprov";
+"Stop voice preview" = "Stoppa röstprovet";

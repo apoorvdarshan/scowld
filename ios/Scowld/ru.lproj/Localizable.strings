@@ -164,3 +164,5 @@
 "Add your API key in Settings." = "Добавьте ключ API в настройках.";
 "Pause briefly after speaking so LFM3 knows you’ve finished." = "Закончив говорить, сделайте небольшую паузу, чтобы LFM3 понял, что пора отвечать.";
 "You can download it later in Settings." = "Модель можно скачать позже в настройках.";
+"Play voice preview" = "Послушать образец голоса";
+"Stop voice preview" = "Остановить образец голоса";

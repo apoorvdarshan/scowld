@@ -164,3 +164,5 @@
 "Add your API key in Settings." = "أضف مفتاح API في الإعدادات.";
 "Pause briefly after speaking so LFM3 knows you’ve finished." = "توقف قليلًا بعد التحدث حتى يعرف LFM3 أنك انتهيت.";
 "You can download it later in Settings." = "يمكنك تنزيله لاحقًا من الإعدادات.";
+"Play voice preview" = "تشغيل معاينة الصوت";
+"Stop voice preview" = "إيقاف معاينة الصوت";

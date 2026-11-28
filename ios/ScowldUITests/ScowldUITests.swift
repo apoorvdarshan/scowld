@@ -79,7 +79,7 @@ final class ScowldUITests: XCTestCase {
     @MainActor
     private func useOwnKey(in app: XCUIApplication) {
         openTab("Settings", in: app)
-        let ownKey = app.segmentedControls["settings.ai.mode"].buttons["Own API Key"]
+        let ownKey = app.buttons["settings.ai.mode.ownKey"]
         XCTAssertTrue(ownKey.waitForExistence(timeout: 10), "Missing the connection switch")
         ownKey.tap()
         XCTAssertTrue(app.buttons["settings.ai.provider"].waitForExistence(timeout: 5))
@@ -416,14 +416,13 @@ final class ScowldUITests: XCTestCase {
         XCTAssertTrue(camera.waitForExistence(timeout: 20))
         camera.tap()
         openTab("Settings", in: app)
-        let connection = app.segmentedControls["settings.ai.mode"]
-        connection.buttons["On Device"].tap()
+        app.buttons["settings.ai.mode.onDevice"].tap()
         XCTAssertTrue(app.buttons["Download LFM3 (1.27 GB)"].waitForExistence(timeout: 5))
         openTab("Chat", in: app)
         XCTAssertFalse(camera.isEnabled)
         XCTAssertTrue(app.staticTexts["LFM3 Audio (On Device) can't see the camera."].exists)
         openTab("Settings", in: app)
-        connection.buttons["Premium"].tap()
+        app.buttons["settings.ai.mode.premium"].tap()
         openTab("Chat", in: app)
         XCTAssertTrue(camera.isEnabled)
         XCTAssertEqual(camera.label, "Turn on camera vision")

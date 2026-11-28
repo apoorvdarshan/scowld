@@ -164,3 +164,5 @@
 "Add your API key in Settings." = "เพิ่มคีย์ API ในการตั้งค่า";
 "Pause briefly after speaking so LFM3 knows you’ve finished." = "หยุดสักครู่หลังพูดจบเพื่อให้ LFM3 รู้ว่าถึงเวลาตอบ";
 "You can download it later in Settings." = "คุณดาวน์โหลดภายหลังได้ในการตั้งค่า";
+"Play voice preview" = "เล่นตัวอย่างเสียง";
+"Stop voice preview" = "หยุดตัวอย่างเสียง";

@@ -164,3 +164,5 @@
 "Add your API key in Settings." = "Tambahkan kunci API Anda di Pengaturan.";
 "Pause briefly after speaking so LFM3 knows you’ve finished." = "Berhenti sebentar setelah berbicara agar LFM3 tahu Anda sudah selesai.";
 "You can download it later in Settings." = "Anda dapat mengunduhnya nanti di Pengaturan.";
+"Play voice preview" = "Putar contoh suara";
+"Stop voice preview" = "Hentikan contoh suara";

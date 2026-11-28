@@ -225,13 +225,12 @@ struct SettingsView: View {
                 : liveMode == .onDevice ? "Voice runs on this iPhone. No API key is required." : "Scowld streams your voice to the provider you choose and plays her voice back. Your API key stays in the iOS Keychain and is sent only to that provider."
         ) {
             settingRow {
-                Picker("Connection", selection: $liveMode) {
-                    Text("Premium").tag(LiveMode.premium)
-                    Text("Own API Key").tag(LiveMode.ownKey)
-                    Text("On Device").tag(LiveMode.onDevice)
+                VStack(spacing: 8) {
+                    ForEach(LiveMode.allCases, id: \.self) { mode in
+                        VoiceConnectionChoice(mode: mode, selected: mode == liveMode) { liveMode = mode }
+                            .accessibilityIdentifier("settings.ai.mode." + mode.rawValue)
+                    }
                 }
-                .pickerStyle(.segmented)
-                .accessibilityIdentifier("settings.ai.mode")
             }
             .onChange(of: liveMode) {
                 guard !isLoadingSettings else { return }

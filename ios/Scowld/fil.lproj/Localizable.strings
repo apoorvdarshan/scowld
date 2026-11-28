@@ -164,3 +164,5 @@
 "Add your API key in Settings." = "Idagdag ang iyong API key sa Settings.";
 "Pause briefly after speaking so LFM3 knows you’ve finished." = "Huminto sandali pagkatapos magsalita para malaman ng LFM3 na tapos ka na.";
 "You can download it later in Settings." = "Maaari mo itong i-download mamaya sa Settings.";
+"Play voice preview" = "I-play ang sample ng boses";
+"Stop voice preview" = "Ihinto ang sample ng boses";
