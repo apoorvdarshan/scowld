@@ -44,14 +44,36 @@ struct StartupOnboardingView: View {
     }
 
     private var welcomePage: some View {
-        OnboardingPageShell {
-            VStack(spacing: 24) {
-                CompanionCover(portrait: "preview-aria", title: "Welcome to Scowld", symbol: "waveform")
-                Text("A voice companion with an animated character, memory, and expressive replies.")
-                        .font(.headline)
-                        .foregroundStyle(.secondary)
-                        .multilineTextAlignment(.center)
-                        .lineSpacing(3)
+        GeometryReader { geometry in
+            ScrollView {
+                VStack(spacing: 24) {
+                    Image("ScowldLogo")
+                        .resizable()
+                        .scaledToFit()
+                        .frame(width: 106, height: 106)
+                        .clipShape(RoundedRectangle(cornerRadius: 30, style: .continuous))
+                        .overlay {
+                            RoundedRectangle(cornerRadius: 30, style: .continuous)
+                                .strokeBorder(.white.opacity(0.18), lineWidth: 1)
+                        }
+                        .shadow(color: .amicaBlue.opacity(0.38), radius: 26, y: 16)
+
+                    VStack(spacing: 10) {
+                        Text("Welcome to Scowld")
+                            .font(.system(size: 42, weight: .bold, design: .rounded))
+                            .multilineTextAlignment(.center)
+                            .minimumScaleFactor(0.72)
+
+                        Text("A voice companion with an animated character, memory, and expressive replies.")
+                            .font(.headline)
+                            .foregroundStyle(.secondary)
+                            .multilineTextAlignment(.center)
+                            .lineSpacing(3)
+                    }
+                }
+                .padding(.horizontal, 22)
+                .frame(maxWidth: 620)
+                .frame(maxWidth: .infinity, minHeight: geometry.size.height)
             }
         }
     }
@@ -164,7 +186,7 @@ struct StartupOnboardingView: View {
 
                 OnboardingVideoCarousel(isVisible: selectedPage == 1, selectedClip: $selectedClip)
                     .frame(maxWidth: .infinity)
-                    .aspectRatio(0.75, contentMode: .fit)
+                    .frame(height: UIDevice.current.userInterfaceIdiom == .pad ? 640 : 520)
             }
         }
     }
@@ -368,11 +390,10 @@ private struct OnboardingVideoCarousel: View {
     ]
 
     var body: some View {
-        GeometryReader { proxy in
-            VStack(spacing: 12) {
+        VStack(spacing: 12) {
                 TabView(selection: $selectedClip) {
                     ForEach(Array(clips.enumerated()), id: \.element.resourceName) { index, clip in
-                        HStack(spacing: 14) {
+                        VStack(spacing: 8) {
                             ZStack {
                                 Image("screen-" + clip.resourceName)
                                     .resizable().aspectRatio(contentMode: .fit)
@@ -382,25 +403,20 @@ private struct OnboardingVideoCarousel: View {
                             }
                             .aspectRatio(0.46, contentMode: .fit)
                             .clipShape(.rect(cornerRadius: 18))
-                            VStack(alignment: .leading, spacing: 16) {
-                                Image(systemName: "waveform").font(.title2).foregroundStyle(Color.amicaBlue)
-                                Text(LocalizedStringKey(clip.title)).font(.title2.bold())
+                            HStack(spacing: 10) {
+                                Text(LocalizedStringKey(clip.title)).font(.headline)
                                     .fixedSize(horizontal: false, vertical: true)
                                 Button {
                                     playingClip = playingClip == index ? nil : index
                                 } label: {
                                     Image(systemName: playingClip == index ? "stop.fill" : "play.fill")
-                                        .frame(width: 48, height: 48).foregroundStyle(.black)
-                                        .background(Color.amicaBlue, in: Circle())
+                                        .frame(width: 44, height: 44).foregroundStyle(Color.amicaBlue)
                                 }
                                 .accessibilityLabel(playingClip == index ? Text("Stop voice preview") : Text("Play voice preview"))
                             }
-                            .frame(maxWidth: .infinity, alignment: .leading)
                         }
-                        .padding(14)
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
-                        .background(.white.opacity(0.055))
-                        .clipShape(.rect(cornerRadius: 24)).tag(index)
+                        .tag(index)
                     }
                 }
                 .tabViewStyle(.page(indexDisplayMode: .never))
@@ -424,7 +440,6 @@ private struct OnboardingVideoCarousel: View {
                     }
                 }
             }
-        }
     }
 }
 
