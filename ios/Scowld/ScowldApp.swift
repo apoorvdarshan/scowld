@@ -264,13 +264,6 @@ struct AboutView: View {
                         )
 
                         linkRow(
-                            title: "Meet the Developer on Instagram",
-                            subtitle: "@apoorvxi",
-                            systemImage: "camera.fill",
-                            url: URL(string: "https://www.instagram.com/apoorvxi/")!
-                        )
-
-                        linkRow(
                             title: "Meet the Developer on X",
                             subtitle: "@apoorvdarshan",
                             systemImage: "person.crop.circle.fill",
