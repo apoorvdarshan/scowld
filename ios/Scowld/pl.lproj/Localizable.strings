@@ -159,3 +159,8 @@
 "Download" = "Pobierz";
 "Interrupt replies by speaking" = "Przerywaj odpowiedzi głosem";
 "Verifying model…" = "Sprawdzanie modelu…";
+"Choose your voice connection" = "Wybierz połączenie głosowe";
+"Swipe to choose the character you’ll see in Chat." = "Przesuń palcem, aby wybrać postać do rozmowy.";
+"Add your API key in Settings." = "Dodaj klucz API w ustawieniach.";
+"Pause briefly after speaking so LFM3 knows you’ve finished." = "Po wypowiedzi zrób krótką przerwę, aby LFM3 wiedział, że to już koniec.";
+"You can download it later in Settings." = "Możesz pobrać model później w ustawieniach.";

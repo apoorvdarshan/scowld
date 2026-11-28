@@ -159,3 +159,8 @@
 "Download" = "下載";
 "Interrupt replies by speaking" = "說話時打斷回覆";
 "Verifying model…" = "正在驗證模型…";
+"Choose your voice connection" = "選擇語音連線方式";
+"Swipe to choose the character you’ll see in Chat." = "滑動選擇聊天時要顯示的角色。";
+"Add your API key in Settings." = "請在設定中加入 API 金鑰。";
+"Pause briefly after speaking so LFM3 knows you’ve finished." = "說完後稍作停頓，讓 LFM3 知道該回答了。";
+"You can download it later in Settings." = "你也可以稍後在設定中下載。";

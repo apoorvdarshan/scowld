@@ -159,3 +159,8 @@
 "Download" = "Unduh";
 "Interrupt replies by speaking" = "Sela jawaban dengan berbicara";
 "Verifying model…" = "Memverifikasi model…";
+"Choose your voice connection" = "Pilih koneksi suara";
+"Swipe to choose the character you’ll see in Chat." = "Geser untuk memilih karakter yang akan muncul di obrolan.";
+"Add your API key in Settings." = "Tambahkan kunci API Anda di Pengaturan.";
+"Pause briefly after speaking so LFM3 knows you’ve finished." = "Berhenti sebentar setelah berbicara agar LFM3 tahu Anda sudah selesai.";
+"You can download it later in Settings." = "Anda dapat mengunduhnya nanti di Pengaturan.";

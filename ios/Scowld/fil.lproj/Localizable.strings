@@ -159,3 +159,8 @@
 "Download" = "I-download";
 "Interrupt replies by speaking" = "Putulin ang sagot kapag nagsalita ako";
 "Verifying model…" = "Bineberipika ang modelo…";
+"Choose your voice connection" = "Piliin ang koneksyon para sa boses";
+"Swipe to choose the character you’ll see in Chat." = "Mag-swipe para piliin ang karakter na makikita mo sa Chat.";
+"Add your API key in Settings." = "Idagdag ang iyong API key sa Settings.";
+"Pause briefly after speaking so LFM3 knows you’ve finished." = "Huminto sandali pagkatapos magsalita para malaman ng LFM3 na tapos ka na.";
+"You can download it later in Settings." = "Maaari mo itong i-download mamaya sa Settings.";

@@ -159,3 +159,8 @@
 "Download" = "İndir";
 "Interrupt replies by speaking" = "Konuşarak yanıtları kes";
 "Verifying model…" = "Model doğrulanıyor…";
+"Choose your voice connection" = "Ses bağlantını seç";
+"Swipe to choose the character you’ll see in Chat." = "Sohbette göreceğin karakteri seçmek için kaydır.";
+"Add your API key in Settings." = "API anahtarını Ayarlar’dan ekle.";
+"Pause briefly after speaking so LFM3 knows you’ve finished." = "LFM3’ün sözünü bitirdiğini anlaması için konuşmanın ardından kısa bir süre durakla.";
+"You can download it later in Settings." = "Daha sonra Ayarlar’dan indirebilirsin.";

@@ -159,3 +159,8 @@
 "Download" = "다운로드";
 "Interrupt replies by speaking" = "말해서 답변 중단하기";
 "Verifying model…" = "모델 확인 중…";
+"Choose your voice connection" = "음성 연결 방식 선택";
+"Swipe to choose the character you’ll see in Chat." = "옆으로 밀어 채팅에 표시할 캐릭터를 선택하세요.";
+"Add your API key in Settings." = "설정에서 API 키를 추가하세요.";
+"Pause briefly after speaking so LFM3 knows you’ve finished." = "말을 마친 뒤 잠시 멈추면 LFM3가 답변을 시작합니다.";
+"You can download it later in Settings." = "나중에 설정에서 다운로드할 수 있습니다.";

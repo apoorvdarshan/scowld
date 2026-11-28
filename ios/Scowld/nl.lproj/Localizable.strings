@@ -159,3 +159,8 @@
 "Download" = "Downloaden";
 "Interrupt replies by speaking" = "Antwoorden onderbreken door te praten";
 "Verifying model…" = "Model wordt gecontroleerd…";
+"Choose your voice connection" = "Kies je spraakverbinding";
+"Swipe to choose the character you’ll see in Chat." = "Veeg om het personage voor de chat te kiezen.";
+"Add your API key in Settings." = "Voeg je API-sleutel toe in Instellingen.";
+"Pause briefly after speaking so LFM3 knows you’ve finished." = "Pauzeer even na het spreken zodat LFM3 weet dat je klaar bent.";
+"You can download it later in Settings." = "Je kunt het model later downloaden in Instellingen.";

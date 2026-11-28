@@ -5,7 +5,14 @@ struct StartupOnboardingView: View {
     @State private var selectedPage = 0
     @State private var hasAcceptedLegal = false
 
-    let onComplete: () -> Void
+    @State private var selectedClip = CharacterPack.defaultPacks.firstIndex {
+        $0.fileName == UserDefaults.standard.string(forKey: "selected_avatar")
+    } ?? 0
+    @State private var connection: LiveMode?
+    @State private var provider = HostedServiceConfig.selectedProvider()
+    @AppStorage(LiveConversation.interruptionKey) private var allowsInterruption = true
+
+    let onComplete: (LiveMode) -> Void
 
     private let pageCount = 4
 
@@ -18,10 +25,10 @@ struct StartupOnboardingView: View {
                     welcomePage
                         .tag(0)
 
-                    companionPage
+                    videoPage
                         .tag(1)
 
-                    videoPage
+                    connectionPage
                         .tag(2)
 
                     legalPage
@@ -66,43 +73,85 @@ struct StartupOnboardingView: View {
         }
     }
 
-    private var companionPage: some View {
-        OnboardingPageShell {
-            VStack(alignment: .leading, spacing: 22) {
-                VStack(alignment: .leading, spacing: 10) {
-                    Text("Talk naturally.")
-                        .font(.system(size: 40, weight: .bold, design: .rounded))
-                    Text("Talk with her live: she hears you, answers out loud in her own voice, and lets you interrupt anytime. Captions, optional vision, and saved past chats included.")
-                        .font(.headline)
-                        .foregroundStyle(.secondary)
-                        .lineSpacing(3)
+    private var connectionPage: some View {
+        OnboardingPageShell(topPadding: 22) {
+            VStack(alignment: .leading, spacing: 12) {
+                Text("Choose your voice connection")
+                    .font(.largeTitle.bold())
+                connectionChoice(.premium, title: "Scowld Premium", icon: "sparkles")
+                connectionChoice(.ownKey, title: "Own API Key", icon: "key.fill")
+                connectionChoice(.onDevice, title: "On Device", icon: "iphone")
+                if connection == .premium {
+                    Text("Talk without your own API key.").font(.footnote)
                 }
-
-                VStack(spacing: 12) {
-                    OnboardingFeatureRow(icon: "waveform", title: "Live voice", subtitle: "She answers out loud. Speak anytime to interrupt.")
-                    OnboardingFeatureRow(icon: "eye.fill", title: "Optional vision", subtitle: "Use camera context when you want it.")
-                    OnboardingFeatureRow(icon: "text.bubble.fill", title: "Past chats", subtitle: "Keep conversations as reference.")
+                if connection == .ownKey {
+                    Picker("Provider", selection: $provider) {
+                        ForEach(AIProvider.allCases.filter { $0 != .lfm }, id: \.self) { item in
+                            Text(item.displayName).tag(item)
+                        }
+                    }
+                    Text("Add your API key in Settings.").font(.footnote)
+                }
+                if connection == .onDevice {
+                    let download = LFMDownload.shared
+                    Text("Pause briefly after speaking so LFM3 knows you’ve finished.").font(.footnote)
+                    if download.installed {
+                        Label("Available offline · Audio only", systemImage: "checkmark.circle")
+                    } else if let task = download.task {
+                        TimelineView(.periodic(from: .now, by: 0.25)) { _ in
+                            ProgressView(value: download.progress.fractionCompleted) {
+                                Text(download.progress.fractionCompleted, format: .percent)
+                            }
+                        }
+                        Button("Cancel download") { task.cancel() }
+                    } else {
+                        Button("Download LFM3 (1.27 GB)") { download.start() }
+                            .buttonStyle(.borderedProminent)
+                            .tint(.amicaBlue)
+                        Text("You can download it later in Settings.").font(.footnote)
+                    }
+                    if let error = download.error { Text(error).font(.caption).foregroundStyle(.red) }
+                } else if connection == .premium || (connection == .ownKey && provider.cameraSupport != .unsupported) {
+                    Label("Turn on the camera and show her things.", systemImage: "eye").font(.footnote)
+                }
+                if connection != nil {
+                    Toggle("Interrupt replies by speaking", isOn: $allowsInterruption).tint(.amicaBlue)
                 }
             }
         }
     }
 
+    private func connectionChoice(_ mode: LiveMode, title: LocalizedStringKey, icon: String) -> some View {
+        Button { connection = mode } label: {
+            HStack {
+                Label(title, systemImage: icon)
+                Spacer()
+                Image(systemName: connection == mode ? "checkmark.circle.fill" : "circle")
+                    .foregroundStyle(connection == mode ? Color.amicaBlue : .secondary)
+            }
+            .padding(14)
+            .background(.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 16))
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(connection == mode ? .isSelected : [])
+        .accessibilityIdentifier("onboarding.mode." + mode.rawValue)
+    }
+
     private var videoPage: some View {
         OnboardingPageShell(topPadding: 26) {
-            let isPad = UIDevice.current.userInterfaceIdiom == .pad
 
             VStack(alignment: .leading, spacing: 18) {
                 VStack(alignment: .leading, spacing: 8) {
                     Text("Choose her vibe.")
                         .font(.system(size: 38, weight: .bold, design: .rounded))
-                    Text("Preview the animated companions before you start Scowld.")
+                    Text("Swipe to choose the character you’ll see in Chat.")
                         .font(.headline)
                         .foregroundStyle(.secondary)
                 }
 
-                OnboardingVideoCarousel(isVisible: selectedPage == 2)
+                OnboardingVideoCarousel(isVisible: selectedPage == 1, selectedClip: $selectedClip)
                     .frame(maxWidth: .infinity)
-                    .frame(height: isPad ? 640 : 520)
+                    .aspectRatio(0.75, contentMode: .fit)
             }
         }
     }
@@ -231,7 +280,12 @@ struct StartupOnboardingView: View {
 
                 Button {
                     if selectedPage == pageCount - 1 {
-                        onComplete()
+                        guard let connection else { selectedPage = 2; return }
+                        let defaults = UserDefaults.standard
+                        defaults.set(CharacterPack.defaultPacks[selectedClip].fileName, forKey: "selected_avatar")
+                        defaults.set(connection.rawValue, forKey: HostedServiceConfig.liveModeDefaultsKey)
+                        if connection == .ownKey { defaults.set(provider.rawValue, forKey: HostedServiceConfig.providerDefaultsKey) }
+                        onComplete(connection)
                     } else {
                         withAnimation(.smooth(duration: 0.26)) {
                             selectedPage += 1
@@ -239,7 +293,7 @@ struct StartupOnboardingView: View {
                     }
                 } label: {
                     HStack {
-                        Text(footerButtonTitle)
+                        Text(LocalizedStringKey(footerButtonTitle))
                             .font(.headline)
                         Spacer()
                         Image(systemName: "arrow.right.circle.fill")
@@ -259,11 +313,13 @@ struct StartupOnboardingView: View {
     }
 
     private var canContinue: Bool {
-        selectedPage != pageCount - 1 || hasAcceptedLegal
+        if selectedPage == 2 { return connection != nil }
+        return selectedPage != pageCount - 1 || hasAcceptedLegal
     }
 
     private var footerButtonTitle: String {
         if selectedPage == pageCount - 1 {
+            if connection == nil && hasAcceptedLegal { return "Choose your voice connection" }
             return hasAcceptedLegal ? "Start Scowld" : "Accept to Continue"
         }
 
@@ -293,42 +349,10 @@ private struct OnboardingPageShell<Content: View>: View {
     }
 }
 
-private struct OnboardingFeatureRow: View {
-    let icon: String
-    let title: String
-    let subtitle: String
-
-    var body: some View {
-        HStack(spacing: 14) {
-            Image(systemName: icon)
-                .font(.title3.weight(.bold))
-                .foregroundStyle(Color.amicaBlue)
-                .frame(width: 46, height: 46)
-                .background(.white.opacity(0.08), in: Circle())
-
-            VStack(alignment: .leading, spacing: 3) {
-                Text(title)
-                    .font(.headline)
-                Text(subtitle)
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-        }
-        .padding(15)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 22, style: .continuous))
-        .overlay {
-            RoundedRectangle(cornerRadius: 22, style: .continuous)
-                .strokeBorder(.white.opacity(0.08), lineWidth: 1)
-        }
-    }
-}
-
 private struct OnboardingVideoCarousel: View {
     let isVisible: Bool
-    @State private var selectedClip = 0
-    private let videoAspectRatio: CGFloat = 1180.0 / 2556.0
+    @Binding var selectedClip: Int
+    private let videoAspectRatio: CGFloat = 540.0 / 720.0
 
     private let clips = [
         OnboardingClip(title: "Character 1", resourceName: "aria"),
@@ -338,7 +362,7 @@ private struct OnboardingVideoCarousel: View {
 
     var body: some View {
         GeometryReader { proxy in
-            let availableHeight = max(320, proxy.size.height - 46)
+            let availableHeight = max(1, proxy.size.height - 90)
             let availableWidth = max(180, proxy.size.width - 36)
             let videoHeight = min(availableHeight, availableWidth / videoAspectRatio)
             let videoWidth = videoHeight * videoAspectRatio
@@ -357,7 +381,7 @@ private struct OnboardingVideoCarousel: View {
                                 }
                                 .shadow(color: .black.opacity(0.38), radius: 20, y: 14)
 
-                            Text(clip.title)
+                            Label(LocalizedStringKey(clip.title), systemImage: "checkmark.circle.fill")
                                 .font(.headline)
                                 .foregroundStyle(.white)
                         }
@@ -367,11 +391,20 @@ private struct OnboardingVideoCarousel: View {
                 }
                 .tabViewStyle(.page(indexDisplayMode: .never))
 
-                HStack(spacing: 7) {
+                HStack(spacing: 6) {
                     ForEach(clips.indices, id: \.self) { index in
-                        Capsule()
-                            .fill(index == selectedClip ? Color.amicaBlue : Color.white.opacity(0.18))
-                            .frame(width: index == selectedClip ? 22 : 7, height: 7)
+                        Button { selectedClip = index } label: {
+                            Text((index + 1).formatted())
+                                .font(.subheadline.weight(.semibold))
+                                .foregroundStyle(selectedClip == index ? Color.black : Color.white)
+                                .frame(width: 36, height: 30)
+                                .background(selectedClip == index ? Color.amicaBlue : Color.white.opacity(0.12), in: Capsule())
+                                .padding(.vertical, 7)
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel(LocalizedStringKey(clips[index].title))
+                        .accessibilityAddTraits(selectedClip == index ? .isSelected : [])
+                        .accessibilityIdentifier("onboarding.character.\(index + 1)")
                     }
                 }
             }
@@ -406,6 +439,7 @@ private struct LoopingOnboardingVideoView: UIViewRepresentable {
     }
 
     final class Coordinator {
+        private var playing = false
         private var currentResourceName: String?
         private var player: AVQueuePlayer?
         private var looper: AVPlayerLooper?
@@ -423,7 +457,7 @@ private struct LoopingOnboardingVideoView: UIViewRepresentable {
 
             let item = AVPlayerItem(url: url)
             let queuePlayer = AVQueuePlayer()
-            queuePlayer.isMuted = false
+            queuePlayer.isMuted = ScowldTestEnvironment.isRunningTests
             queuePlayer.volume = 1
             queuePlayer.actionAtItemEnd = .none
             looper = AVPlayerLooper(player: queuePlayer, templateItem: item)
@@ -432,6 +466,8 @@ private struct LoopingOnboardingVideoView: UIViewRepresentable {
         }
 
         func setActive(_ isActive: Bool) {
+            guard playing != isActive else { return }
+            playing = isActive
             if isActive {
                 prepareAudioPlayback()
                 player?.play()

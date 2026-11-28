@@ -159,3 +159,8 @@
 "Download" = "Завантажити";
 "Interrupt replies by speaking" = "Переривати відповіді голосом";
 "Verifying model…" = "Перевірка моделі…";
+"Choose your voice connection" = "Виберіть голосове підключення";
+"Swipe to choose the character you’ll see in Chat." = "Гортайте, щоб вибрати персонажа для чату.";
+"Add your API key in Settings." = "Додайте ключ API в параметрах.";
+"Pause briefly after speaking so LFM3 knows you’ve finished." = "Зробіть коротку паузу після розмови, щоб LFM3 зрозуміла, що час відповідати.";
+"You can download it later in Settings." = "Модель можна завантажити пізніше в параметрах.";

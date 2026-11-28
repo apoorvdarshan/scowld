@@ -159,3 +159,8 @@
 "Download" = "Hämta";
 "Interrupt replies by speaking" = "Avbryt svar genom att prata";
 "Verifying model…" = "Verifierar modellen…";
+"Choose your voice connection" = "Välj röstanslutning";
+"Swipe to choose the character you’ll see in Chat." = "Svep för att välja figuren som visas i chatten.";
+"Add your API key in Settings." = "Lägg till din API-nyckel i Inställningar.";
+"Pause briefly after speaking so LFM3 knows you’ve finished." = "Pausa kort efter att du har talat så att LFM3 vet att du är klar.";
+"You can download it later in Settings." = "Du kan hämta modellen senare i Inställningar.";

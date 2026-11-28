@@ -137,10 +137,16 @@ final class ScowldUITests: XCTestCase {
 
         // Each page slides in; a tap during the slide can be lost, so wait for
         // each page's title before tapping again.
-        for title in ["Talk naturally.", "Choose her vibe.", "Before you continue"] {
-            next.tap()
-            waitUntil(app.staticTexts[title], "hittable == true")
-        }
+        next.tap()
+        waitUntil(app.staticTexts["Choose her vibe."], "hittable == true")
+        let character = app.buttons["onboarding.character.2"]
+        reveal(character, in: app)
+        character.tap()
+        next.tap()
+        waitUntil(app.staticTexts["Choose your voice connection"], "hittable == true")
+        XCTAssertFalse(next.isEnabled)
+        app.buttons["onboarding.mode.onDevice"].tap()
+        next.tap()
         waitUntil(next, "label BEGINSWITH %@", "Accept to Continue")
         XCTAssertFalse(next.isEnabled, "Continuing requires accepting the Privacy Policy and Terms")
         XCTAssertTrue(element(startingWith: "Privacy Policy", in: app).exists)
@@ -160,6 +166,11 @@ final class ScowldUITests: XCTestCase {
         relaunchPreservingData(app)
         XCTAssertTrue(app.tabBars.buttons["Chat"].waitForExistence(timeout: 20))
         XCTAssertFalse(app.staticTexts["Welcome to Scowld"].exists, "Onboarding is shown only once")
+        openTab("Settings", in: app)
+        XCTAssertTrue(app.buttons["Download LFM3 (1.27 GB)"].waitForExistence(timeout: 5))
+        let avatar = app.buttons["settings.avatar"]
+        reveal(avatar, in: app)
+        XCTAssertEqual(avatar.value as? String, "Character 2")
     }
 
     // MARK: - Navigation

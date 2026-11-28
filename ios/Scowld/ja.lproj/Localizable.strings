@@ -159,3 +159,8 @@
 "Download" = "ダウンロード";
 "Interrupt replies by speaking" = "話しかけて返答を中断";
 "Verifying model…" = "モデルを検証中…";
+"Choose your voice connection" = "音声の接続方法を選択";
+"Swipe to choose the character you’ll see in Chat." = "スワイプしてチャットに表示するキャラクターを選んでください。";
+"Add your API key in Settings." = "設定でAPIキーを追加してください。";
+"Pause briefly after speaking so LFM3 knows you’ve finished." = "話し終えたら少し間を空けると、LFM3が返答を始めます。";
+"You can download it later in Settings." = "後から設定でダウンロードできます。";

@@ -159,3 +159,8 @@
 "Download" = "डाउनलोड करें";
 "Interrupt replies by speaking" = "बोलकर जवाब बीच में रोकें";
 "Verifying model…" = "मॉडल सत्यापित हो रहा है…";
+"Choose your voice connection" = "वॉइस कनेक्शन चुनें";
+"Swipe to choose the character you’ll see in Chat." = "चैट में दिखने वाला किरदार चुनने के लिए स्वाइप करें।";
+"Add your API key in Settings." = "सेटिंग्स में अपनी API कुंजी जोड़ें।";
+"Pause briefly after speaking so LFM3 knows you’ve finished." = "बोलने के बाद थोड़ा रुकें ताकि LFM3 को पता चले कि आपकी बात पूरी हो गई है।";
+"You can download it later in Settings." = "आप इसे बाद में सेटिंग्स से डाउनलोड कर सकते हैं।";

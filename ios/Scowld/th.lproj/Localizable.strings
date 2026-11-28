@@ -159,3 +159,8 @@
 "Download" = "ดาวน์โหลด";
 "Interrupt replies by speaking" = "พูดแทรกเพื่อหยุดคำตอบ";
 "Verifying model…" = "กำลังตรวจสอบโมเดล…";
+"Choose your voice connection" = "เลือกการเชื่อมต่อเสียง";
+"Swipe to choose the character you’ll see in Chat." = "ปัดเพื่อเลือกตัวละครที่จะเห็นในแชท";
+"Add your API key in Settings." = "เพิ่มคีย์ API ในการตั้งค่า";
+"Pause briefly after speaking so LFM3 knows you’ve finished." = "หยุดสักครู่หลังพูดจบเพื่อให้ LFM3 รู้ว่าถึงเวลาตอบ";
+"You can download it later in Settings." = "คุณดาวน์โหลดภายหลังได้ในการตั้งค่า";

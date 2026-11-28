@@ -8,6 +8,10 @@ struct ScowldApp: App {
     init() {
         // Debug simulator test switches only; a no-op in Release and on devices.
         ScowldTestEnvironment.prepare()
+        // An explicit personal test-install launch can replay onboarding without clearing app data.
+        if CommandLine.arguments.contains("--replay-onboarding") {
+            UserDefaults.standard.removeObject(forKey: "startup_onboarding_completed")
+        }
         RevenueCatSetup.configure()
         let memoryStore = MemoryStore(inMemory: ScowldTestEnvironment.isHostingUnitTests)
         ScowldTestEnvironment.seedIfRequested(memoryStore)
@@ -57,10 +61,12 @@ struct ScowldRootView: View {
     var body: some View {
         Group {
             if !hasCompletedStartupOnboarding {
-                StartupOnboardingView {
+                StartupOnboardingView { mode in
                     hasCompletedStartupOnboarding = true
-                    // New users start with Premium: show the plans once, right after onboarding.
-                    if HostedServiceConfig.liveMode() == .premium, !premium.isSubscribed {
+                    if mode == .ownKey, !KeychainManager.exists(key: HostedServiceConfig.selectedProvider().keychainKey) {
+                        selectedTab = .settings
+                    }
+                    if mode == .premium, !premium.isSubscribed {
                         premiumSheet = .paywall
                     }
                 }

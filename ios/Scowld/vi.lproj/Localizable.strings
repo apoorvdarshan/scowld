@@ -159,3 +159,8 @@
 "Download" = "Tải xuống";
 "Interrupt replies by speaking" = "Ngắt lời bằng giọng nói";
 "Verifying model…" = "Đang xác minh mô hình…";
+"Choose your voice connection" = "Chọn kết nối giọng nói";
+"Swipe to choose the character you’ll see in Chat." = "Vuốt để chọn nhân vật sẽ xuất hiện trong cuộc trò chuyện.";
+"Add your API key in Settings." = "Thêm khóa API trong Cài đặt.";
+"Pause briefly after speaking so LFM3 knows you’ve finished." = "Hãy ngừng một chút sau khi nói để LFM3 biết bạn đã nói xong.";
+"You can download it later in Settings." = "Bạn có thể tải mô hình sau trong Cài đặt.";
