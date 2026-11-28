@@ -513,7 +513,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 2.1.4;
+				MARKETING_VERSION = 2.1.5;
 				PRODUCT_BUNDLE_IDENTIFIER = com.apoorvdarshan.Scowld;
 				SWIFT_OBJC_BRIDGING_HEADER = Scowld/Core/ScowldAudioTap.h;
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -553,7 +553,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 2.1.4;
+				MARKETING_VERSION = 2.1.5;
 				PRODUCT_BUNDLE_IDENTIFIER = com.apoorvdarshan.Scowld;
 				SWIFT_OBJC_BRIDGING_HEADER = Scowld/Core/ScowldAudioTap.h;
 				PRODUCT_NAME = "$(TARGET_NAME)";

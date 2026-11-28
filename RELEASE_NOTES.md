@@ -9,6 +9,13 @@ release rather than publishing empty or ambiguous notes.
 App Store "What's New" text is separate: it lives in
 `store/metadata/ios/<locale>/whats_new.txt` (see `store/README.md`).
 
+## v2.1.5
+
+- Choose a character and a voice connection during onboarding, with new recorded Chat previews.
+- Download LFM3 for on-device voice, or connect with Premium or a supported provider key.
+- Control whether speaking interrupts a reply, and see when camera input is available.
+- Fixed a microphone-related crash when returning to Chat.
+
 ## v2.1.4
 
 Updated the developer’s Instagram link to @apoorvxi.
