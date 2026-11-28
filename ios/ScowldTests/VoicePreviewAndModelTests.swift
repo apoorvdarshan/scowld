@@ -27,6 +27,10 @@ final class LiveModelCatalogTests: XCTestCase {
         let gemini = data(["models": [
             ["name": "models/gemini-3.8-live", "supportedGenerationMethods": ["bidiGenerateContent", "countTokens"]],
             ["name": "models/gemini-3.5-flash-lite", "supportedGenerationMethods": ["generateContent"]],
+            ["name": "models/genie-4", "supportedGenerationMethods": ["bidiGenerateContent"]],
+            ["name": "models/gemini-robotics-er-2-streaming-preview", "supportedGenerationMethods": ["bidiGenerateContent"]],
+            ["name": "models/gemini-2.5-flash-native-audio-latest", "supportedGenerationMethods": ["bidiGenerateContent"]],
+            ["name": "models/genie-future", "supportedGenerationMethods": ["bidiGenerateContent"]],
             ["name": "models/gemini-live-new", "supportedGenerationMethods": ["bidiGenerateContent"]],
             ["name": "models/gemini-3.1-flash-live-preview", "supportedGenerationMethods": ["bidiGenerateContent"]],
             ["name": "models/gemini-3.5-live-translate-preview", "supportedGenerationMethods": ["bidiGenerateContent"]],

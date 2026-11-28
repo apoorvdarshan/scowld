@@ -29,13 +29,14 @@ nonisolated enum LiveModelCatalog {
         let ids: [String]
         switch provider {
         case .gemini:
-            // Live models are the ones that take the bidirectional (Live API) method.
+            // Bidirectional streaming also serves robotics and world-generation models.
             let models = json["models"] as? [[String: Any]] ?? []
             ids = models.compactMap { model in
                 guard let name = model["name"] as? String,
                       (model["supportedGenerationMethods"] as? [String])?.contains("bidiGenerateContent") == true else { return nil }
                 return name.hasPrefix("models/") ? String(name.dropFirst("models/".count)) : name
             }
+            .filter { $0.hasPrefix("gemini-") && ($0.contains("-live") || $0.contains("-native-audio")) }
         case .openai:
             let models = json["data"] as? [[String: Any]] ?? []
             ids = models.compactMap { model in

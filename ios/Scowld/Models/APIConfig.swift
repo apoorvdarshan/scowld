@@ -118,13 +118,16 @@ nonisolated enum AIProvider: String, CaseIterable, Codable, Sendable {
         keyURL.host() ?? keyURL.absoluteString
     }
 
-    /// Retired or deprecated model IDs, including ones previously discoverable,
+    /// Retired or incompatible model IDs, including ones previously discoverable,
     /// mapped to their replacement. A saved selection moves to the replacement (see
     /// `HostedServiceConfig.selectedModel(for:)`).
     var retiredModels: [String: String] {
         switch self {
         case .gemini:
             [
+                "genie-4": "gemini-3.8-live",
+                "gemini-robotics-er-2-streaming-preview": "gemini-3.8-live",
+                "gemini-2.5-flash-native-audio-latest": "gemini-3.8-live",
                 "gemini-3.1-flash-live-preview": "gemini-3.8-live",
                 "gemini-2.5-flash-native-audio-preview-12-2025": "gemini-3.8-live",
                 "gemini-2.5-flash-native-audio-preview-09-2025": "gemini-3.8-live",

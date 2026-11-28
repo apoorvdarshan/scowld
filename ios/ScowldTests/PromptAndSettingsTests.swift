@@ -150,6 +150,9 @@ final class ServiceSettingsTests: XCTestCase {
     func testRetiredModelSelectionsAreReplacedAndPersisted() {
         cleanDefaults()
         let migrations: [(AIProvider, String, String)] = [
+            (.gemini, "genie-4", "gemini-3.8-live"),
+            (.gemini, "gemini-robotics-er-2-streaming-preview", "gemini-3.8-live"),
+            (.gemini, "gemini-2.5-flash-native-audio-latest", "gemini-3.8-live"),
             (.gemini, "gemini-3.1-flash-live-preview", "gemini-3.8-live"),
             (.openai, "gpt-realtime-mini", "gpt-realtime-2.1-mini"),
             (.xai, "grok-voice-2.0", "grok-voice-3.0"),
