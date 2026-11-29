@@ -5,7 +5,7 @@
 <h1 align="center">Scowld</h1>
 
 <p align="center">
-  An iOS AI voice companion with an animated character you talk to live, hands-free wake mode, bring-your-own-key live voice providers (Google Gemini Live, OpenAI Realtime, xAI Grok Voice) or optional Scowld Premium with no API key, optional vision, and saved conversations.
+  An iOS AI voice companion with an animated character you talk to live, hands-free wake mode, offline LFM3, bring-your-own-key cloud voice, or optional Scowld Premium with no API key, optional vision, and saved conversations.
 </p>
 
 <p align="center">
@@ -33,19 +33,19 @@ This is the open-source repository for the Scowld iOS app and the marketing webs
 
 - **Animated companion** - VRM character rendering through the bundled Amica/Arbius frontend, with idle animations and lip sync driven by the live audio.
 - **Live speech-to-speech** - Each conversation runs over one live connection to the provider you pick. The provider hears the microphone directly and answers in its own voice; there is no separate speech-to-text or text-to-speech step.
-- **Interrupt anytime** - Start speaking while she talks and she stops to listen (barge-in).
+- **Interrupt anytime** - Enabled by default; turn off **Interrupt replies by speaking** in Settings → Conversation to let replies finish.
 - **Hands-free wake mode** - When enabled, the app uses Apple's on-device speech recognition only to listen for Bella or the saved custom companion name, then starts a live session. Nothing is sent to a provider before the session starts.
 - **Home tips** - A top-right info button explains the wake phrases and composer controls. With your own key, until a key is saved, the Chat tab says so and links to Settings; with Scowld Premium and no plan or minutes left, it offers the plans or minute packs.
-- **BYOK live voice providers** - Google Gemini Live, OpenAI Realtime, and xAI Grok Voice with your own API key, free and unlimited, each with its own models and built-in voices (see below).
+- **BYOK live voice providers** - Connect directly with your provider credentials. See the model and camera table below; provider usage fees apply.
 - **Scowld Premium (optional)** - Talk without an API key: Google Gemini Live with Scowld's own key, sold as weekly or yearly plans and minute packs (see [Scowld Premium](#scowld-premium)).
-- **Vision** - Optional front-camera context with Gemini, OpenAI, or Scowld Premium. Off by default; frames are sent only while the eye is on.
+- **Vision** - Optional front-camera context with Gemini Live, Qwen Realtime, OpenAI Realtime, or Scowld Premium. Off by default; frames are sent only while the eye is on.
 - **Captions** - Optional captions show what she says while she talks.
 - **Past chats** - Each turn's transcript is saved on the device, and the active chat is used as context for the next conversation.
 - **Ends by itself** - A live conversation ends after 90 seconds of silence and when you leave the Chat tab or the app goes to the background.
 - **Character settings** - Avatar, custom name, and system prompt controls.
 - **Reply language** - Defaults to the iPhone language, with supported language overrides.
-- **Local key storage** - Provider API keys are stored in iOS Keychain and sent only to their provider; the connection (Scowld Premium or Own API Key) and provider, model, and voice choices are stored in local preferences.
-- **Startup onboarding** - Local companion videos and Privacy/Terms acceptance with links to the web policies.
+- **Local key storage** - Provider API keys are stored in iOS Keychain and sent only to their provider; the connection (Scowld Premium, Own API Key, or On Device) and provider, model, and voice choices are stored in local preferences.
+- **Startup onboarding** - Recorded Chat previews with bundled ElevenLabs greetings, a saved character and connection choice, and acceptance of the linked web policies.
 - **About actions** - Update check, rating, share, Product Hunt, an Open Source section (source code, Star on GitHub, and the GitHub bug report and feature request forms), contact, Instagram, X, privacy, and terms.
 
 ## Live Voice Providers
@@ -76,11 +76,11 @@ Scowld Premium is an optional way to talk without an API key. It uses Google Gem
 
 Both plans are auto-renewing subscriptions; other countries get local equivalent prices. Plan minutes reset each week (weekly) or each month of the subscription year (yearly) and don't roll over. Minute packs are one-time consumable purchases that anyone can buy, with or without a plan: 20 minutes for $6.99, 60 minutes for $16.99, and 150 minutes for $34.99. They never expire and are used after a plan's minutes run out. Minutes count the time a Premium conversation is connected.
 
-New installs start in Premium mode, and the plans are shown once after onboarding. People who already saved an API key keep using their key. Users switch in Settings > Live Voice (Scowld Premium / Own API Key), which also shows the minutes left, See Premium Plans, Buy More Minutes, Restore Purchases, and Manage Subscription.
+In version 2.1.5, onboarding saves your character and connection choice; only selecting Premium opens the plans after acceptance if you are not subscribed. People who already saved an API key keep using their key. Users switch in Settings > Live Voice (Scowld Premium / Own API Key / On Device), which also shows the minutes left, See Premium Plans, Buy More Minutes, Restore Purchases, and Manage Subscription.
 
 **How it works.** The app opens a WebSocket to `wss://scowld.xyz/api/live` and identifies itself with its anonymous RevenueCat app user ID (the `X-Scowld-User` header). The Worker in `web/` checks that user's purchases with RevenueCat and relays the live conversation to Gemini Live in real time with Scowld's key, metering the connected time:
 
-- `web/src/premium.js` - the rules, with no I/O: plans, trial, monthly minutes, minute packs, and the fixed setup sent to Gemini (model, voices, context limit)
+- `web/src/premium.js` - the rules, with no I/O: plans, monthly minutes, minute packs, and the fixed setup sent to Gemini (model, voices, context limit)
 - `web/src/relay.js` - the metering relay between the app and Gemini Live (at most one camera frame every 2 seconds; ends the conversation when the minutes run out)
 - `web/src/premium-account.js` - one Durable Object per user: checks purchases with RevenueCat, serves the balance, and relays one conversation at a time
 - `web/src/premium-ledger.js` - the usage ledger: minutes used per App Store purchase
@@ -128,7 +128,7 @@ WKWebView (bundled Amica/Arbius frontend)
 Website (web/, Cloudflare Workers)
 ├── public/               - Plain HTML, CSS and JavaScript: landing, blog, privacy, terms
 ├── src/worker.js         - Serves /api/star-history.svg and routes /api/live and /api/premium/balance; everything else is static
-├── src/premium.js        - Scowld Premium rules: plans, trial, minutes, packs, fixed Gemini setup
+├── src/premium.js        - Scowld Premium rules: plans, minutes, packs, fixed Gemini setup
 ├── src/relay.js          - Metering relay between the app and Gemini Live
 ├── src/premium-account.js - Durable Object per Premium user: purchase check, balance, relay
 └── src/premium-ledger.js - Durable Object usage ledger: minutes used per App Store purchase
@@ -140,13 +140,13 @@ Website (web/, Cloudflare Workers)
 - Xcode 26+ (CI uses Xcode 27)
 - Node.js 22+ for the website tools (the site itself has no build step)
 - Scowld Premium needs two Worker secrets, `GEMINI_API_KEY` and `REVENUECAT_SECRET_KEY` (see [Website Environment Variables](#website-environment-variables)). Own-key conversations need none.
-- With their own key, users bring a Google Gemini, OpenAI, or xAI API key inside the iOS app.
+- With their own key, users bring credentials for one of the hosted providers listed above inside the iOS app.
 
 ## Monetization
 
 Scowld is free with your own API key: no subscription, no limits from Scowld, and nothing goes through a Scowld server. [Scowld Premium](#scowld-premium) is an optional paid way to talk without a key (weekly or yearly auto-renewing subscriptions and consumable minute packs). About > Support Scowld also offers optional one-time tips (consumable in-app purchases from $0.99 to $19.99) that unlock nothing. Premium plans, minute packs, and tips are App Store purchases managed with RevenueCat.
 
-With their own key, users are responsible for provider accounts, API keys, provider billing, rate limits, and acceptable use policies for the live voice provider they configure (Google, OpenAI, or xAI).
+With their own key, users are responsible for provider accounts, API keys, provider billing, rate limits, and acceptable use policies for the live voice provider they configure (see the provider table above).
 
 ## Setup
 
@@ -209,15 +209,15 @@ See [web/.env.example](web/.env.example) for defaults.
 ## Privacy Model
 
 - Provider API keys are entered by the user, stored in iOS Keychain, and sent only to that provider.
-- The connection (Scowld Premium or Own API Key) and provider, model, and voice choices are stored locally in app preferences.
+- The connection (Scowld Premium, Own API Key, or On Device) and provider, model, and voice choices are stored locally in app preferences.
 - Chat history (each turn's transcript) and selected chat context are stored locally on device, with either connection.
 - With your own key, while a live conversation is active, microphone audio is streamed continuously to the selected provider, together with the selected chat context. The provider answers in its own voice and produces the transcripts. No Scowld server is in between.
 - With Scowld Premium, the same audio, context, and camera frames (at most one every 2 seconds) go through Scowld's server (scowld.xyz, on Cloudflare Workers) to Google Gemini Live, relayed in real time with Scowld's key. The server stores no audio, camera frames, transcripts, or conversation content; it sends the anonymous RevenueCat app user ID to RevenueCat to check purchases and records minutes used per App Store purchase (keyed by App Store transaction identifiers, not by name, email, or device).
 - Hands-free wake detection uses Apple's on-device speech recognition only to listen for the companion's name while the app is open and idle; nothing is sent to a provider before the live session starts.
-- Camera access is optional and off by default. Frames go to the selected provider (or, with Scowld Premium, through Scowld's server to Gemini Live) only while the eye is on (not supported with xAI), and Scowld doesn't record or store camera data.
+- Camera access is optional and off by default. Frames go to the selected provider (or, with Scowld Premium, through Scowld's server to Gemini Live) only while the eye is on (Gemini Live, Qwen Realtime and OpenAI Realtime only), and Scowld doesn't record or store camera data.
 - Providers process what they receive under their own terms and privacy policies; with Scowld Premium, Google processes it under Google's terms for the Gemini API, and Cloudflare processes connection data such as the IP address as the host.
 - Scowld does not use Apple's TrueDepth API or ARKit face tracking and does not collect, use, store, disclose, share, or retain face geometry, depth maps, facial blend shapes, facial expressions, biometric identifiers, or other face data.
-- Privacy Policy and Terms are published on the web. Startup onboarding links to the web policies and records acceptance.
+- [Privacy Policy](https://www.scowld.xyz/privacy) ([Markdown](PRIVACY.md)) and [Terms](https://www.scowld.xyz/terms) are published on the web. Startup onboarding links to the web policies and records acceptance.
 
 ## Website Links
 

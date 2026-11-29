@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "wrangler dev",
-    "build": "node scripts/check-site.js",
+    "build": "node scripts/sitemap.js && node scripts/check-site.js",
     "deploy": "npm run build && wrangler deploy",
     "lint": "eslint --max-warnings=0 && html-validate --max-warnings=0 \"public/**/*.html\"",
     "test": "vitest run",
