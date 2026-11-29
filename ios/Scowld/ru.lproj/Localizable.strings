@@ -82,7 +82,7 @@
 "Listening..." = "Слушаю...";
 "Allow microphone access in iPhone Settings to talk with her." = "Разрешите доступ к микрофону в настройках iPhone, чтобы говорить с ней.";
 "Get your %@ API key" = "Получить ключ API %@";
-"Grok Voice can't see the camera. Choose Gemini or OpenAI for vision." = "Grok Voice не видит камеру. Для зрения выберите Gemini или OpenAI.";
+"%@ can't see the camera." = "%@ не видит камеру.";
 "She answers in %@." = "Она отвечает на языке: %@.";
 "This iPhone language isn't in the list, so she answers in the language you speak." = "Языка этого iPhone нет в списке, поэтому она отвечает на языке, на котором вы говорите.";
 "Allow camera access in iPhone Settings so she can see." = "Разрешите доступ к камере в настройках iPhone, чтобы она могла видеть.";
@@ -145,3 +145,24 @@
 "Talk without your own API key." = "Говорите без собственного ключа API.";
 "more on %@" = "пополнение %@";
 "Plays a short line in this voice using a few seconds of your Premium minutes." = "Воспроизводит короткую фразу этим голосом, расходуя несколько секунд ваших минут Premium.";
+
+"On Device" = "На устройстве";
+"Download LFM3 (1.27 GB)" = "Скачать LFM3 (1,27 ГБ)";
+"Delete downloaded model" = "Удалить скачанную модель";
+"Delete LFM3 from this iPhone?" = "Удалить LFM3 с этого iPhone?";
+"Delete model" = "Удалить модель";
+"Downloading and verifying LFM3…" = "Загрузка и проверка LFM3…";
+"Cancel download" = "Отменить загрузку";
+"Available offline · Audio only" = "Доступно офлайн · Только звук";
+"Download LFM3 in Settings" = "Скачайте LFM3 в настройках";
+"Voice runs on this iPhone. No API key is required." = "Голос обрабатывается на этом iPhone. Ключ API не нужен.";
+"Download" = "Скачать";
+"Interrupt replies by speaking" = "Прерывать ответы голосом";
+"Verifying model…" = "Проверка модели…";
+"Choose your voice connection" = "Выберите голосовое подключение";
+"Swipe to choose the character you’ll see in Chat." = "Смахните, чтобы выбрать персонажа для чата.";
+"Add your API key in Settings." = "Добавьте ключ API в настройках.";
+"Pause briefly after speaking so LFM3 knows you’ve finished." = "Закончив говорить, сделайте небольшую паузу, чтобы LFM3 понял, что пора отвечать.";
+"You can download it later in Settings." = "Модель можно скачать позже в настройках.";
+"Play voice preview" = "Послушать образец голоса";
+"Stop voice preview" = "Остановить образец голоса";

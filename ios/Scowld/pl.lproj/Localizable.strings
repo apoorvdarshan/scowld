@@ -82,7 +82,7 @@
 "Listening..." = "Słucham...";
 "Allow microphone access in iPhone Settings to talk with her." = "Zezwól na dostęp do mikrofonu w Ustawieniach iPhone’a, aby z nią rozmawiać.";
 "Get your %@ API key" = "Zdobądź swój klucz API %@";
-"Grok Voice can't see the camera. Choose Gemini or OpenAI for vision." = "Grok Voice nie widzi kamery. Wybierz Gemini lub OpenAI, aby korzystać z widzenia.";
+"%@ can't see the camera." = "%@ nie widzi kamery.";
 "She answers in %@." = "Odpowiada w języku: %@.";
 "This iPhone language isn't in the list, so she answers in the language you speak." = "Języka tego iPhone’a nie ma na liście, więc odpowiada w języku, którym mówisz.";
 "Allow camera access in iPhone Settings so she can see." = "Zezwól na dostęp do aparatu w Ustawieniach iPhone’a, aby mogła widzieć.";
@@ -145,3 +145,24 @@
 "Talk without your own API key." = "Rozmawiaj bez własnego klucza API.";
 "more on %@" = "kolejne od %@";
 "Plays a short line in this voice using a few seconds of your Premium minutes." = "Odtwarza krótką kwestię tym głosem, zużywając kilka sekund Twoich minut Premium.";
+
+"On Device" = "Na urządzeniu";
+"Download LFM3 (1.27 GB)" = "Pobierz LFM3 (1,27 GB)";
+"Delete downloaded model" = "Usuń pobrany model";
+"Delete LFM3 from this iPhone?" = "Usunąć LFM3 z tego iPhone’a?";
+"Delete model" = "Usuń model";
+"Downloading and verifying LFM3…" = "Pobieranie i sprawdzanie LFM3…";
+"Cancel download" = "Anuluj pobieranie";
+"Available offline · Audio only" = "Dostępny offline · Tylko dźwięk";
+"Download LFM3 in Settings" = "Pobierz LFM3 w ustawieniach";
+"Voice runs on this iPhone. No API key is required." = "Głos jest przetwarzany na tym iPhonie. Klucz API nie jest potrzebny.";
+"Download" = "Pobierz";
+"Interrupt replies by speaking" = "Przerywaj odpowiedzi głosem";
+"Verifying model…" = "Sprawdzanie modelu…";
+"Choose your voice connection" = "Wybierz połączenie głosowe";
+"Swipe to choose the character you’ll see in Chat." = "Przesuń palcem, aby wybrać postać do rozmowy.";
+"Add your API key in Settings." = "Dodaj klucz API w ustawieniach.";
+"Pause briefly after speaking so LFM3 knows you’ve finished." = "Po wypowiedzi zrób krótką przerwę, aby LFM3 wiedział, że to już koniec.";
+"You can download it later in Settings." = "Możesz pobrać model później w ustawieniach.";
+"Play voice preview" = "Odtwórz próbkę głosu";
+"Stop voice preview" = "Zatrzymaj próbkę głosu";

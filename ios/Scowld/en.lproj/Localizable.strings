@@ -82,7 +82,7 @@
 "Listening..." = "Listening...";
 "Allow microphone access in iPhone Settings to talk with her." = "Allow microphone access in iPhone Settings to talk with her.";
 "Get your %@ API key" = "Get your %@ API key";
-"Grok Voice can't see the camera. Choose Gemini or OpenAI for vision." = "Grok Voice can't see the camera. Choose Gemini or OpenAI for vision.";
+"%@ can't see the camera." = "%@ can't see the camera.";
 "She answers in %@." = "She answers in %@.";
 "This iPhone language isn't in the list, so she answers in the language you speak." = "This iPhone language isn't in the list, so she answers in the language you speak.";
 "Allow camera access in iPhone Settings so she can see." = "Allow camera access in iPhone Settings so she can see.";
@@ -145,3 +145,24 @@
 "Talk without your own API key." = "Talk without your own API key.";
 "more on %@" = "more on %@";
 "Plays a short line in this voice using a few seconds of your Premium minutes." = "Plays a short line in this voice using a few seconds of your Premium minutes.";
+
+"On Device" = "On Device";
+"Download LFM3 (1.27 GB)" = "Download LFM3 (1.27 GB)";
+"Delete downloaded model" = "Delete downloaded model";
+"Delete LFM3 from this iPhone?" = "Delete LFM3 from this iPhone?";
+"Delete model" = "Delete model";
+"Downloading and verifying LFM3…" = "Downloading and verifying LFM3…";
+"Cancel download" = "Cancel download";
+"Available offline · Audio only" = "Available offline · Audio only";
+"Download LFM3 in Settings" = "Download LFM3 in Settings";
+"Voice runs on this iPhone. No API key is required." = "Voice runs on this iPhone. No API key is required.";
+"Download" = "Download";
+"Interrupt replies by speaking" = "Interrupt replies by speaking";
+"Verifying model…" = "Verifying model…";
+"Choose your voice connection" = "Choose your voice connection";
+"Swipe to choose the character you’ll see in Chat." = "Swipe to choose the character you’ll see in Chat.";
+"Add your API key in Settings." = "Add your API key in Settings.";
+"Pause briefly after speaking so LFM3 knows you’ve finished." = "Pause briefly after speaking so LFM3 knows you’ve finished.";
+"You can download it later in Settings." = "You can download it later in Settings.";
+"Play voice preview" = "Play voice preview";
+"Stop voice preview" = "Stop voice preview";

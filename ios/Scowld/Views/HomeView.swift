@@ -60,6 +60,7 @@ struct HomeView: View {
     @State private var speechRecognitionGranted = false
     @State private var showHomeTips = false
     @State private var hasProviderKey = true
+    @State private var selectedProvider = AIProvider.gemini
     @State private var liveMode = LiveMode.premium
     @AppStorage("camera_enabled") private var cameraOn = false
     @AppStorage("show_ai_caption") private var showAICaption = false
@@ -130,6 +131,10 @@ struct HomeView: View {
             .safeAreaInset(edge: .bottom, spacing: 0) {
                 VStack(spacing: 8) {
                     statusPill
+                    if !supportsCamera {
+                        Label(cameraUnavailableMessage, systemImage: "eye.slash")
+                            .font(.caption)
+                    }
                     composerBar
                 }
                 .padding(.horizontal, 14)
@@ -145,7 +150,6 @@ struct HomeView: View {
         .onAppear {
             HostedServiceConfig.applyBYOKDefaults()
             refreshProviderKey()
-            ScowldAudioSession.configureAmicaWebAudioPlayback()
             connectLiveConversation()
 
             // Tests and screenshot previews never prompt for, or use, the microphone
@@ -180,6 +184,10 @@ struct HomeView: View {
                 live.ranOutOfMinutes = false
                 openPremium(premium.isSubscribed ? .minutes : .paywall)
             }
+        }
+        .onChange(of: supportsCamera) {
+            if !supportsCamera { cameraOn = false }
+            updateCamera()
         }
         .onChange(of: live.isActive) {
             if !live.isActive, live.mode == .premium {
@@ -251,18 +259,29 @@ struct HomeView: View {
         .accessibilityHint("Talk with her out loud. Speak anytime to interrupt her.")
     }
 
+    private var cameraProvider: AIProvider {
+        live.isActive ? live.provider : (liveMode == .onDevice ? .lfm : (liveMode == .premium ? .gemini : selectedProvider))
+    }
+
+    private var cameraUnavailableMessage: String {
+        String.localizedStringWithFormat(NSLocalizedString("%@ can't see the camera.", comment: "Audio-only provider"), cameraProvider.displayName)
+    }
+
+    private var supportsCamera: Bool { cameraProvider.cameraSupport != .unsupported }
+
     private var composerBar: some View {
         HStack(spacing: 7) {
             Button {
                 toggleCamera()
             } label: {
-                Image(systemName: cameraOn ? "eye.fill" : "eye.slash")
+                Image(systemName: supportsCamera && cameraOn ? "eye.fill" : "eye.slash")
                     .font(.system(size: 24, weight: .semibold))
                     .frame(width: 44, height: 48)
-                    .foregroundStyle(cameraOn ? .amicaBlue : .secondary)
+                    .foregroundStyle(supportsCamera && cameraOn ? .amicaBlue : .secondary)
             }
             .buttonStyle(.plain)
-            .accessibilityLabel(cameraOn ? "Turn off camera vision" : "Turn on camera vision")
+            .disabled(!supportsCamera)
+            .accessibilityLabel(!supportsCamera ? cameraUnavailableMessage : cameraOn ? "Turn off camera vision" : "Turn on camera vision")
             .accessibilityIdentifier("chat.camera")
 
             Spacer(minLength: 12)
@@ -339,6 +358,9 @@ struct HomeView: View {
             if liveMode == .premium {
                 guard let need = premiumNeed else { return nil }
                 return LiveStatus(icon: "sparkles", text: need.text, isError: false, isBusy: false, action: .premium(need.sheet))
+            }
+            if liveMode == .onDevice {
+                return LFMDownload.shared.installed ? nil : LiveStatus(icon: "arrow.down.circle", text: NSLocalizedString("Download LFM3 in Settings", comment: "Missing local model"), isError: false, isBusy: false, action: .settings)
             }
             // Until a key is saved, say so up front and link to Settings.
             guard !hasProviderKey else { return nil }
@@ -426,8 +448,10 @@ struct HomeView: View {
 
     private func refreshProviderKey() {
         let provider = HostedServiceConfig.selectedProvider()
-        hasProviderKey = KeychainManager.exists(key: provider.keychainKey)
+        selectedProvider = provider
         liveMode = HostedServiceConfig.liveMode()
+        hasProviderKey = liveMode != .ownKey || KeychainManager.exists(key: provider.keychainKey)
+        if !supportsCamera { cameraOn = false; camera.stop() }
     }
 
     private func connectLiveConversation() {
@@ -485,6 +509,7 @@ struct HomeView: View {
     }
 
     private func toggleCamera() {
+        guard supportsCamera else { return }
         if !cameraOn, LiveCamera.isDenied {
             live.end(error: NSLocalizedString("Allow camera access in iPhone Settings so she can see.", comment: "Camera denied"))
             return
@@ -506,7 +531,7 @@ struct HomeView: View {
     /// The camera runs only while the eye is on during a conversation.
     private func updateCamera() {
         guard !ScowldTestEnvironment.isRunningTests else { return }
-        if cameraOn && live.isActive && isActive {
+        if supportsCamera && cameraOn && live.isActive && isActive {
             camera.start()
         } else {
             camera.stop()
@@ -689,54 +714,21 @@ class AmicaLocalServer {
 
     private func handleClient(_ client: Int32) {
         defer { close(client) }
+        var suppressSignal: Int32 = 1
+        setsockopt(client, SOL_SOCKET, SO_NOSIGPIPE, &suppressSignal, socklen_t(MemoryLayout<Int32>.size))
 
-        // Read full request (headers + body)
-        var allData = Data()
-        var buffer = [UInt8](repeating: 0, count: 65536)
-        let separator = Data([0x0D, 0x0A, 0x0D, 0x0A]) // \r\n\r\n
-        var contentLength = 0
-        var headerEnd = 0
-
-        // First read — usually gets headers + body for small requests
-        let firstRead = read(client, &buffer, buffer.count)
-        guard firstRead > 0 else { return }
-        allData.append(contentsOf: buffer[0..<firstRead])
-
-        // Find header/body boundary
-        guard let sepRange = allData.range(of: separator) else { return }
-        headerEnd = sepRange.upperBound
-
-        // Parse Content-Length
-        if let hdrStr = String(data: allData[0..<sepRange.lowerBound], encoding: .utf8) {
-            for line in hdrStr.components(separatedBy: "\r\n") {
-                if line.lowercased().hasPrefix("content-length:") {
-                    contentLength = Int(line.dropFirst("content-length:".count).trimmingCharacters(in: .whitespaces)) ?? 0
-                }
-            }
+        // The companion only serves files. Start responding as soon as the headers
+        // arrive, without waiting for a request body or an idle socket timeout.
+        var headers = Data()
+        var buffer = [UInt8](repeating: 0, count: 8192)
+        let separator = Data([13, 10, 13, 10])
+        while headers.range(of: separator) == nil {
+            guard headers.count < 65536 else { return }
+            let count = read(client, &buffer, buffer.count)
+            guard count > 0 else { return }
+            headers.append(contentsOf: buffer.prefix(count))
         }
-
-        // If we know Content-Length, read until we have it all
-        if contentLength > 0 {
-            let totalNeeded = headerEnd + contentLength
-            while allData.count < totalNeeded {
-                let n = read(client, &buffer, min(buffer.count, totalNeeded - allData.count))
-                if n <= 0 { break }
-                allData.append(contentsOf: buffer[0..<n])
-            }
-        } else {
-            // No Content-Length — try reading more with a short poll
-            var pollFd = pollfd(fd: client, events: Int16(POLLIN), revents: 0)
-            while Darwin.poll(&pollFd, 1, 50) > 0 { // 50ms timeout
-                let n = read(client, &buffer, buffer.count)
-                if n <= 0 { break }
-                allData.append(contentsOf: buffer[0..<n])
-            }
-        }
-
-        // Body = everything after headers
-        let requestBody: Data? = headerEnd < allData.count ? Data(allData[headerEnd...]) : nil
-
-        let headerStr = String(data: allData[0..<sepRange.lowerBound], encoding: .utf8) ?? ""
+        let headerStr = String(decoding: headers, as: UTF8.self)
         let lines = headerStr.components(separatedBy: "\r\n")
         guard let firstLine = lines.first else { return }
 
@@ -794,12 +786,22 @@ class AmicaLocalServer {
         header += "Connection: close\r\n"
         header += "\r\n"
 
-        let headerData = Data(header.utf8)
-        headerData.withUnsafeBytes { ptr in
-            _ = write(client, ptr.baseAddress!, headerData.count)
+        if writeAll(Data(header.utf8), to: client) {
+            _ = writeAll(data, to: client)
         }
-        data.withUnsafeBytes { ptr in
-            _ = write(client, ptr.baseAddress!, data.count)
+    }
+
+    // Large VRMs need the full advertised Content-Length even after a short write.
+    private func writeAll(_ data: Data, to client: Int32) -> Bool {
+        data.withUnsafeBytes { bytes in
+            var offset = 0
+            while offset < bytes.count {
+                let sent = write(client, bytes.baseAddress!.advanced(by: offset), bytes.count - offset)
+                if sent < 0, errno == EINTR { continue }
+                guard sent > 0 else { return false }
+                offset += sent
+            }
+            return true
         }
     }
 
@@ -811,10 +813,7 @@ class AmicaLocalServer {
         header += "Access-Control-Max-Age: 86400\r\n"
         header += "Connection: close\r\n"
         header += "\r\n"
-        let headerData = Data(header.utf8)
-        headerData.withUnsafeBytes { ptr in
-            _ = write(client, ptr.baseAddress!, headerData.count)
-        }
+        _ = writeAll(Data(header.utf8), to: client)
     }
 
     static func mimeType(for ext: String) -> String {
@@ -1019,7 +1018,12 @@ struct AmicaFullView: UIViewRepresentable {
         }
 
         func setRuntimeActive(_ active: Bool) {
+            let wasActive = isRuntimeActive
             isRuntimeActive = active
+            if active, !wasActive {
+                // WebKit can lay out the 3D canvas at zero size while its tab is hidden.
+                webView?.evaluateJavaScript("requestAnimationFrame(() => window.dispatchEvent(new Event('resize'))); void 0;")
+            }
             if !active {
                 stopLipSync()
             }
@@ -1118,6 +1122,10 @@ struct AmicaFullView: UIViewRepresentable {
 
         // MARK: Navigation
 
+        func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
+            webView.reload()
+        }
+
         func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
             logger.info("[Amica] Page loaded")
             // Force full-screen coverage via CSS
@@ -1125,6 +1133,13 @@ struct AmicaFullView: UIViewRepresentable {
                 var s = document.createElement('style');
                 s.textContent = 'html, body { margin: 0; padding: 0; width: 100%; height: 100%; } body { padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); box-sizing: border-box; } canvas { position: fixed !important; top: 0 !important; left: 0 !important; width: 100vw !important; height: 100vh !important; }';
                 document.head.appendChild(s);
+                // Size changes from detaching/reattaching the tab are not always window resizes.
+                let observer = new ResizeObserver(entries => {
+                    if (entries.some(entry => entry.contentRect.width > 0 && entry.contentRect.height > 0)) {
+                        window.dispatchEvent(new Event('resize'));
+                    }
+                });
+                observer.observe(document.documentElement);
                 var vm = document.querySelector('meta[name=viewport]');
                 if (vm) vm.content = 'width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no';
             """)

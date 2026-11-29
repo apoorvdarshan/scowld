@@ -1,0 +1,92 @@
+import Foundation
+
+nonisolated struct QwenWire: LiveWire {
+    static let workspaceKey = "scowld.qwen.workspace"
+    let workspace: String
+    let inputSampleRate = 16_000.0
+    let outputSampleRate = 24_000.0
+    let waitsForSetupAcknowledgement = true
+    private let realtime = OpenAIRealtimeWire()
+
+    func request(for config: LiveSessionConfig) throws -> URLRequest {
+        let id = workspace.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        guard id.range(of: "^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$", options: .regularExpression) != nil else {
+            throw LiveSocketError.closed("Enter your Singapore Model Studio workspace ID in Settings.")
+        }
+        var url = URLComponents()
+        url.scheme = "wss"
+        url.host = "\(id).ap-southeast-1.maas.aliyuncs.com"
+        url.path = "/api-ws/v1/realtime"
+        url.queryItems = [.init(name: "model", value: config.model)]
+        guard let endpoint = url.url else { throw LiveSocketError.unexpectedMessage }
+        var request = URLRequest(url: endpoint)
+        request.setValue("Bearer \(config.apiKey)", forHTTPHeaderField: "Authorization")
+        return request
+    }
+
+    func setupMessages(for config: LiveSessionConfig, resumptionHandle: String?) -> [String] {
+        [LiveJSON.string(["type": "session.update", "session": ["modalities": ["text", "audio"], "voice": config.voice,
+            "instructions": config.instructions, "input_audio_transcription": ["model": "qwen3-asr-flash-realtime"],
+            "turn_detection": ["type": "server_vad"]]])]
+    }
+    func audioMessage(_ pcm16: Data) -> String { realtime.audioMessage(pcm16) }
+    func imageMessages(_ jpeg: Data) -> [String] {
+        guard jpeg.count <= 190_000 else { return [] }
+        return [LiveJSON.string(["type": "input_image_buffer.append", "image": jpeg.base64EncodedString()])]
+    }
+    func textMessages(_ text: String, image: Data?) -> [String] {
+        [LiveJSON.string(["type": "response.create", "response": ["instructions": text]])]
+    }
+    func truncateMessage(itemID: String, audioEndMs: Int) -> String? { nil }
+    func parse(_ message: String) -> [LiveEvent] {
+        if LiveJSON.object(message)?["type"] as? String == "session.updated" { return [.ready] }
+        return realtime.parse(message)
+    }
+}
+
+nonisolated struct GPTLiveWire: LiveWire {
+    static let delegationKey = "scowld.gptLive.responsesDelegation"
+    var delegatesReasoning = false
+    let inputSampleRate = 24_000.0
+    let outputSampleRate = 24_000.0
+    let waitsForSetupAcknowledgement = true
+    func request(for config: LiveSessionConfig) -> URLRequest {
+        var request = URLRequest(url: URL(string: "wss://api.openai.com/v1/live/sessions")!)
+        request.setValue("Bearer \(config.apiKey)", forHTTPHeaderField: "Authorization")
+        return request
+    }
+    func setupMessages(for config: LiveSessionConfig, resumptionHandle: String?) -> [String] {
+        var session: [String: Any] = [
+            "model": config.model, "store": false, "instructions": config.instructions,
+            "audio": ["format": ["type": "audio/pcm", "rate": 24000], "output": ["voice": config.voice]]
+        ]
+        if delegatesReasoning {
+            session["delegation"] = ["type": "responses", "responses": ["model": "gpt-5.6-luna", "tools": []]]
+        }
+        return [LiveJSON.string(["type": "session.start", "event_id": UUID().uuidString, "session": session])]
+
+    }
+    func audioMessage(_ pcm16: Data) -> String {
+        LiveJSON.string(["type": "session.input_audio.append", "audio": pcm16.base64EncodedString()])
+    }
+    func textMessages(_ text: String, image: Data?) -> [String] {
+        [LiveJSON.string(["type": "session.instructions.append", "event_id": UUID().uuidString, "delegation_id": NSNull(), "content": text])]
+    }
+    func imageMessages(_ jpeg: Data) -> [String] { [] }
+    func truncateMessage(itemID: String, audioEndMs: Int) -> String? { nil }
+    func parse(_ message: String) -> [LiveEvent] {
+        guard let json = LiveJSON.object(message) else { return [] }
+        let delta = json["delta"] as? String ?? ""
+        switch json["type"] as? String {
+        case "session.started": return [.ready]
+        case "session.output_audio.delta":
+            guard let pcm = Data(base64Encoded: delta), !pcm.isEmpty else { return [] }
+            return [.audio(pcm, itemID: nil)]
+        case "session.input_transcript.delta": return [.userText(delta, replacing: false)]
+        case "session.output_transcript.delta": return [.assistantText(delta)]
+        case "error": return OpenAIRealtimeWire.parseRealtimeEvent(message)
+        case "session.closed": return [.closed(nil)]
+        default: return []
+        }
+    }
+}

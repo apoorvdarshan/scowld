@@ -27,10 +27,10 @@ struct PremiumPaywallView: View {
             ScrollView {
                 VStack(spacing: 22) {
                     header
-                    benefits
                     plans
                     purchaseButton
                     finePrint
+                    benefits
                     links
                     if let onUseOwnKey {
                         Button {
@@ -50,7 +50,7 @@ struct PremiumPaywallView: View {
                 .padding(.top, 8)
                 .padding(.bottom, 32)
             }
-            .background(Color.black.ignoresSafeArea())
+            .background(LinearGradient(colors: [Color(red: 0.08, green: 0.12, blue: 0.2), .black], startPoint: .topLeading, endPoint: .bottomTrailing).ignoresSafeArea())
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button {
@@ -72,16 +72,7 @@ struct PremiumPaywallView: View {
 
     private var header: some View {
         VStack(spacing: 10) {
-            Image("ScowldLogo")
-                .resizable()
-                .scaledToFit()
-                .frame(width: 84, height: 84)
-                .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
-                .accessibilityHidden(true)
-            Text("Scowld Premium")
-                .font(.system(size: 32, weight: .bold, design: .rounded))
-                .accessibilityAddTraits(.isHeader)
-                .accessibilityIdentifier("premium.title")
+            CompanionCover(portrait: "preview-bella", title: "Scowld Premium", symbol: "sparkles", titleID: "premium.title")
             Text(String.localizedStringWithFormat(
                 NSLocalizedString("Talk with %@ out loud. No API key, no setup.", comment: "Paywall subtitle"),
                 CharacterPack.resolveCharacterName()
@@ -93,12 +84,14 @@ struct PremiumPaywallView: View {
     }
 
     private var benefits: some View {
-        VStack(spacing: 10) {
+        VStack(alignment: .leading, spacing: 16) {
             benefit("waveform", "Natural live voice", "She hears you, answers in her own voice and lets you interrupt.")
             benefit("sparkles", "No API key needed", "Tap the mic and talk. Scowld takes care of the rest.")
             benefit("eye.fill", "She can see", "Turn on the camera and show her things.")
             benefit("plus.circle.fill", "Top up anytime", "Extra minutes never expire.")
         }
+        .padding(18)
+        .background(.white.opacity(0.05), in: .rect(cornerRadius: 22))
     }
 
     private func benefit(_ icon: String, _ title: LocalizedStringKey, _ text: LocalizedStringKey) -> some View {

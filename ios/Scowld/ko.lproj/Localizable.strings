@@ -82,7 +82,7 @@
 "Listening..." = "듣는 중...";
 "Allow microphone access in iPhone Settings to talk with her." = "그녀와 대화하려면 iPhone 설정에서 마이크 접근을 허용하세요.";
 "Get your %@ API key" = "%@ API 키 받기";
-"Grok Voice can't see the camera. Choose Gemini or OpenAI for vision." = "Grok Voice는 카메라를 볼 수 없습니다. 비전 기능은 Gemini 또는 OpenAI를 선택하세요.";
+"%@ can't see the camera." = "%@는 카메라를 볼 수 없습니다.";
 "She answers in %@." = "%@로 답합니다.";
 "This iPhone language isn't in the list, so she answers in the language you speak." = "이 iPhone의 언어가 목록에 없어 사용자가 말하는 언어로 답합니다.";
 "Allow camera access in iPhone Settings so she can see." = "그녀가 볼 수 있도록 iPhone 설정에서 카메라 접근을 허용하세요.";
@@ -145,3 +145,24 @@
 "Talk without your own API key." = "내 API 키 없이 대화하세요.";
 "more on %@" = "%@에 충전";
 "Plays a short line in this voice using a few seconds of your Premium minutes." = "Premium 시간 몇 초를 사용해 이 목소리로 짧은 대사를 재생합니다.";
+
+"On Device" = "기기에서";
+"Download LFM3 (1.27 GB)" = "LFM3 다운로드(1.27GB)";
+"Delete downloaded model" = "다운로드한 모델 삭제";
+"Delete LFM3 from this iPhone?" = "이 iPhone에서 LFM3를 삭제할까요?";
+"Delete model" = "모델 삭제";
+"Downloading and verifying LFM3…" = "LFM3 다운로드 및 확인 중…";
+"Cancel download" = "다운로드 취소";
+"Available offline · Audio only" = "오프라인 사용 가능 · 음성 전용";
+"Download LFM3 in Settings" = "설정에서 LFM3를 다운로드하세요";
+"Voice runs on this iPhone. No API key is required." = "음성은 이 iPhone에서 처리됩니다. API 키가 필요하지 않습니다.";
+"Download" = "다운로드";
+"Interrupt replies by speaking" = "말해서 답변 중단하기";
+"Verifying model…" = "모델 확인 중…";
+"Choose your voice connection" = "음성 연결 방식 선택";
+"Swipe to choose the character you’ll see in Chat." = "옆으로 밀어 채팅에 표시할 캐릭터를 선택하세요.";
+"Add your API key in Settings." = "설정에서 API 키를 추가하세요.";
+"Pause briefly after speaking so LFM3 knows you’ve finished." = "말을 마친 뒤 잠시 멈추면 LFM3가 답변을 시작합니다.";
+"You can download it later in Settings." = "나중에 설정에서 다운로드할 수 있습니다.";
+"Play voice preview" = "음성 미리 듣기";
+"Stop voice preview" = "음성 미리 듣기 중지";

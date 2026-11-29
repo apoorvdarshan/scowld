@@ -82,7 +82,7 @@
 "Listening..." = "Mendengarkan...";
 "Allow microphone access in iPhone Settings to talk with her." = "Izinkan akses mikrofon di Pengaturan iPhone untuk berbicara dengannya.";
 "Get your %@ API key" = "Dapatkan kunci API %@ Anda";
-"Grok Voice can't see the camera. Choose Gemini or OpenAI for vision." = "Grok Voice tidak dapat melihat kamera. Pilih Gemini atau OpenAI untuk penglihatan.";
+"%@ can't see the camera." = "%@ tidak dapat melihat kamera.";
 "She answers in %@." = "Dia menjawab dalam bahasa %@.";
 "This iPhone language isn't in the list, so she answers in the language you speak." = "Bahasa iPhone ini tidak ada dalam daftar, jadi dia menjawab dalam bahasa yang Anda gunakan.";
 "Allow camera access in iPhone Settings so she can see." = "Izinkan akses kamera di Pengaturan iPhone agar dia bisa melihat.";
@@ -145,3 +145,24 @@
 "Talk without your own API key." = "Bicara tanpa kunci API sendiri.";
 "more on %@" = "bertambah pada %@";
 "Plays a short line in this voice using a few seconds of your Premium minutes." = "Memutar kalimat singkat dengan suara ini menggunakan beberapa detik menit Premium Anda.";
+
+"On Device" = "Di Perangkat";
+"Download LFM3 (1.27 GB)" = "Unduh LFM3 (1,27 GB)";
+"Delete downloaded model" = "Hapus model yang diunduh";
+"Delete LFM3 from this iPhone?" = "Hapus LFM3 dari iPhone ini?";
+"Delete model" = "Hapus model";
+"Downloading and verifying LFM3…" = "Mengunduh dan memverifikasi LFM3…";
+"Cancel download" = "Batalkan unduhan";
+"Available offline · Audio only" = "Tersedia offline · Hanya audio";
+"Download LFM3 in Settings" = "Unduh LFM3 di Pengaturan";
+"Voice runs on this iPhone. No API key is required." = "Suara diproses di iPhone ini. Tidak perlu kunci API.";
+"Download" = "Unduh";
+"Interrupt replies by speaking" = "Sela jawaban dengan berbicara";
+"Verifying model…" = "Memverifikasi model…";
+"Choose your voice connection" = "Pilih koneksi suara";
+"Swipe to choose the character you’ll see in Chat." = "Geser untuk memilih karakter yang akan muncul di obrolan.";
+"Add your API key in Settings." = "Tambahkan kunci API Anda di Pengaturan.";
+"Pause briefly after speaking so LFM3 knows you’ve finished." = "Berhenti sebentar setelah berbicara agar LFM3 tahu Anda sudah selesai.";
+"You can download it later in Settings." = "Anda dapat mengunduhnya nanti di Pengaturan.";
+"Play voice preview" = "Putar contoh suara";
+"Stop voice preview" = "Hentikan contoh suara";

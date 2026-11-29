@@ -82,7 +82,7 @@
 "Listening..." = "กำลังฟัง...";
 "Allow microphone access in iPhone Settings to talk with her." = "อนุญาตการเข้าถึงไมโครโฟนในการตั้งค่า iPhone เพื่อคุยกับเธอ";
 "Get your %@ API key" = "รับคีย์ API ของ %@";
-"Grok Voice can't see the camera. Choose Gemini or OpenAI for vision." = "Grok Voice มองไม่เห็นกล้อง เลือก Gemini หรือ OpenAI เพื่อใช้การมองเห็น";
+"%@ can't see the camera." = "%@ มองไม่เห็นกล้อง";
 "She answers in %@." = "เธอตอบเป็นภาษา%@";
 "This iPhone language isn't in the list, so she answers in the language you speak." = "ภาษาของ iPhone นี้ไม่อยู่ในรายการ เธอจึงตอบในภาษาที่คุณพูด";
 "Allow camera access in iPhone Settings so she can see." = "อนุญาตการเข้าถึงกล้องในการตั้งค่า iPhone เพื่อให้เธอมองเห็นได้";
@@ -145,3 +145,24 @@
 "Talk without your own API key." = "คุยได้โดยไม่ต้องมีคีย์ API ของตัวเอง";
 "more on %@" = "ได้เพิ่มวันที่ %@";
 "Plays a short line in this voice using a few seconds of your Premium minutes." = "เล่นประโยคสั้นๆ ด้วยเสียงนี้ โดยใช้นาที Premium ของคุณไม่กี่วินาที";
+
+"On Device" = "บนอุปกรณ์";
+"Download LFM3 (1.27 GB)" = "ดาวน์โหลด LFM3 (1.27 GB)";
+"Delete downloaded model" = "ลบโมเดลที่ดาวน์โหลด";
+"Delete LFM3 from this iPhone?" = "ลบ LFM3 ออกจาก iPhone เครื่องนี้ไหม";
+"Delete model" = "ลบโมเดล";
+"Downloading and verifying LFM3…" = "กำลังดาวน์โหลดและตรวจสอบ LFM3…";
+"Cancel download" = "ยกเลิกการดาวน์โหลด";
+"Available offline · Audio only" = "ใช้แบบออฟไลน์ได้ · เสียงเท่านั้น";
+"Download LFM3 in Settings" = "ดาวน์โหลด LFM3 ในการตั้งค่า";
+"Voice runs on this iPhone. No API key is required." = "ประมวลผลเสียงบน iPhone เครื่องนี้ ไม่ต้องใช้คีย์ API";
+"Download" = "ดาวน์โหลด";
+"Interrupt replies by speaking" = "พูดแทรกเพื่อหยุดคำตอบ";
+"Verifying model…" = "กำลังตรวจสอบโมเดล…";
+"Choose your voice connection" = "เลือกการเชื่อมต่อเสียง";
+"Swipe to choose the character you’ll see in Chat." = "ปัดเพื่อเลือกตัวละครที่จะเห็นในแชท";
+"Add your API key in Settings." = "เพิ่มคีย์ API ในการตั้งค่า";
+"Pause briefly after speaking so LFM3 knows you’ve finished." = "หยุดสักครู่หลังพูดจบเพื่อให้ LFM3 รู้ว่าถึงเวลาตอบ";
+"You can download it later in Settings." = "คุณดาวน์โหลดภายหลังได้ในการตั้งค่า";
+"Play voice preview" = "เล่นตัวอย่างเสียง";
+"Stop voice preview" = "หยุดตัวอย่างเสียง";

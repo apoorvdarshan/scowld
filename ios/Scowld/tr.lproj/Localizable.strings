@@ -82,7 +82,7 @@
 "Listening..." = "Dinliyor...";
 "Allow microphone access in iPhone Settings to talk with her." = "Onunla konuşmak için iPhone Ayarları’nda mikrofon erişimine izin verin.";
 "Get your %@ API key" = "%@ API anahtarınızı alın";
-"Grok Voice can't see the camera. Choose Gemini or OpenAI for vision." = "Grok Voice kamerayı göremez. Görme için Gemini veya OpenAI’ı seçin.";
+"%@ can't see the camera." = "%@ kamerayı göremez.";
 "She answers in %@." = "%@ dilinde yanıt verir.";
 "This iPhone language isn't in the list, so she answers in the language you speak." = "Bu iPhone’un dili listede yok, bu yüzden konuştuğunuz dilde yanıt verir.";
 "Allow camera access in iPhone Settings so she can see." = "Görebilmesi için iPhone Ayarları’nda kamera erişimine izin verin.";
@@ -145,3 +145,24 @@
 "Talk without your own API key." = "Kendi API anahtarınız olmadan konuşun.";
 "more on %@" = "%@ tarihinde yenilenir";
 "Plays a short line in this voice using a few seconds of your Premium minutes." = "Premium dakikalarınızın birkaç saniyesini kullanarak bu sesle kısa bir cümle çalar.";
+
+"On Device" = "Aygıtta";
+"Download LFM3 (1.27 GB)" = "LFM3’ü indir (1,27 GB)";
+"Delete downloaded model" = "İndirilen modeli sil";
+"Delete LFM3 from this iPhone?" = "LFM3 bu iPhone’dan silinsin mi?";
+"Delete model" = "Modeli sil";
+"Downloading and verifying LFM3…" = "LFM3 indiriliyor ve doğrulanıyor…";
+"Cancel download" = "İndirmeyi iptal et";
+"Available offline · Audio only" = "Çevrimdışı kullanılabilir · Yalnızca ses";
+"Download LFM3 in Settings" = "Ayarlardan LFM3’ü indirin";
+"Voice runs on this iPhone. No API key is required." = "Ses bu iPhone’da işlenir. API anahtarı gerekmez.";
+"Download" = "İndir";
+"Interrupt replies by speaking" = "Konuşarak yanıtları kes";
+"Verifying model…" = "Model doğrulanıyor…";
+"Choose your voice connection" = "Ses bağlantını seç";
+"Swipe to choose the character you’ll see in Chat." = "Sohbette göreceğin karakteri seçmek için kaydır.";
+"Add your API key in Settings." = "API anahtarını Ayarlar’dan ekle.";
+"Pause briefly after speaking so LFM3 knows you’ve finished." = "LFM3’ün sözünü bitirdiğini anlaması için konuşmanın ardından kısa bir süre durakla.";
+"You can download it later in Settings." = "Daha sonra Ayarlar’dan indirebilirsin.";
+"Play voice preview" = "Ses örneğini oynat";
+"Stop voice preview" = "Ses örneğini durdur";

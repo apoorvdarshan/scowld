@@ -82,7 +82,7 @@
 "Listening..." = "Nakikinig...";
 "Allow microphone access in iPhone Settings to talk with her." = "Payagan ang access sa mikropono sa Settings ng iPhone para makausap siya.";
 "Get your %@ API key" = "Kunin ang iyong %@ API key";
-"Grok Voice can't see the camera. Choose Gemini or OpenAI for vision." = "Hindi nakikita ng Grok Voice ang camera. Piliin ang Gemini o OpenAI para sa vision.";
+"%@ can't see the camera." = "Hindi nakikita ng %@ ang camera.";
 "She answers in %@." = "Sumasagot siya sa %@.";
 "This iPhone language isn't in the list, so she answers in the language you speak." = "Wala sa listahan ang wika ng iPhone na ito, kaya sumasagot siya sa wikang ginagamit mo.";
 "Allow camera access in iPhone Settings so she can see." = "Payagan ang access sa camera sa Settings ng iPhone para makakita siya.";
@@ -145,3 +145,24 @@
 "Talk without your own API key." = "Makipag-usap nang walang sariling API key.";
 "more on %@" = "dagdag sa %@";
 "Plays a short line in this voice using a few seconds of your Premium minutes." = "Nagpe-play ng maikling linya sa boses na ito gamit ang ilang segundo ng iyong Premium na minuto.";
+
+"On Device" = "Sa device";
+"Download LFM3 (1.27 GB)" = "I-download ang LFM3 (1.27 GB)";
+"Delete downloaded model" = "Burahin ang na-download na modelo";
+"Delete LFM3 from this iPhone?" = "Burahin ang LFM3 sa iPhone na ito?";
+"Delete model" = "Burahin ang modelo";
+"Downloading and verifying LFM3…" = "Dina-download at bini-verify ang LFM3…";
+"Cancel download" = "Kanselahin ang pag-download";
+"Available offline · Audio only" = "Magagamit offline · Audio lang";
+"Download LFM3 in Settings" = "I-download ang LFM3 sa Settings";
+"Voice runs on this iPhone. No API key is required." = "Sa iPhone na ito pinoproseso ang boses. Hindi kailangan ng API key.";
+"Download" = "I-download";
+"Interrupt replies by speaking" = "Putulin ang sagot kapag nagsalita ako";
+"Verifying model…" = "Bineberipika ang modelo…";
+"Choose your voice connection" = "Piliin ang koneksyon para sa boses";
+"Swipe to choose the character you’ll see in Chat." = "Mag-swipe para piliin ang karakter na makikita mo sa Chat.";
+"Add your API key in Settings." = "Idagdag ang iyong API key sa Settings.";
+"Pause briefly after speaking so LFM3 knows you’ve finished." = "Huminto sandali pagkatapos magsalita para malaman ng LFM3 na tapos ka na.";
+"You can download it later in Settings." = "Maaari mo itong i-download mamaya sa Settings.";
+"Play voice preview" = "I-play ang sample ng boses";
+"Stop voice preview" = "Ihinto ang sample ng boses";

@@ -82,7 +82,7 @@
 "Listening..." = "正在聆听...";
 "Allow microphone access in iPhone Settings to talk with her." = "请在 iPhone“设置”中允许访问麦克风，才能和她对话。";
 "Get your %@ API key" = "获取你的 %@ API 密钥";
-"Grok Voice can't see the camera. Choose Gemini or OpenAI for vision." = "Grok Voice 无法看到相机画面。如需视觉功能，请选择 Gemini 或 OpenAI。";
+"%@ can't see the camera." = "%@ 无法看到相机画面。";
 "She answers in %@." = "她用%@回答。";
 "This iPhone language isn't in the list, so she answers in the language you speak." = "这台 iPhone 的语言不在列表中，因此她会用你说的语言回答。";
 "Allow camera access in iPhone Settings so she can see." = "请在 iPhone“设置”中允许访问相机，这样她才能看见。";
@@ -145,3 +145,24 @@
 "Talk without your own API key." = "无需自备 API 密钥即可对话。";
 "more on %@" = "%@补充";
 "Plays a short line in this voice using a few seconds of your Premium minutes." = "使用你几秒钟的 Premium 分钟数，用此声音播放一句简短台词。";
+
+"On Device" = "在设备上";
+"Download LFM3 (1.27 GB)" = "下载 LFM3（1.27 GB）";
+"Delete downloaded model" = "删除已下载的模型";
+"Delete LFM3 from this iPhone?" = "从这台 iPhone 删除 LFM3？";
+"Delete model" = "删除模型";
+"Downloading and verifying LFM3…" = "正在下载并校验 LFM3…";
+"Cancel download" = "取消下载";
+"Available offline · Audio only" = "可离线使用 · 仅音频";
+"Download LFM3 in Settings" = "在设置中下载 LFM3";
+"Voice runs on this iPhone. No API key is required." = "语音在这台 iPhone 上处理，无需 API 密钥。";
+"Download" = "下载";
+"Interrupt replies by speaking" = "说话时打断回复";
+"Verifying model…" = "正在校验模型…";
+"Choose your voice connection" = "选择语音连接方式";
+"Swipe to choose the character you’ll see in Chat." = "滑动选择聊天时要显示的角色。";
+"Add your API key in Settings." = "请在设置中添加 API 密钥。";
+"Pause briefly after speaking so LFM3 knows you’ve finished." = "说完后稍作停顿，让 LFM3 知道该回答了。";
+"You can download it later in Settings." = "你也可以稍后在设置中下载。";
+"Play voice preview" = "播放语音示例";
+"Stop voice preview" = "停止语音示例";

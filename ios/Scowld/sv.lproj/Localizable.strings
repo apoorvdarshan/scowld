@@ -82,7 +82,7 @@
 "Listening..." = "Lyssnar...";
 "Allow microphone access in iPhone Settings to talk with her." = "Tillåt mikrofonåtkomst i iPhone-inställningarna för att prata med henne.";
 "Get your %@ API key" = "Hämta din %@-API-nyckel";
-"Grok Voice can't see the camera. Choose Gemini or OpenAI for vision." = "Grok Voice kan inte se kameran. Välj Gemini eller OpenAI för syn.";
+"%@ can't see the camera." = "%@ kan inte se kameran.";
 "She answers in %@." = "Hon svarar på %@.";
 "This iPhone language isn't in the list, so she answers in the language you speak." = "Den här iPhonens språk finns inte i listan, så hon svarar på det språk du talar.";
 "Allow camera access in iPhone Settings so she can see." = "Tillåt kameraåtkomst i iPhone-inställningarna så att hon kan se.";
@@ -145,3 +145,24 @@
 "Talk without your own API key." = "Prata utan egen API-nyckel.";
 "more on %@" = "fler den %@";
 "Plays a short line in this voice using a few seconds of your Premium minutes." = "Spelar upp en kort mening med den här rösten och använder några sekunder av dina Premium-minuter.";
+
+"On Device" = "På enheten";
+"Download LFM3 (1.27 GB)" = "Hämta LFM3 (1,27 GB)";
+"Delete downloaded model" = "Radera hämtad modell";
+"Delete LFM3 from this iPhone?" = "Radera LFM3 från denna iPhone?";
+"Delete model" = "Radera modell";
+"Downloading and verifying LFM3…" = "Hämtar och verifierar LFM3…";
+"Cancel download" = "Avbryt hämtning";
+"Available offline · Audio only" = "Tillgänglig offline · Endast ljud";
+"Download LFM3 in Settings" = "Hämta LFM3 i Inställningar";
+"Voice runs on this iPhone. No API key is required." = "Rösten bearbetas på denna iPhone. Ingen API-nyckel behövs.";
+"Download" = "Hämta";
+"Interrupt replies by speaking" = "Avbryt svar genom att prata";
+"Verifying model…" = "Verifierar modellen…";
+"Choose your voice connection" = "Välj röstanslutning";
+"Swipe to choose the character you’ll see in Chat." = "Svep för att välja figuren som visas i chatten.";
+"Add your API key in Settings." = "Lägg till din API-nyckel i Inställningar.";
+"Pause briefly after speaking so LFM3 knows you’ve finished." = "Pausa kort efter att du har talat så att LFM3 vet att du är klar.";
+"You can download it later in Settings." = "Du kan hämta modellen senare i Inställningar.";
+"Play voice preview" = "Spela upp röstprov";
+"Stop voice preview" = "Stoppa röstprovet";

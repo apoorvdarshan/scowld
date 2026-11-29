@@ -118,7 +118,8 @@ final class AmicaLocalServerTests: XCTestCase {
         let (avatar, avatarData) = try await send("GET", "/vrm/AvatarSample_A.vrm?cache=1")
         XCTAssertEqual(avatar.statusCode, 200)
         XCTAssertEqual(avatar.value(forHTTPHeaderField: "Content-Type"), "model/gltf-binary")
-        XCTAssertGreaterThan(avatarData.count, 1_000_000)
+        let source = try XCTUnwrap(Bundle.main.url(forResource: "AvatarSample_A", withExtension: "vrm", subdirectory: "amica.bundle/vrm"))
+        XCTAssertEqual(avatarData, try Data(contentsOf: source, options: .mappedIfSafe))
     }
 
     func testMissingFilesAndPreflightRequests() async throws {

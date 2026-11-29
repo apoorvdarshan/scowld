@@ -43,6 +43,7 @@ final class LiveConversation {
     @ObservationIgnored var onEnded: (() -> Void)?
 
     /// A conversation ends after this long with no speech either way.
+    static let interruptionKey = "allow_voice_interruption"
     static let idleTimeout: TimeInterval = 90
     static let connectTimeout: TimeInterval = 20
     static let cameraFrameInterval: TimeInterval = 2
@@ -96,7 +97,7 @@ final class LiveConversation {
         HostedServiceConfig.applyBYOKDefaults()
         let mode = loadMode()
         // Premium conversations are Gemini Live through Scowld's relay.
-        let provider = mode == .premium ? .gemini : HostedServiceConfig.selectedProvider()
+        let provider: AIProvider = mode == .onDevice ? .lfm : (mode == .premium ? .gemini : HostedServiceConfig.selectedProvider())
         self.mode = mode
         self.provider = provider
         ranOutOfMinutes = false
@@ -111,6 +112,13 @@ final class LiveConversation {
             }
             wire = ScowldPremiumWire()
             credential = userID
+        case .onDevice:
+            guard LFMFiles.installed else {
+                showError(NSLocalizedString("Download LFM3 in Settings", comment: "Missing local model"))
+                return
+            }
+            wire = provider.wire
+            credential = ""
         case .ownKey:
             guard let key = loadKey(provider)?.trimmingCharacters(in: .whitespacesAndNewlines), !key.isEmpty else {
                 showError(String.localizedStringWithFormat(
@@ -130,7 +138,8 @@ final class LiveConversation {
             voice: HostedServiceConfig.selectedVoice(for: provider),
             apiKey: credential,
             instructions: ContextBuilder(memoryStore: memoryStore)
-                .buildSystemPrompt(cameraAvailable: provider.cameraSupport != .unsupported)
+                .buildSystemPrompt(cameraAvailable: provider.cameraSupport != .unsupported),
+            allowsInterruption: UserDefaults.standard.object(forKey: Self.interruptionKey) as? Bool ?? true
         )
 
         sessionNumber += 1
@@ -215,6 +224,13 @@ final class LiveConversation {
             ))
             return
         }
+        if provider == .nova, phase == .live, !isAssistantSpeaking,
+           current.timeIntervalSince(startedAt) >= 450, current.timeIntervalSince(lastActivity) >= 1 {
+            // Bedrock limits one stream to eight minutes. Saved chat context seeds its replacement.
+            end()
+            start()
+            return
+        }
         if !isAssistantSpeaking, current.timeIntervalSince(lastActivity) > Self.idleTimeout {
             logger.info("[Live] Ending an idle conversation")
             end()
@@ -236,6 +252,7 @@ final class LiveConversation {
                 replyItem = (itemID, audio.scheduledEnd)
             }
             if let chunk = audio.play(pcm) {
+                session?.protectReplyPlayback(chunk)
                 isAssistantSpeaking = true
                 onLipSync?(chunk)
             }
@@ -244,15 +261,19 @@ final class LiveConversation {
             replyText += text
             assistantCaption = replyText
         case .userText(let text, let replacing):
+            if provider == .openaiLive, !replyText.isEmpty { saveTurn() }
             noteActivity()
             pendingUserText = replacing ? text : pendingUserText + text
         case .userSpeechStarted:
             noteActivity()
+            guard session?.config.allowsInterruption != false || !isAssistantSpeaking else { return }
             interruptReply(tellProvider: true)
             sendCameraFrameForTurn()
         case .interrupted:
-            interruptReply(tellProvider: false)
+            session?.finishReplyGeneration()
+            if session?.config.allowsInterruption != false { interruptReply(tellProvider: false) }
         case .turnComplete:
+            session?.finishReplyGeneration()
             saveTurn()
         case .premiumOutOfMinutes:
             ranOutOfMinutes = true
@@ -260,6 +281,7 @@ final class LiveConversation {
         case .premiumUnavailable:
             end(error: NSLocalizedString("Scowld Premium is unavailable right now. Try again soon.", comment: "Premium unavailable"))
         case .error(let message):
+            session?.finishReplyGeneration()
             logger.error("[Live] Provider error: \(message, privacy: .public)")
             showError(message)
         case .closed(let message):
@@ -271,6 +293,7 @@ final class LiveConversation {
 
     private func playbackFinished(session number: Int) {
         guard number == sessionNumber else { return }
+        session?.finishReplyPlayback()
         isAssistantSpeaking = false
         noteActivity()
         if replyText.isEmpty {

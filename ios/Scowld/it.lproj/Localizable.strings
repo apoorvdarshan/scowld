@@ -82,7 +82,7 @@
 "Listening..." = "In ascolto...";
 "Allow microphone access in iPhone Settings to talk with her." = "Consenti l’accesso al microfono nelle Impostazioni di iPhone per parlarle.";
 "Get your %@ API key" = "Ottieni la tua chiave API di %@";
-"Grok Voice can't see the camera. Choose Gemini or OpenAI for vision." = "Grok Voice non può vedere la fotocamera. Scegli Gemini o OpenAI per la visione.";
+"%@ can't see the camera." = "%@ non può vedere la fotocamera.";
 "She answers in %@." = "Risponde in %@.";
 "This iPhone language isn't in the list, so she answers in the language you speak." = "La lingua di questo iPhone non è nell’elenco, quindi risponde nella lingua che parli.";
 "Allow camera access in iPhone Settings so she can see." = "Consenti l’accesso alla fotocamera nelle Impostazioni di iPhone perché possa vedere.";
@@ -145,3 +145,24 @@
 "Talk without your own API key." = "Parla senza la tua chiave API.";
 "more on %@" = "altri il %@";
 "Plays a short line in this voice using a few seconds of your Premium minutes." = "Riproduce una breve frase con questa voce usando qualche secondo dei tuoi minuti Premium.";
+
+"On Device" = "Sul dispositivo";
+"Download LFM3 (1.27 GB)" = "Scarica LFM3 (1,27 GB)";
+"Delete downloaded model" = "Elimina il modello scaricato";
+"Delete LFM3 from this iPhone?" = "Eliminare LFM3 da questo iPhone?";
+"Delete model" = "Elimina modello";
+"Downloading and verifying LFM3…" = "Download e verifica di LFM3…";
+"Cancel download" = "Annulla download";
+"Available offline · Audio only" = "Disponibile offline · Solo audio";
+"Download LFM3 in Settings" = "Scarica LFM3 nelle impostazioni";
+"Voice runs on this iPhone. No API key is required." = "La voce viene elaborata su questo iPhone. Non serve una chiave API.";
+"Download" = "Scarica";
+"Interrupt replies by speaking" = "Interrompi le risposte parlando";
+"Verifying model…" = "Verifica del modello…";
+"Choose your voice connection" = "Scegli la connessione vocale";
+"Swipe to choose the character you’ll see in Chat." = "Scorri per scegliere il personaggio che vedrai in chat.";
+"Add your API key in Settings." = "Aggiungi la tua chiave API nelle impostazioni.";
+"Pause briefly after speaking so LFM3 knows you’ve finished." = "Fai una breve pausa dopo aver parlato, così LFM3 capirà che hai finito.";
+"You can download it later in Settings." = "Puoi scaricarlo più tardi nelle impostazioni.";
+"Play voice preview" = "Ascolta l’anteprima vocale";
+"Stop voice preview" = "Interrompi l’anteprima vocale";

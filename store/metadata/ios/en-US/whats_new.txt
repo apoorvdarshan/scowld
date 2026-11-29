@@ -1,1 +1,1 @@
-Updated the developer’s Instagram link to @apoorvxi.
+Preview your character and choose how to talk during setup. Download LFM3 for on-device voice, use Scowld Premium, or connect with your own provider key. You can now turn spoken interruptions off. This update also fixes a crash when returning to Chat.

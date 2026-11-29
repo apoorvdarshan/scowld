@@ -1,0 +1,63 @@
+import SwiftUI
+
+/// A still from the in-app recording sits beneath a scrim to keep the title legible.
+struct CompanionCover: View {
+    let portrait: String
+    let title: LocalizedStringKey
+    let symbol: String
+    var titleID: String = ""
+    var height: CGFloat = 250
+
+    var body: some View {
+        ZStack(alignment: .bottomLeading) {
+            GeometryReader { geometry in
+                Image(portrait)
+                    .resizable().scaledToFill()
+                    .frame(width: geometry.size.width, height: geometry.size.height, alignment: .center)
+                    .clipped()
+            }
+            LinearGradient(colors: [.clear, .black.opacity(0.14), .black.opacity(0.92)], startPoint: .top, endPoint: .bottom)
+            VStack(alignment: .leading, spacing: 9) {
+                Image(systemName: symbol).font(.headline).foregroundStyle(Color.amicaBlue)
+                Text(title).font(.largeTitle.bold()).accessibilityAddTraits(.isHeader).accessibilityIdentifier(titleID)
+            }
+            .foregroundStyle(.white).padding(22)
+        }
+        .frame(minHeight: height)
+        .clipShape(.rect(cornerRadius: 28))
+        .overlay { RoundedRectangle(cornerRadius: 28).strokeBorder(.white.opacity(0.14)) }
+    }
+}
+
+struct VoiceConnectionChoice: View {
+    let mode: LiveMode
+    let selected: Bool
+    let action: () -> Void
+
+    private var content: (LocalizedStringKey, LocalizedStringKey, String) {
+        switch mode {
+        case .premium: ("Scowld Premium", "Talk without your own API key.", "sparkles")
+        case .ownKey: ("Own API Key", "Add your API key in Settings.", "key.fill")
+        case .onDevice: ("On Device", "Voice runs on this iPhone. No API key is required.", "cpu")
+        }
+    }
+
+    var body: some View {
+        let (title, detail, symbol) = content
+        Button(action: action) {
+            HStack(spacing: 12) {
+                Image(systemName: symbol).font(.headline).foregroundStyle(selected ? Color.amicaBlue : Color.secondary)
+                    .frame(width: 26)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(title).font(.headline)
+                    Text(detail).font(.subheadline).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                }
+                Spacer(minLength: 0)
+                Image(systemName: selected ? "checkmark.circle.fill" : "circle").foregroundStyle(selected ? Color.amicaBlue : .secondary)
+            }
+            .padding(.horizontal, 14).padding(.vertical, 16)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain).accessibilityAddTraits(selected ? .isSelected : [])
+    }
+}

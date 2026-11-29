@@ -79,7 +79,7 @@ final class ScowldUITests: XCTestCase {
     @MainActor
     private func useOwnKey(in app: XCUIApplication) {
         openTab("Settings", in: app)
-        let ownKey = app.segmentedControls["settings.ai.mode"].buttons["Own API Key"]
+        let ownKey = app.buttons["settings.ai.mode.ownKey"]
         XCTAssertTrue(ownKey.waitForExistence(timeout: 10), "Missing the connection switch")
         ownKey.tap()
         XCTAssertTrue(app.buttons["settings.ai.provider"].waitForExistence(timeout: 5))
@@ -137,10 +137,22 @@ final class ScowldUITests: XCTestCase {
 
         // Each page slides in; a tap during the slide can be lost, so wait for
         // each page's title before tapping again.
-        for title in ["Talk naturally.", "Choose her vibe.", "Before you continue"] {
-            next.tap()
-            waitUntil(app.staticTexts[title], "hittable == true")
-        }
+        next.tap()
+        waitUntil(app.staticTexts["Choose her vibe."], "hittable == true")
+        let character = app.buttons["onboarding.character.2"]
+        reveal(character, in: app)
+        character.tap()
+        let play = app.buttons["Play voice preview"].firstMatch
+        reveal(play, in: app)
+        play.tap()
+        let stop = app.buttons["Stop voice preview"].firstMatch
+        XCTAssertTrue(stop.waitForExistence(timeout: 2))
+        waitUntil(stop, "exists == false")
+        next.tap()
+        waitUntil(app.staticTexts["Choose your voice connection"], "hittable == true")
+        XCTAssertFalse(next.isEnabled)
+        app.buttons["onboarding.mode.onDevice"].tap()
+        next.tap()
         waitUntil(next, "label BEGINSWITH %@", "Accept to Continue")
         XCTAssertFalse(next.isEnabled, "Continuing requires accepting the Privacy Policy and Terms")
         XCTAssertTrue(element(startingWith: "Privacy Policy", in: app).exists)
@@ -160,6 +172,11 @@ final class ScowldUITests: XCTestCase {
         relaunchPreservingData(app)
         XCTAssertTrue(app.tabBars.buttons["Chat"].waitForExistence(timeout: 20))
         XCTAssertFalse(app.staticTexts["Welcome to Scowld"].exists, "Onboarding is shown only once")
+        openTab("Settings", in: app)
+        XCTAssertTrue(app.buttons["Download LFM3 (1.27 GB)"].waitForExistence(timeout: 5))
+        let avatar = app.buttons["settings.avatar"]
+        reveal(avatar, in: app)
+        XCTAssertEqual(avatar.value as? String, "Character 2")
     }
 
     // MARK: - Navigation
@@ -395,7 +412,26 @@ final class ScowldUITests: XCTestCase {
         waitUntil(provider, "value == %@", "xAI Grok Voice")
         XCTAssertEqual(app.buttons["settings.ai.model"].value as? String, "grok-voice-latest")
         XCTAssertEqual(app.buttons["settings.ai.voice"].value as? String, "Ara - Warm, friendly")
-        XCTAssertTrue(app.staticTexts["Grok Voice can't see the camera. Choose Gemini or OpenAI for vision."].exists)
+        XCTAssertTrue(app.staticTexts["xAI Grok Voice can't see the camera."].exists)
+    }
+
+    @MainActor
+    func testOnDeviceVoiceRequiresDownloadAndTurnsCameraOff() throws {
+        let app = launchApp()
+        let camera = app.buttons["chat.camera"]
+        XCTAssertTrue(camera.waitForExistence(timeout: 20))
+        camera.tap()
+        openTab("Settings", in: app)
+        app.buttons["settings.ai.mode.onDevice"].tap()
+        XCTAssertTrue(app.buttons["Download LFM3 (1.27 GB)"].waitForExistence(timeout: 5))
+        openTab("Chat", in: app)
+        XCTAssertFalse(camera.isEnabled)
+        XCTAssertTrue(app.staticTexts["LFM3 Audio (On Device) can't see the camera."].exists)
+        openTab("Settings", in: app)
+        app.buttons["settings.ai.mode.premium"].tap()
+        openTab("Chat", in: app)
+        XCTAssertTrue(camera.isEnabled)
+        XCTAssertEqual(camera.label, "Turn on camera vision")
     }
 
     @MainActor

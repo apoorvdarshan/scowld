@@ -54,7 +54,14 @@ This is the open-source repository for the Scowld iOS app and the marketing webs
 |----------|------------------------|--------|--------|
 | Google Gemini Live | `gemini-3.8-live`, `gemini-3.8-live-extended-thinking` | 14 built-in female voices, Leda by default | A frame about every 2 seconds while the eye is on |
 | OpenAI Realtime | `gpt-realtime-2.1-mini`, `gpt-realtime-2.1` | Marin (default), Shimmer, Coral, Sage | The latest frame with each thing you say |
+| OpenAI GPT-Live | `gpt-live-1.1` with optional Responses delegation for harder questions (billed separately by OpenAI) | Marin, Pearl | Not supported |
+| Alibaba Qwen Realtime | `qwen3.8-omni-flash-realtime` (Singapore workspace ID and corresponding key) | Tina | A frame about every 2 seconds while the eye is on |
+| Amazon Bedrock | `amazon.nova-2-sonic-v1:0` (temporary AWS credentials, `us-east-1`, `bedrock:InvokeModel`) | Tiffany | Not supported |
+| On Device | `LFM3-Audio-2B`, Q4_K_M, running locally with llama.cpp | Model voice | Not supported |
+| ElevenLabs Realtime | `eleven_realtime_v1_mini` for quick replies, `eleven_realtime_v1_max` for reasoning before answering | Sarah | Not supported |
 | xAI Grok Voice | `grok-voice-latest`, `grok-voice-3.0` | Ara (default), Eve | Not supported |
+
+**Offline voice:** Choose Settings → Live Voice → On Device and tap Download LFM3. The two files total 1.27 GB and are verified before use. Downloads are optional, can be cancelled, are excluded from backups, and can be deleted in the same screen without deleting chats. Conversations run on the iPhone after download.
 
 With OpenAI Realtime, what you say is transcribed inside the session (`gpt-transcribe`) so it can be saved to the chat. With your own key, the app connects straight to the provider you pick and no Scowld server is involved. Scowld Premium uses Gemini Live (`gemini-3.8-live`) with the same 14 voices and the camera, through Scowld's server.
 

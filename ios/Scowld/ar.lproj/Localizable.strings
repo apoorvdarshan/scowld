@@ -82,7 +82,7 @@
 "Listening..." = "جارٍ الاستماع...";
 "Allow microphone access in iPhone Settings to talk with her." = "اسمح بالوصول إلى الميكروفون في إعدادات iPhone للتحدث معها.";
 "Get your %@ API key" = "احصل على مفتاح %@ API";
-"Grok Voice can't see the camera. Choose Gemini or OpenAI for vision." = "لا يستطيع Grok Voice رؤية الكاميرا. اختر Gemini أو OpenAI للرؤية.";
+"%@ can't see the camera." = "لا يستطيع %@ رؤية الكاميرا.";
 "She answers in %@." = "تجيب باللغة %@.";
 "This iPhone language isn't in the list, so she answers in the language you speak." = "لغة هذا الـ iPhone غير موجودة في القائمة، لذا تجيب باللغة التي تتحدث بها.";
 "Allow camera access in iPhone Settings so she can see." = "اسمح بالوصول إلى الكاميرا في إعدادات iPhone لكي تتمكن من الرؤية.";
@@ -145,3 +145,24 @@
 "Talk without your own API key." = "تحدّث دون مفتاح API خاص بك.";
 "more on %@" = "المزيد في %@";
 "Plays a short line in this voice using a few seconds of your Premium minutes." = "يشغّل جملة قصيرة بهذا الصوت باستخدام بضع ثوانٍ من دقائق Premium لديك.";
+
+"On Device" = "على الجهاز";
+"Download LFM3 (1.27 GB)" = "تنزيل LFM3 (1.27 غيغابايت)";
+"Delete downloaded model" = "حذف النموذج المنزّل";
+"Delete LFM3 from this iPhone?" = "هل تريد حذف LFM3 من هذا الـ iPhone؟";
+"Delete model" = "حذف النموذج";
+"Downloading and verifying LFM3…" = "جارٍ تنزيل LFM3 والتحقق منه…";
+"Cancel download" = "إلغاء التنزيل";
+"Available offline · Audio only" = "متاح دون اتصال · صوت فقط";
+"Download LFM3 in Settings" = "نزّل LFM3 من الإعدادات";
+"Voice runs on this iPhone. No API key is required." = "تتم معالجة الصوت على هذا الـ iPhone. لا يلزم مفتاح API.";
+"Download" = "تنزيل";
+"Interrupt replies by speaking" = "مقاطعة الردود بالتحدث";
+"Verifying model…" = "جارٍ التحقق من النموذج…";
+"Choose your voice connection" = "اختر طريقة الاتصال الصوتي";
+"Swipe to choose the character you’ll see in Chat." = "اسحب لاختيار الشخصية التي ستراها في الدردشة.";
+"Add your API key in Settings." = "أضف مفتاح API في الإعدادات.";
+"Pause briefly after speaking so LFM3 knows you’ve finished." = "توقف قليلًا بعد التحدث حتى يعرف LFM3 أنك انتهيت.";
+"You can download it later in Settings." = "يمكنك تنزيله لاحقًا من الإعدادات.";
+"Play voice preview" = "تشغيل معاينة الصوت";
+"Stop voice preview" = "إيقاف معاينة الصوت";
