@@ -1,17 +1,17 @@
-Scowld is an AI voice companion built for natural, expressive conversations with an animated character. Talk with her live, and she answers out loud in the voice you pick. Use optional Scowld Premium with no API key, or bring your own key for free.
+Scowld is an AI voice companion built for natural, expressive conversations with an animated character. Talk with her live, and she answers out loud in the voice you pick. Choose offline voice on your device, Scowld Premium, or your own provider credentials.
 
 WHAT YOU GET
 - Animated anime-style AI companion you talk with live, out loud
 - Live speech-to-speech, with no separate speech-to-text or text-to-speech step
-- Interrupt her anytime by speaking
+- Interrupt replies by speaking, or turn interruptions off in Settings
 - Optional hands-free wake mode using Bella or your custom companion name
 - Optional Scowld Premium: no API key needed, with Google Gemini Live and 14 female voices
-- Or bring your own key with no Scowld subscription (provider fees apply): Google Gemini Live (14 female voices), OpenAI Realtime (4), or xAI Grok Voice (2)
+- Or bring your own key with no Scowld subscription (provider fees apply): Google Gemini Live, OpenAI Realtime or GPT-Live, Alibaba Qwen Realtime, Amazon Nova 2 Sonic, ElevenLabs Realtime, and xAI Grok Voice
 - Lip sync that follows her voice
 - Saved past chats you can reuse as conversation context
 - Custom character name and system prompt
 - Optional captions of what she says
-- Optional camera vision with Premium, Gemini, or OpenAI, off until you turn it on
+- Optional camera vision with Premium, Gemini Live, Qwen Realtime, or OpenAI Realtime, off until you turn it on
 - Reply language that follows your iPhone language, or one you choose
 
 SCOWLD PREMIUM (OPTIONAL)
@@ -37,10 +37,10 @@ PRIVACY AND SECURITY
 - Scowld does not use Apple's TrueDepth API or ARKit face tracking, and does not collect, use, store, disclose, share, or retain face geometry, depth maps, facial blend shapes, facial expressions, biometric identifiers, or other face data
 
 HOW IT WORKS
-1. Tap the mic and pick a Premium plan, or open Settings > Live Voice, choose Own API Key, and add a Gemini, OpenAI, or xAI key
-2. Pick a voice in Settings > Live Voice
+1. Preview and choose a character, then choose your connection during onboarding
+2. Download LFM3 (1.27 GB) for offline voice, add provider credentials, or choose Premium minutes
 3. Tap the mic, or say her name with hands-free on, and talk naturally
-4. She hears you over one live connection and answers out loud while the companion lip syncs
+4. She hears you in the selected mode and answers out loud while the companion lip syncs
 5. Each turn is saved on your device; switch past chats for separate contexts
 
 Website: https://scowld.xyz

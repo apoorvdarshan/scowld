@@ -8,6 +8,8 @@
 <meta name="keywords" content="bring your own key AI app, BYOK AI iOS, free AI companion app, open source AI companion, no subscription AI app">
 <meta name="author" content="Apoorv Darshan">
 <meta name="robots" content="index, follow">
+<link rel="alternate" type="application/rss+xml" title="Scowld Blog" href="/feed.xml">
+<meta name="revised" content="2026-11-29">
 <link rel="canonical" href="https://www.scowld.xyz/blog/bring-your-own-key-ai-app">
 <meta name="theme-color" content="#eef3fb">
 <link rel="icon" href="/favicon.ico" sizes="any">
@@ -33,8 +35,8 @@
 <meta name="twitter:image" content="https://www.scowld.xyz/og-image-scowld.jpg">
 <meta name="twitter:image:alt" content="Scowld AI voice companion for iOS">
 <meta property="article:published_time" content="2026-07-09">
-<meta property="article:modified_time" content="2026-10-16">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","headline":"What 'Bring Your Own Key' Means for an AI App","description":"Scowld is a bring-your-own-key (BYOK) iOS AI companion — with your own key, no subscription and no server storing your keys. Here's how BYOK works and why it's more private and often cheaper.","datePublished":"2026-07-09","dateModified":"2026-10-16","url":"https://www.scowld.xyz/blog/bring-your-own-key-ai-app","mainEntityOfPage":{"@type":"WebPage","@id":"https://www.scowld.xyz/blog/bring-your-own-key-ai-app"},"image":"https://www.scowld.xyz/og-image-scowld.jpg","keywords":"bring your own key AI app, BYOK AI iOS, free AI companion app, open source AI companion, no subscription AI app","author":{"@type":"Person","name":"Apoorv Darshan","url":"https://x.com/apoorvdarshan"},"publisher":{"@type":"Organization","name":"Scowld","logo":{"@type":"ImageObject","url":"https://www.scowld.xyz/logo.png"}}}</script>
+<meta property="article:modified_time" content="2026-11-29">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","headline":"What 'Bring Your Own Key' Means for an AI App","description":"Scowld is a bring-your-own-key (BYOK) iOS AI companion — with your own key, no subscription and no server storing your keys. Here's how BYOK works and why it's more private and often cheaper.","datePublished":"2026-07-09","dateModified":"2026-11-29","url":"https://www.scowld.xyz/blog/bring-your-own-key-ai-app","mainEntityOfPage":{"@type":"WebPage","@id":"https://www.scowld.xyz/blog/bring-your-own-key-ai-app"},"image":"https://www.scowld.xyz/og-image-scowld.jpg","keywords":"bring your own key AI app, BYOK AI iOS, free AI companion app, open source AI companion, no subscription AI app","author":{"@type":"Person","name":"Apoorv Darshan","url":"https://x.com/apoorvdarshan"},"publisher":{"@type":"Organization","name":"Scowld","logo":{"@type":"ImageObject","url":"https://www.scowld.xyz/logo.png"}}}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://www.scowld.xyz"},{"@type":"ListItem","position":2,"name":"Blog","item":"https://www.scowld.xyz/blog"},{"@type":"ListItem","position":3,"name":"What 'Bring Your Own Key' Means for an AI App","item":"https://www.scowld.xyz/blog/bring-your-own-key-ai-app"}]}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Is a bring-your-own-key app actually free?","acceptedAnswer":{"@type":"Answer","text":"With your own key, the Scowld app is free and open source with no subscription. You only pay the live voice provider you choose, based on your own usage. Scowld Premium is an optional paid alternative for talking without a key."}},{"@type":"Question","name":"Can Scowld see my API keys?","acceptedAnswer":{"@type":"Answer","text":"No. Keys are stored in the iOS Keychain on your device, and conversations that use your key go directly to the provider. There is no Scowld server that receives or stores your keys."}}]}</script>
 </head>
@@ -52,7 +54,7 @@
 <div class="page-head">
   <p class="crumb"><a href="/blog">All posts</a></p>
   <h1>What 'Bring Your Own Key' Means for an AI App</h1>
-  <p class="dateline">Published <time datetime="2026-07-09">July 9, 2026</time>. Updated <time datetime="2026-10-16">October 16, 2026</time>. 5 minute read.</p>
+  <p class="dateline">Published <time datetime="2026-07-09">July 9, 2026</time>. Updated <time datetime="2026-11-29">November 29, 2026</time>. 5 minute read.</p>
 </div>
 <article class="prose">
 <p>&quot;Bring your own key&quot; (BYOK) means an app doesn't sell you AI usage — instead, you bring an API key from a provider you already trust, and the app talks to that provider directly on your behalf. Scowld is built this way from the ground up.</p>
@@ -66,20 +68,23 @@
 </ul>
 
 <h2>Where your keys are stored</h2>
-<p>Keys you enter live in the iOS Keychain on your device. They are not bundled in the app binary, not written to plain preferences, and not committed to the open-source repository. Delete the app or remove a key in Settings and it's gone.</p>
+<p>Keys you enter live in the iOS Keychain on your device. They are not bundled in the app binary, not written to plain preferences, and not committed to the open-source repository. Remove a saved key in Settings.</p>
 
 <h2>Which providers Scowld supports</h2>
-<p>Scowld talks with you live, speech to speech. The provider you pick hears you directly and answers in its own voice, so one key covers the whole conversation:</p>
+<p>Scowld talks with you live, speech to speech. The provider you pick hears you directly and answers in its own voice, using credentials for that provider. In version 2.1.5 the options include:</p>
 <ul>
   <li>Google Gemini Live: 14 built-in female voices, plus camera vision.</li>
   <li>OpenAI Realtime: 4 female voices (Marin, Shimmer, Coral, and Sage), plus camera vision.</li>
+  <li>Qwen Realtime supports the camera. Amazon Nova 2 Sonic uses temporary AWS credentials. ElevenLabs Mini and Max and OpenAI GPT-Live are audio-only; optional GPT-Live reasoning delegation is separately billed.</li>
   <li>xAI Grok Voice: 2 female voices (Ara and Eve), without camera vision.</li>
 </ul>
 
 <h2>Getting started</h2>
+<p><a href="/guides/byok-setup">Set up BYOK on iPhone</a> or <a href="/guides/choose-a-voice-connection">compare BYOK, Premium and offline voice</a>.</p>
 <p>Download Scowld, open Settings &gt; Live Voice, choose Own API Key, pick a live voice provider and a voice, and paste your key. That's the whole setup — no account, no card on file with Scowld. Scowld is also open source under the MIT License, so you can read exactly how your keys are handled.</p>
 
 <h2>If you'd rather not bring a key</h2>
+<p>In Scowld 2.1.5, choose On Device and download LFM3 (1.27 GB) to talk offline. No provider key or Premium minutes are needed. You can cancel the download or delete the model in Settings without deleting chats.</p>
 <p>BYOK stays free and unlimited in Scowld. If you don't want to set up a provider account, Scowld Premium is an optional alternative: it uses Google Gemini Live with Scowld's own key, relayed in real time through Scowld's server, which doesn't store your conversations. It's a weekly or yearly subscription with a set number of minutes, and you can add minute packs; the <a href="/#faq">FAQ</a> and the <a href="/terms">terms</a> have the details. With your own key, nothing goes through Scowld's server.</p>
 
 <h2>Frequently asked questions</h2>
@@ -100,13 +105,14 @@
   <div class="footer-inner">
     <div class="footer-about">
       <a class="brand" href="/"><img src="/icon-48.png" alt="" width="34" height="34">Scowld</a>
-      <p>A free, open-source AI voice companion for iPhone and iPad.</p>
+      <p>An open-source voice companion for iPhone and iPad.</p>
     </div>
     <nav aria-labelledby="footer-site">
       <h2 id="footer-site">Scowld</h2>
       <ul>
         <li><a href="https://apps.apple.com/in/app/scowld-ai-voice-companion/id6760672848">App Store</a></li>
-        <li><a href="/blog">Blog</a></li>
+        <li><a href="/blog">Blog</a>
+      <a href="/guides">Voice guides</a></li>
         <li><a href="https://github.com/apoorvdarshan/scowld">Source code</a></li>
         <li><a href="https://www.producthunt.com/products/scowld-2">Product Hunt</a></li>
         <li><a href="/privacy">Privacy Policy</a></li>

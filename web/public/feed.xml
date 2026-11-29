@@ -1,0 +1,22 @@
+<?xml version='1.0' encoding='utf-8'?>
+<rss version="2.0">
+  <channel>
+    <title>Scowld Blog</title>
+    <link>https://www.scowld.xyz/blog</link>
+    <description>Voice, camera and privacy guides for Scowld on iOS.</description>
+    <item>
+      <title>An AI Companion That Can See What You Show It</title>
+      <link>https://www.scowld.xyz/blog/ai-companion-that-can-see</link>
+      <guid>https://www.scowld.xyz/blog/ai-companion-that-can-see</guid>
+      <description>How Scowld's optional camera vision lets an AI voice companion respond to real objects you hold up — on iPhone and iPad, using your own API key or Scowld Premium.</description>
+      <pubDate>Thu, 09 Jul 2026 00:00:00 GMT</pubDate>
+    </item>
+    <item>
+      <title>What 'Bring Your Own Key' Means for an AI App</title>
+      <link>https://www.scowld.xyz/blog/bring-your-own-key-ai-app</link>
+      <guid>https://www.scowld.xyz/blog/bring-your-own-key-ai-app</guid>
+      <description>Scowld is a bring-your-own-key (BYOK) iOS AI companion — with your own key, no subscription and no server storing your keys. Here's how BYOK works and why it's more private and often cheaper.</description>
+      <pubDate>Thu, 09 Jul 2026 00:00:00 GMT</pubDate>
+    </item>
+  </channel>
+</rss>
