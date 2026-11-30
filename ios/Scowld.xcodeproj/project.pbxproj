@@ -641,7 +641,7 @@
 			repositoryURL = "https://github.com/awslabs/aws-sdk-swift.git";
 			requirement = {
 				kind = exactVersion;
-				version = 1.6.0;
+				version = 1.8.36;
 			};
 		};
 /* End XCRemoteSwiftPackageReference section */
