@@ -24,7 +24,8 @@
 # Dependabot security updates are on in the repository settings, so the /web
 # fixes for open alerts arrive as one grouped PR (web-security below).
 #   swift (/ios)    ios-tests.yml builds and tests the app with the bumped
-#                   Package.resolved (RevenueCat, for the tip jar).
+#                   Package.resolved (RevenueCat, for the tip jar). The AWS SDK
+#                   is updated by hand; see the swift entry below.
 
 version: 2
 updates:
@@ -77,7 +78,24 @@ updates:
     commit-message:
       prefix: "Web"
 
-  # ios/: Swift packages resolved in the Xcode project (RevenueCat).
+  # ios/: Swift packages resolved in the Xcode project. Dependabot updates
+  # RevenueCat only (the `allow` list below).
+  #
+  # The AWS SDK for Swift (Nova Sonic live voice) is pinned to an exact version in
+  # the Xcode project and is updated by hand, for two reasons seen in #87:
+  #   - Dependabot cannot regenerate Xcode's Package.resolved when that pin moves,
+  #     so ios-tests.yml fails with "an out-of-date resolved file was detected"
+  #     until the packages are resolved again in Xcode.
+  #   - Newer SDK versions bring a SwiftPM build plugin (SmithyCodeGeneratorPlugin
+  #     in smithy-swift) that xcodebuild refuses to run until it is trusted, so an
+  #     update also has to decide how CI and the release builds trust it.
+  # Every other pin in Package.resolved is a package the SDK brings in; those move
+  # only with the SDK. Dependabot alerts still cover all of them.
+  #
+  # To update the SDK: change its version in Xcode, let Xcode resolve the
+  # packages, and commit project.pbxproj together with Package.resolved.
+  # A package added to the Xcode project later is not updated by Dependabot until
+  # it is listed under `allow`.
   - package-ecosystem: swift
     directory: /ios
     schedule:
@@ -85,6 +103,8 @@ updates:
       day: monday
       time: "06:00"
       timezone: Asia/Kolkata
+    allow:
+      - dependency-name: "github.com/revenuecat/purchases-ios"
     groups:
       swift:
         patterns: ["*"]
