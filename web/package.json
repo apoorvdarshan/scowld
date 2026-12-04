@@ -17,7 +17,7 @@
     "fast-check": "4.11.0",
     "fast-xml-parser": "5.12.1",
     "globals": "^17.14.0",
-    "html-validate": "^11.22.1",
+    "html-validate": "^11.23.0",
     "vitest": "5.1.2",
     "wrangler": "^4.168.0"
   },
