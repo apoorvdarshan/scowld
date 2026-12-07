@@ -17,9 +17,9 @@
     "fast-check": "4.11.0",
     "fast-xml-parser": "5.12.1",
     "globals": "^17.15.0",
-    "html-validate": "^11.24.0",
+    "html-validate": "^11.25.0",
     "vitest": "5.1.2",
-    "wrangler": "^4.170.0"
+    "wrangler": "^4.171.0"
   },
   "allowScripts": {
     "esbuild@0.28.2": true,
