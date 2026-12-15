@@ -1,4 +1,4 @@
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -19,6 +19,22 @@ describe("static site", () => {
     expect(resolvePath(root, "/blog/bring-your-own-key-ai-app")).toMatch(/bring-your-own-key-ai-app\.html$/);
     expect(resolvePath(root, "/media/bella.mp4")).toMatch(/media\/bella\.mp4$/);
     expect(resolvePath(root, "/no-such-page")).toBeNull();
+  });
+
+  it("lets pages load Cloudflare Web Analytics and the visitor count, and nothing else from outside", () => {
+    const policy = readFileSync(join(root, "_headers"), "utf8").match(/Content-Security-Policy: (.+)/)[1];
+    const directives = Object.fromEntries(policy.split(";").map((directive) => {
+      const [name, ...sources] = directive.trim().split(/\s+/);
+      return [name, sources];
+    }));
+    expect(directives["script-src"]).toEqual(["'self'", "https://static.cloudflareinsights.com"]);
+    expect(directives["connect-src"]).toEqual(["'self'", "https://visits.apoorvdarshan.com", "https://cloudflareinsights.com"]);
+    const outside = Object.values(directives).flat().filter((source) => /^https?:/.test(source));
+    expect(outside.sort()).toEqual([
+      "https://cloudflareinsights.com",
+      "https://static.cloudflareinsights.com",
+      "https://visits.apoorvdarshan.com",
+    ]);
   });
 
   it("rejects a lookalike canonical host and inline scripts in any case", () => {

@@ -1,7 +1,10 @@
 # Response headers for the static files in public/ (Cloudflare Workers static
 # assets). The Worker sets its own headers on /api/* responses.
+# The CSP also allows Cloudflare Web Analytics, which Cloudflare adds to every
+# page (static.cloudflareinsights.com, cloudflareinsights.com), and the visitor
+# count (visits.apoorvdarshan.com).
 /*
-  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; media-src 'self'; font-src 'self'; connect-src 'self' https://visits.apoorvdarshan.com; object-src 'none'; base-uri 'self'; form-action 'none'; frame-ancestors 'none'; upgrade-insecure-requests
+  Content-Security-Policy: default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self'; img-src 'self'; media-src 'self'; font-src 'self'; connect-src 'self' https://visits.apoorvdarshan.com https://cloudflareinsights.com; object-src 'none'; base-uri 'self'; form-action 'none'; frame-ancestors 'none'; upgrade-insecure-requests
   Referrer-Policy: strict-origin-when-cross-origin
   Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=()
   X-Content-Type-Options: nosniff
