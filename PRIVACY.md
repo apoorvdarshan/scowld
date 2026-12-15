@@ -1,6 +1,6 @@
 # Privacy Policy
 
-Last updated: November 29, 2026 · [Published policy](https://www.scowld.xyz/privacy)
+Last updated: December 15, 2026 · [Published policy](https://www.scowld.xyz/privacy)
 
 ## 1. Overview
 
@@ -18,6 +18,7 @@ Scowld 2.0.1 and earlier also include a third-party avatar component, the bundle
 - We do not sell personal data.
 - We do not use advertising frameworks in the iOS app.
 - The marketing website, and Scowld's server for Scowld Premium, are hosted on Cloudflare Workers and do not include a third-party analytics component.
+- The visitor count on the website sets no cookies: your browser keeps only the date of its last counted visit in local storage, and the counter at visits.apoorvdarshan.com keeps a running total for the site plus a salted hash of your IP address and browser, used only to avoid counting the same visitor twice within six hours.
 
 ## 3. AI and Voice Processing
 
