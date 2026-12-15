@@ -17,7 +17,8 @@ Scowld 2.0.1 and earlier also include a third-party avatar component, the bundle
 - We do not ask for your name, email, location, or account password in the iOS app.
 - We do not sell personal data.
 - We do not use advertising frameworks in the iOS app.
-- The marketing website, and Scowld's server for Scowld Premium, are hosted on Cloudflare Workers and do not include a third-party analytics component.
+- The marketing website and Scowld's server for Scowld Premium are hosted on Cloudflare Workers. Scowld's server does not include a third-party analytics component.
+- The website uses [Cloudflare Web Analytics](https://www.cloudflare.com/web-analytics/) to see how many people visit and which pages they view. Cloudflare Web Analytics sets no cookies, stores nothing on your device and doesn't follow you to other sites. We only see totals, such as page views, referring sites, countries, browser and device types, and page load times.
 - The visitor count on the website sets no cookies: your browser keeps only the date of its last counted visit in local storage, and the counter at visits.apoorvdarshan.com keeps a running total for the site plus a salted hash of your IP address and browser, used only to avoid counting the same visitor twice within six hours.
 
 ## 3. AI and Voice Processing
@@ -104,7 +105,7 @@ Scowld can integrate with third-party providers you configure, and relies on a f
 - **Earlier versions**: Scowld 2.0.1 and earlier send data to the separate AI chat, speech-to-text, and text-to-speech providers you configure in those versions.
 - **Apple** for iOS platform services such as Keychain, on-device speech recognition, camera, microphone, and app distribution.
 - **RevenueCat** to validate and record Scowld Premium subscriptions, minute packs, and optional tips (in-app purchases), and to let Scowld's server check your Premium purchases.
-- **Cloudflare** for website deployment and delivery, and as the host of Scowld's server for Scowld Premium, where it processes connection data such as your IP address.
+- **Cloudflare** for website deployment, delivery and Web Analytics, and as the host of Scowld's server for Scowld Premium, where it processes connection data such as your IP address.
 
 These third-party services have their own privacy policies and terms. You are responsible for the provider accounts and API keys you configure.
 

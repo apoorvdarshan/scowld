@@ -109,6 +109,6 @@ describe("footer visitor count", () => {
 
   it("is allowed to reach the counter by the Content-Security-Policy", () => {
     const headers = readFileSync(new URL("../public/_headers", import.meta.url), "utf8");
-    expect(headers).toMatch(/connect-src 'self' https:\/\/visits\.apoorvdarshan\.com;/);
+    expect(headers).toMatch(/connect-src [^;]*https:\/\/visits\.apoorvdarshan\.com[ ;]/);
   });
 });
