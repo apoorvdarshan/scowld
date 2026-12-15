@@ -55,6 +55,7 @@ done
 check /robots.txt 200 text/plain
 check /assets/site.css 200 text/css
 check /assets/scene.js 200 text/javascript
+check /assets/visits.js 200 text/javascript
 check /media/bella.mp4 200 video/mp4
 check /no-such-page 404 text/html
 # Without a GITHUB_TOKEN the star history serves its designed fallback card.

@@ -229,7 +229,13 @@ a:hover {
   color: var(--ink-soft);
 }
 
+/* The visitor count (assets/visits.js) sits at the end of the copyright line
+   and wraps under it on narrow screens. It stays hidden until a count loads. */
 .footer-copy {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  column-gap: 2rem;
   max-width: var(--page);
   margin: 0 auto;
   padding: 0 var(--gutter) 2.5rem;
