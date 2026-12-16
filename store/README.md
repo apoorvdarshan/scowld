@@ -12,7 +12,7 @@ today):
 |----------|---------|--------------|
 | [`ios-release.yml`](../.github/workflows/ios-release.yml) | `vX.Y[.Z]` tag | release run; the tag must equal `MARKETING_VERSION` exactly |
 | | **Run workflow** | validation only: archive, cloud-signed export and App Store Connect validation of the IPA (`altool --validate-app`), plus a read-only store plan. Never uploads, edits the listing, submits or creates a GitHub Release |
-| [`store-checks.yml`](../.github/workflows/store-checks.yml) | pull requests and `main` pushes that touch store files, **Run workflow** | checks the listing, What's New, screenshots, header and search results images and release notes, [`store-release.toml`](store-release.toml) and the callers against the pinned version, with every switch on. Never uploads |
+| [`store-checks.yml`](../.github/workflows/store-checks.yml) | **Run workflow** | checks the listing, What's New, screenshots, header and search results images and release notes, [`store-release.toml`](store-release.toml) and the callers against the pinned version, with every switch on. Never uploads |
 
 **Nothing reaches the App Store unless its switch is on**, and merging never
 releases: only a tag push does. The callers are rendered by store-release

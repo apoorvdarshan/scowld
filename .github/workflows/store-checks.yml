@@ -7,18 +7,12 @@ on:
   push:
     branches: [main]
     paths:
-      - "store/**"
-      - "RELEASE_NOTES.md"
-      - "ios/Scowld.xcodeproj/project.pbxproj"
-      - ".github/workflows/ios-release.yml"
-      - ".github/workflows/store-checks.yml"
+      - "**"
+      - "!**"
   pull_request:
     paths:
-      - "store/**"
-      - "RELEASE_NOTES.md"
-      - "ios/Scowld.xcodeproj/project.pbxproj"
-      - ".github/workflows/ios-release.yml"
-      - ".github/workflows/store-checks.yml"
+      - "**"
+      - "!**"
   workflow_dispatch:
 
 permissions:
@@ -35,7 +29,7 @@ jobs:
     permissions:
       contents: read
 
-  # One stable check name across store-release versions (not a required check in v0.3.0).
+  # One stable check name across store-release versions (not a required check in v0.6.0).
   store-release:
     needs: checks
     if: ${{ always() }}

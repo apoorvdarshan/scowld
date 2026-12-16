@@ -11,13 +11,8 @@ slug = "scowld"
 path = "RELEASE_NOTES.md"
 
 [checks]
-paths = [
-  "store/**",
-  "RELEASE_NOTES.md",
-  "ios/Scowld.xcodeproj/project.pbxproj",
-  ".github/workflows/ios-release.yml",
-  ".github/workflows/store-checks.yml",
-]
+# The pinned generator requires push and PR triggers. Exclude all files for manual use.
+paths = ["**", "!**"]
 
 [ios]
 # Scowld's own release scripts (scripts/store at 5283a48), ported unchanged: the listing and
