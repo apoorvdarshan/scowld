@@ -5,7 +5,7 @@
 <h1 align="center">Scowld</h1>
 
 <p align="center">
-  Talk to an animated AI companion on your iPhone. Run voice conversations offline with LFM3, connect directly to a cloud provider, or use Scowld Premium.
+  An iOS AI voice companion with an animated character you talk to live, hands-free wake mode, offline LFM3, bring-your-own-key cloud voice, or optional Scowld Premium with no API key, optional vision, and saved conversations.
 </p>
 
 <p align="center">
@@ -20,28 +20,14 @@
   <img src="assets/avatars.png" alt="Scowld Avatars" width="700">
 </p>
 
-**Watch a recorded preview:** [Bella](https://scowld.xyz/media/bella.mp4) · [Aria](https://scowld.xyz/media/aria.mp4) · [Ciel](https://scowld.xyz/media/ciel.mp4)
+## Status
 
-## Start your first conversation
-
-1. [Get Scowld on the App Store](https://apps.apple.com/app/id6760672848) for iOS 17 or later. Preview the characters and choose a companion.
-2. Pick a connection during setup. You can switch later in **Settings → Live Voice**.
-3. In **Chat**, tap the microphone and allow microphone access. Try asking, “Can we practice ordering coffee in French? You be the barista.” Speak during a reply to interrupt, or tap stop to end the conversation.
-
-| Connection | What you need | Where your voice goes |
-| --- | --- | --- |
-| **On Device** | Tap **Download LFM3** in Live Voice (1.27 GB). No API key or subscription required. | Stays on your iPhone. You can talk offline after the download. |
-| **Own API Key** | Credentials for a [supported provider](#live-voice-providers). Provider fees and limits apply. | Directly to that provider. |
-| **[Scowld Premium](#scowld-premium)** | A subscription or a one-time minute pack. No API key required. | Through Scowld’s server to Google Gemini Live. |
-
-The camera starts off. If you enable it with a supported provider, the app sends frames while the eye is on. See the [privacy model](#privacy-model) for details about audio, images and saved chats.
-
-**Building from source?** This repository contains the [iOS app](#ios-app) and the [website](#website) at [scowld.xyz](https://scowld.xyz). See the [contribution guide](CONTRIBUTING.md) and [security policy](SECURITY.md).
+This is the open-source repository for the Scowld iOS app and the marketing website at [scowld.xyz](https://scowld.xyz). Contributions are welcome — see [CONTRIBUTING.md](CONTRIBUTING.md) and [SECURITY.md](SECURITY.md).
 
 ## Features
 
 - **Animated companion** - VRM character rendering through the bundled Amica/Arbius frontend, with idle animations and lip sync driven by the live audio.
-- **Live speech-to-speech** - Each cloud conversation runs over one live connection to the provider you pick. The provider hears the microphone directly and answers in its own voice; there is no separate speech-to-text or text-to-speech step.
+- **Live speech-to-speech** - Each conversation runs over one live connection to the provider you pick. The provider hears the microphone directly and answers in its own voice; there is no separate speech-to-text or text-to-speech step.
 - **Interrupt anytime** - Enabled by default; turn off **Interrupt replies by speaking** in Settings → Conversation to let replies finish.
 - **Hands-free wake mode** - When enabled, the app uses Apple's on-device speech recognition only to listen for Bella or the saved custom companion name, then starts a live session. Nothing is sent to a provider before the session starts.
 - **Home tips** - A top-right info button explains the wake phrases and composer controls. With your own key, until a key is saved, the Chat tab says so and links to Settings; with Scowld Premium and no plan or minutes left, it offers the plans or minute packs.
@@ -76,7 +62,7 @@ With OpenAI Realtime, what you say is transcribed inside the session (`gpt-trans
 
 ## Scowld Premium
 
-Scowld Premium is an optional way to talk without an API key. It uses Google Gemini Live (`gemini-3.8-live`) with Scowld's own key, offers the same 14 female Gemini voices, and works with the camera. Scowld charges no fee and sets no minute limit when you bring your own key. Your provider’s rates and limits apply.
+Scowld Premium is an optional way to talk without an API key. It uses Google Gemini Live (`gemini-3.8-live`) with Scowld's own key, offers the same 14 female Gemini voices, and works with the camera. Bringing your own key works exactly as before and stays free and unlimited.
 
 | Plan | Price (US) | Minutes |
 |------|------------|---------|
@@ -85,7 +71,7 @@ Scowld Premium is an optional way to talk without an API key. It uses Google Gem
 
 Both plans are auto-renewing subscriptions; other countries get local equivalent prices. Plan minutes reset each week (weekly) or each month of the subscription year (yearly) and don't roll over. Minute packs are one-time consumable purchases that anyone can buy, with or without a plan: 20 minutes for $6.99, 60 minutes for $16.99, and 150 minutes for $34.99. They never expire and are used after a plan's minutes run out. Minutes count the time a Premium conversation is connected.
 
-Onboarding saves your character and connection choice; only selecting Premium opens the plans after acceptance if you are not subscribed. People who already saved an API key keep using their key. Users switch in Settings > Live Voice (Scowld Premium / Own API Key / On Device), which also shows the minutes left, See Premium Plans, Buy More Minutes, Restore Purchases, and Manage Subscription.
+In version 2.1.5, onboarding saves your character and connection choice; only selecting Premium opens the plans after acceptance if you are not subscribed. People who already saved an API key keep using their key. Users switch in Settings > Live Voice (Scowld Premium / Own API Key / On Device), which also shows the minutes left, See Premium Plans, Buy More Minutes, Restore Purchases, and Manage Subscription.
 
 **How it works.** The app opens a WebSocket to `wss://scowld.xyz/api/live` and identifies itself with its anonymous RevenueCat app user ID (the `X-Scowld-User` header). The Worker in `web/` checks that user's purchases with RevenueCat and relays the live conversation to Gemini Live in real time with Scowld's key, metering the connected time:
 
@@ -120,14 +106,12 @@ Native iOS (Swift/SwiftUI)
 ├── LiveConversation      - Turns, barge-in, camera frames, and idle timeouts
 ├── LiveSession           - The live WebSocket: message order, queued input, Gemini session resumption
 ├── LiveWire              - Gemini Live, OpenAI Realtime, xAI Grok Voice, and Scowld Premium protocols
-├── LocalAudioModel       - Downloads and verifies the two LFM3 model files
-├── LocalAudioSocket      - Runs local inference through LocalVoice and streams replies to the app
 ├── LiveAudioEngine       - Microphone with voice processing, playback, lip-sync levels
 ├── HandsFreeWakeListener - On-device wake word (Apple speech recognition)
 ├── MemoryStore           - Local CoreData chat history and selected chat context
 ├── PremiumModel          - Scowld Premium: plans, minute packs, balance, purchases and restore (RevenueCat)
 ├── PremiumPaywallView    - Premium plans; MinutePacksView sells minute packs
-├── SettingsView          - Live Voice connection (Premium, own key or on device), provider, model, voice and key; language, captions, avatar, and prompt
+├── SettingsView          - Live Voice connection (Scowld Premium or own key), provider, model, voice and key; language, captions, avatar, and prompt
 └── AboutView             - App actions, update check, links, and support
 
 WKWebView (bundled Amica/Arbius frontend)
@@ -163,15 +147,13 @@ With their own key, users are responsible for provider accounts, API keys, provi
 
 ### iOS App
 
-On a Mac with Xcode 26 or newer:
-
-```bash
-git clone https://github.com/apoorvdarshan/scowld.git
-cd scowld
-open ios/Scowld.xcodeproj
-```
-
-Select the **Scowld** scheme and your iPhone, then build and run. To try voice without configuring a server or providing credentials, choose **Settings → Live Voice → On Device** and tap **Download LFM3**. For cloud voice, use your own provider credentials or test Premium purchases with a sandbox account.
+1. Open the Xcode project.
+   ```bash
+   open ios/Scowld.xcodeproj
+   ```
+2. Select the Scowld scheme and your device.
+3. Build and run from Xcode.
+4. After launch, choose a connection in Settings > Live Voice: Scowld Premium (test purchases with a sandbox account), or Own API Key with a provider and its API key.
 
 ### Website
 
@@ -179,7 +161,7 @@ The pages in `web/public/` are plain HTML, CSS and JavaScript, edited directly. 
 
 ```bash
 cd web
-npm ci
+npm install
 npm run dev   # http://localhost:8787
 ```
 
@@ -223,8 +205,7 @@ See [web/.env.example](web/.env.example) for defaults.
 
 - Provider API keys are entered by the user, stored in iOS Keychain, and sent only to that provider.
 - The connection (Scowld Premium, Own API Key, or On Device) and provider, model, and voice choices are stored locally in app preferences.
-- Chat history (each turn's transcript) and selected chat context are stored on your iPhone for all three connections.
-- With On Device, Scowld downloads the model files from Hugging Face. After installation, LFM3 processes speech and generates replies locally. Camera input is unavailable in this mode.
+- Chat history (each turn's transcript) and selected chat context are stored locally on device, with either connection.
 - With your own key, while a live conversation is active, microphone audio is streamed continuously to the selected provider, together with the selected chat context. The provider answers in its own voice and produces the transcripts. No Scowld server is in between.
 - With Scowld Premium, the same audio, context, and camera frames (at most one every 2 seconds) go through Scowld's server (scowld.xyz, on Cloudflare Workers) to Google Gemini Live, relayed in real time with Scowld's key. The server stores no audio, camera frames, transcripts, or conversation content; it sends the anonymous RevenueCat app user ID to RevenueCat to check purchases and records minutes used per App Store purchase (keyed by App Store transaction identifiers, not by name, email, or device).
 - Hands-free wake detection uses Apple's on-device speech recognition only to listen for the companion's name while the app is open and idle; nothing is sent to a provider before the live session starts.
@@ -246,7 +227,6 @@ See [web/.env.example](web/.env.example) for defaults.
 ## Credits
 
 - Character/avatar frontend: Amica / Arbius AI (MIT)
-- Offline voice: [Liquid AI’s LFM3-Audio-2B](https://huggingface.co/LiquidAI/LFM3-Audio-2B-GGUF) with [llama.cpp](ios/Scowld/LlamaCppLicense.txt)
 - Developer: Apoorv Darshan, ad13dtu@gmail.com
 
 ## Star History
