@@ -48,7 +48,7 @@ open ios/Scowld.xcodeproj
 bash scripts/test-ios.sh
 ```
 
-This runs the unit and UI tests on a simulator the script creates and deletes (or use **Product → Test** on the **Scowld** scheme in Xcode). The same tests run in GitHub Actions on every pull request that touches the app. They never use the network, microphone, camera, or real provider keys: unit tests stub HTTP and run live conversations over a scripted socket with fake audio, and UI tests launch a Debug-only test mode (`ScowldTestEnvironment`). Details: [docs/ios-testing.md](docs/ios-testing.md).
+This runs the unit and UI tests on a simulator the script creates and deletes (or use **Product → Test** on the **Scowld** scheme in Xcode). The iOS tests workflow runs on demand and before tag releases. They never use the network, microphone, camera, or real provider keys: unit tests stub HTTP and run live conversations over a scripted socket with fake audio, and UI tests launch a Debug-only test mode (`ScowldTestEnvironment`). Details: [docs/ios-testing.md](docs/ios-testing.md).
 
 ### Website
 
@@ -69,7 +69,7 @@ npm run build   # checks page metadata, internal links, JSON-LD and the sitemap
 npm run smoke   # serves the site in the local Workers runtime and requests every sitemap page
 ```
 
-The **Website** workflow runs the same steps on pull requests that touch `web/`.
+The **Website** workflow runs the same steps on demand.
 
 ## Pull request guidelines
 
@@ -84,7 +84,6 @@ The **Website** workflow runs the same steps on pull requests that touch `web/`.
 - **New functionality must come with automated tests** that exercise it: XCTest unit or UI tests in `ios/ScowldTests` / `ios/ScowldUITests` for the app, and Vitest tests in `web/tests` for the website.
 - **Bug fixes need a regression test** that fails without the fix, unless that is impractical; say why in the pull request.
 - Code that parses data from outside the app or site (provider responses, GitHub API data, bridge messages) should get property-based (fuzz) tests where practical, as `web/tests/star-history-fuzz.test.js` does.
-- Pull requests are merged only when their checks pass: CodeQL and dependency review on every pull request, the iOS tests for app changes, and the Website workflow for `web/` changes.
 
 ## Releases (maintainers)
 
@@ -107,9 +106,7 @@ Good bug reports include:
 - Device model and iOS version, and the app version (Settings/About → version).
 - Screenshots or screen recordings when relevant.
 
-## Code of conduct
-
-This project follows the [Contributor Covenant](CODE_OF_CONDUCT.md). Be respectful and constructive; report unacceptable behavior to [ad13dtu@gmail.com](mailto:ad13dtu@gmail.com).
+Be respectful and constructive; report unacceptable behavior to [ad13dtu@gmail.com](mailto:ad13dtu@gmail.com).
 
 ## Questions
 

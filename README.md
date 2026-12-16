@@ -17,11 +17,6 @@
 </p>
 
 <p align="center">
-  <a href="https://www.bestpractices.dev/projects/15502"><img src="https://www.bestpractices.dev/projects/15502/badge" alt="OpenSSF Best Practices"></a>
-  <a href="https://scorecard.dev/viewer/?uri=github.com/apoorvdarshan/scowld"><img src="https://api.scorecard.dev/projects/github.com/apoorvdarshan/scowld/badge" alt="OpenSSF Scorecard"></a>
-</p>
-
-<p align="center">
   <img src="assets/avatars.png" alt="Scowld Avatars" width="700">
 </p>
 
@@ -184,17 +179,17 @@ The deployment targets the `scowld-web` Worker. To serve `scowld.xyz`, first add
 bash scripts/test-ios.sh
 ```
 
-Runs the unit (`ScowldTests`) and UI (`ScowldUITests`) tests on a fresh iPhone simulator. GitHub Actions runs them on every pull request that touches the app. Tests never use the network, microphone, camera, real provider keys, the App Store, or Scowld's server. See [docs/ios-testing.md](docs/ios-testing.md).
+Runs the unit (`ScowldTests`) and UI (`ScowldUITests`) tests on a fresh iPhone simulator. The iOS tests workflow runs on demand and before tag releases. Tests never use the network, microphone, camera, real provider keys, the App Store, or Scowld's server. See [docs/ios-testing.md](docs/ios-testing.md).
 
 ```bash
 cd web && npm ci && npm run lint && npm test && npm run build && npm run smoke
 ```
 
-Checks the website: ESLint and html-validate, the Vitest suite (including [fast-check](https://fast-check.dev) fuzz properties for the star-history SVG renderer, and the Scowld Premium rules and metering relay in `tests/premium.test.js`), a site check (`npm run build`) for page metadata, internal links, JSON-LD and the sitemap, and a smoke test that serves the site in the local Workers runtime and requests every sitemap page. The **Website** workflow runs the same steps on pull requests that touch `web/`.
+Checks the website: ESLint and html-validate, the Vitest suite (including [fast-check](https://fast-check.dev) fuzz properties for the star-history SVG renderer, and the Scowld Premium rules and metering relay in `tests/premium.test.js`), a site check (`npm run build`) for page metadata, internal links, JSON-LD and the sitemap, and a smoke test that serves the site in the local Workers runtime and requests every sitemap page. The **Website** workflow runs the same steps on demand.
 
 ### Security checks
 
-Every pull request also runs [CodeQL](.github/workflows/codeql.yml) (JavaScript, Python and GitHub Actions; [the Swift app](.github/workflows/codeql-swift.yml) weekly and for each release tag) and [dependency review](.github/workflows/dependency-review.yml). [OpenSSF Scorecard](.github/workflows/scorecard.yml) runs on `main` and weekly, Dependabot keeps pinned dependencies current, and releases attach a Sigstore-signed source archive. Report vulnerabilities privately as described in [SECURITY.md](SECURITY.md).
+Releases attach a Sigstore-signed source archive. Report vulnerabilities privately as described in [SECURITY.md](SECURITY.md).
 
 ### Releases
 

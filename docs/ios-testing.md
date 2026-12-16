@@ -1,9 +1,8 @@
 # iOS testing
 
 The **iOS tests** GitHub Actions workflow builds the Debug app and runs both
-`ScowldTests` (unit) and `ScowldUITests` (UI) on an iPhone simulator. It runs for
-pull requests and pushes to `main` that touch the app, its tests, the project or
-the workflow, on demand, and before every tag release. It never archives,
+`ScowldTests` (unit) and `ScowldUITests` (UI) on an iPhone simulator. It runs
+on demand and before every tag release. It never archives,
 uploads or submits an app.
 
 ## Run locally
@@ -71,8 +70,7 @@ So CI starts from a simulator that has already been through all of that:
 
 A runner image update, a new Xcode or runtime, or a different device type changes
 the key, so the next run tests on a new simulator and prepares the next cached one
-meanwhile. A cache saved by a pull request is only visible to that pull request;
-one saved on `main` is visible to every run.
+meanwhile. A cache saved on `main` is visible to every run.
 
 ## Coverage
 

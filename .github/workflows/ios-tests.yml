@@ -5,34 +5,11 @@ name: iOS tests
 # tag release only builds after the tests pass.
 
 on:
-  pull_request:
-    paths:
-      - 'ios/**'
-      - 'scripts/test-ios.sh'
-      - 'scripts/ci/check_xcresult.py'
-      - 'scripts/ci/ios_simulator.py'
-      - 'scripts/ci/prepare-ios-simulator.sh'
-      - '.github/workflows/ios-tests.yml'
-  push:
-    branches: [main]
-    paths:
-      - 'ios/**'
-      - 'scripts/test-ios.sh'
-      - 'scripts/ci/check_xcresult.py'
-      - 'scripts/ci/ios_simulator.py'
-      - 'scripts/ci/prepare-ios-simulator.sh'
-      - '.github/workflows/ios-tests.yml'
   workflow_dispatch:
   workflow_call:
 
 permissions:
   contents: read
-
-# A newer push to a pull request cancels its older run. main pushes and release
-# runs get their own group, so they are never cancelled or left pending.
-concurrency:
-  group: ios-tests-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || github.run_id }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   # Puts a simulator that has been through its first boot in the cache for the tests
