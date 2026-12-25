@@ -191,7 +191,7 @@ final class LiveAudioEngine: LiveAudioIO {
         onPlaybackFinished = nil
         onInterrupted = nil
         // Leave the voice-chat route (lower volume, Bluetooth HFP) for normal playback.
-        ScowldAudioSession.configureAmicaWebAudioPlayback()
+        ScowldAudioSession.returnToPlayback()
         logger.info("[LiveAudio] Stopped")
     }
 

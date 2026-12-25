@@ -32,7 +32,7 @@ struct SettingsView: View {
     // MARK: - Character Settings
     @State private var hasCharacterChanges = false
     @State private var characterName: String = ""
-    @State private var selectedAvatar = CharacterPack.selected.fileName
+    @State private var selectedAvatar = CharacterPack.selected.id
     @State private var systemPrompt: String = ""
     @State private var savedCharacterName: String = ""
     @State private var savedSystemPrompt: String = ""
@@ -73,7 +73,7 @@ struct SettingsView: View {
 
                         settingRow {
                             Toggle("Show AI captions", isOn: $showAICaption)
-                                .tint(.amicaBlue)
+                                .tint(.scowldBlue)
                                 .accessibilityIdentifier("settings.captions")
                                 .onChange(of: showAICaption) {
                                     guard !isLoadingSettings else { return }
@@ -82,7 +82,7 @@ struct SettingsView: View {
                         }
                         settingRow {
                             Toggle("Interrupt replies by speaking", isOn: $allowsInterruption)
-                                .tint(.amicaBlue)
+                                .tint(.scowldBlue)
                                 .accessibilityIdentifier("settings.voiceInterruption")
                         }
                     }
@@ -97,7 +97,7 @@ struct SettingsView: View {
                         menuRow("Avatar", value: selectedAvatarName, identifier: "settings.avatar") {
                             Picker("Avatar", selection: $selectedAvatar) {
                                 ForEach(CharacterPack.defaultPacks) { pack in
-                                    Text(verbatim: pack.name).tag(pack.fileName)
+                                    Text(verbatim: pack.name).tag(pack.id)
                                 }
                             }
                         }
@@ -172,7 +172,7 @@ struct SettingsView: View {
                             } label: {
                                 Label("Save Character", systemImage: "checkmark.circle.fill")
                                     .font(.body.weight(.medium))
-                                    .foregroundStyle(hasCharacterChanges ? Color.amicaBlue : Color.secondary)
+                                    .foregroundStyle(hasCharacterChanges ? Color.scowldBlue : Color.secondary)
                             }
                             .buttonStyle(.plain)
                             .disabled(!hasCharacterChanges)
@@ -210,7 +210,7 @@ struct SettingsView: View {
                     .presentationDetents([.medium, .large])
             }
         }
-        .onReceive(NotificationCenter.default.publisher(for: .amicaSettingsChanged)) { _ in
+        .onReceive(NotificationCenter.default.publisher(for: .scowldSettingsChanged)) { _ in
             // The paywall can switch to the user's own key.
             liveMode = HostedServiceConfig.liveMode()
         }
@@ -236,7 +236,7 @@ struct SettingsView: View {
                 guard !isLoadingSettings else { return }
                 voicePreviewer.stop()
                 UserDefaults.standard.set(liveMode.rawValue, forKey: HostedServiceConfig.liveModeDefaultsKey)
-                NotificationCenter.default.post(name: .amicaSettingsChanged, object: nil)
+                NotificationCenter.default.post(name: .scowldSettingsChanged, object: nil)
             }
 
             if liveMode == .premium {
@@ -277,7 +277,7 @@ struct SettingsView: View {
                         let bytes = download.progress.completedUnitCount
                         let fraction = Double(bytes) / Double(LFMFiles.totalBytes)
                         VStack(alignment: .leading, spacing: 5) {
-                            ProgressView(value: fraction).tint(.amicaBlue)
+                            ProgressView(value: fraction).tint(.scowldBlue)
                             HStack {
                                 Text(verbatim: ByteCountFormatter.string(fromByteCount: bytes, countStyle: .file)
                                     + " / " + ByteCountFormatter.string(fromByteCount: LFMFiles.totalBytes, countStyle: .file))
@@ -320,9 +320,9 @@ struct SettingsView: View {
         HStack(spacing: 12) {
             Image(systemName: "waveform")
                 .font(.headline)
-                .foregroundStyle(Color.amicaBlue)
+                .foregroundStyle(Color.scowldBlue)
                 .frame(width: 36, height: 36)
-                .background(Color.amicaBlue.opacity(0.14), in: RoundedRectangle(cornerRadius: 10))
+                .background(Color.scowldBlue.opacity(0.14), in: RoundedRectangle(cornerRadius: 10))
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 3) {
                 Text(verbatim: "LFM3 Audio")
@@ -368,7 +368,7 @@ struct SettingsView: View {
             voicePreviewer.stop()
             guard !isLoadingSettings else { return }
             UserDefaults.standard.set(premiumVoice, forKey: AIProvider.gemini.voiceDefaultsKey)
-            NotificationCenter.default.post(name: .amicaSettingsChanged, object: nil)
+            NotificationCenter.default.post(name: .scowldSettingsChanged, object: nil)
         }
 
         if case .failed(let message) = voicePreviewer.state {
@@ -388,7 +388,7 @@ struct SettingsView: View {
                 title: NSLocalizedString("See Premium Plans", comment: "Settings row"),
                 subtitle: NSLocalizedString("Weekly or yearly plans", comment: "Settings row subtitle"),
                 systemImage: "sparkles",
-                tint: .amicaBlue
+                tint: .scowldBlue
             ) {
                 premiumSheet = .paywall
             }
@@ -459,7 +459,7 @@ struct SettingsView: View {
                 } else {
                     Image(systemName: isBusy ? "stop.circle.fill" : "play.circle.fill")
                         .font(.system(size: 26, weight: .semibold))
-                        .foregroundStyle(canPlay ? Color.amicaBlue : Color.secondary)
+                        .foregroundStyle(canPlay ? Color.scowldBlue : Color.secondary)
                 }
             }
             .frame(width: 34, height: 34)
@@ -589,7 +589,7 @@ struct SettingsView: View {
                 } else {
                     Image(systemName: isBusy ? "stop.circle.fill" : "play.circle.fill")
                         .font(.system(size: 26, weight: .semibold))
-                        .foregroundStyle(hasKey ? Color.amicaBlue : Color.secondary)
+                        .foregroundStyle(hasKey ? Color.scowldBlue : Color.secondary)
                 }
             }
             .frame(width: 34, height: 34)
@@ -653,7 +653,7 @@ struct SettingsView: View {
         } label: {
             Image(systemName: isRevealed.wrappedValue ? "eye.slash.fill" : "eye.fill")
                 .font(.system(size: 15, weight: .medium))
-                .foregroundStyle(isRevealed.wrappedValue ? .amicaBlue : .secondary)
+                .foregroundStyle(isRevealed.wrappedValue ? .scowldBlue : .secondary)
                 .frame(width: 30, height: 30)
                 .contentShape(Rectangle())
         }
@@ -698,7 +698,7 @@ struct SettingsView: View {
                     .font(.subheadline.weight(.semibold))
             }
             .buttonStyle(.glassProminent)
-            .tint(.amicaBlue)
+            .tint(.scowldBlue)
             .disabled(isDisabled)
         } else {
             Button(action: action) {
@@ -710,7 +710,7 @@ struct SettingsView: View {
                     .background(
                         Capsule().fill(
                             LinearGradient(
-                                colors: [.amicaBlue, .amicaBlue.opacity(0.7)],
+                                colors: [.scowldBlue, .scowldBlue.opacity(0.7)],
                                 startPoint: .top,
                                 endPoint: .bottom
                             )
@@ -719,7 +719,7 @@ struct SettingsView: View {
                     .overlay(
                         Capsule().strokeBorder(.white.opacity(0.35), lineWidth: 0.8)
                     )
-                    .shadow(color: .amicaBlue.opacity(0.4), radius: 8, y: 3)
+                    .shadow(color: .scowldBlue.opacity(0.4), radius: 8, y: 3)
             }
             .buttonStyle(.plain)
             .disabled(isDisabled)
@@ -845,7 +845,7 @@ struct SettingsView: View {
                 Image(systemName: "chevron.up.chevron.down")
                     .font(.footnote.weight(.semibold))
             }
-            .foregroundStyle(Color.amicaBlue)
+            .foregroundStyle(Color.scowldBlue)
             .contentShape(Rectangle())
         }
         .accessibilityLabel(Text(title))
@@ -861,7 +861,7 @@ struct SettingsView: View {
     }
 
     private var selectedAvatarName: String {
-        CharacterPack.defaultPacks.first { $0.fileName == selectedAvatar }?.name ?? selectedAvatar
+        CharacterPack.defaultPacks.first { $0.id == selectedAvatar }?.name ?? selectedAvatar
     }
 
     private static func voiceTitle(_ voice: LiveVoice) -> String {
@@ -1020,7 +1020,7 @@ struct SettingsView: View {
         let storedCharacterName = defaults.string(forKey: "character_name")?
             .trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         characterName = storedCharacterName
-        selectedAvatar = CharacterPack.selected.fileName
+        selectedAvatar = CharacterPack.selected.id
         let storedSystemPrompt = defaults.string(forKey: "system_prompt") ?? ""
         systemPrompt = storedSystemPrompt == Self.defaultSystemPrompt ? "" : storedSystemPrompt
         savedCharacterName = characterName
@@ -1063,7 +1063,7 @@ struct SettingsView: View {
         }
         aiSettingsMessage = "Saved"
         refreshModels()
-        NotificationCenter.default.post(name: .amicaSettingsChanged, object: nil)
+        NotificationCenter.default.post(name: .scowldSettingsChanged, object: nil)
     }
 
     private func dismissKeyboard() {
@@ -1083,12 +1083,12 @@ struct SettingsView: View {
 
     private func saveLanguageSettings() {
         UserDefaults.standard.set(selectedLanguageID, forKey: HostedServiceConfig.serviceLanguageDefaultsKey)
-        NotificationCenter.default.post(name: .amicaSettingsChanged, object: nil)
+        NotificationCenter.default.post(name: .scowldSettingsChanged, object: nil)
     }
 
     private func saveDisplaySettings() {
         UserDefaults.standard.set(showAICaption, forKey: "show_ai_caption")
-        NotificationCenter.default.post(name: .amicaSettingsChanged, object: nil)
+        NotificationCenter.default.post(name: .scowldSettingsChanged, object: nil)
     }
 
     private func markCharacterChanged() {
@@ -1113,8 +1113,8 @@ struct SettingsView: View {
     }
 
     private func saveAvatarSettings() {
-        UserDefaults.standard.set(selectedAvatar, forKey: "selected_avatar")
-        NotificationCenter.default.post(name: .amicaSettingsChanged, object: nil)
+        CharacterPack.defaultPacks.first { $0.id == selectedAvatar }?.select()
+        NotificationCenter.default.post(name: .scowldSettingsChanged, object: nil)
     }
 
     private func saveCharacterSettings() {
@@ -1134,7 +1134,7 @@ struct SettingsView: View {
         savedCharacterName = trimmedCharacterName
         savedSystemPrompt = systemPrompt
         hasCharacterChanges = false
-        NotificationCenter.default.post(name: .amicaSettingsChanged, object: nil)
+        NotificationCenter.default.post(name: .scowldSettingsChanged, object: nil)
     }
 
 }

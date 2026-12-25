@@ -50,9 +50,9 @@ enum ScowldTestEnvironment {
         isUITesting || isHostingUnitTests
     }
 
-    /// The bundled 3D companion (WebGL in a web view, with its own network
-    /// requests) is left out of UI tests: CI simulators render it in software,
-    /// too slowly to drive the app. Its native bridge is covered by unit tests.
+    /// The 3D companion (WebGL in a web view) is left out of UI tests: CI
+    /// simulators render it in software, too slowly to drive the app. What the app
+    /// tells it is covered by unit tests, and how it moves by the tests in /companion.
     static var loadsCompanion: Bool {
         !isUITesting
     }
@@ -66,6 +66,25 @@ enum ScowldTestEnvironment {
         return arguments[index + 1]
         #else
         return nil
+        #endif
+    }
+
+    /// Debug simulator only: a conversation for the companion to act out once she is on
+    /// screen, for checks and recordings without a provider or a microphone
+    /// (`--preview-scene scene.json`, a file written by /companion/tools/film.mjs).
+    static var previewScene: [(at: Double, told: String)] {
+        #if DEBUG && targetEnvironment(simulator)
+        let arguments = CommandLine.arguments
+        guard let index = arguments.firstIndex(of: "--preview-scene"), index + 1 < arguments.count,
+              let data = FileManager.default.contents(atPath: arguments[index + 1]),
+              let events = try? JSONSerialization.jsonObject(with: data) as? [[String: Any]]
+        else { return [] }
+        return events.compactMap { event in
+            guard let at = event["at"] as? Double, let told = Companion.json(event) else { return nil }
+            return (at, told)
+        }
+        #else
+        return []
         #endif
     }
 

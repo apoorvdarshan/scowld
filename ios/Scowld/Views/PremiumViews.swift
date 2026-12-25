@@ -98,7 +98,7 @@ struct PremiumPaywallView: View {
         HStack(spacing: 14) {
             Image(systemName: icon)
                 .font(.headline)
-                .foregroundStyle(Color.amicaBlue)
+                .foregroundStyle(Color.scowldBlue)
                 .frame(width: 38, height: 38)
                 .background(.white.opacity(0.08), in: Circle())
                 .accessibilityHidden(true)
@@ -128,7 +128,7 @@ struct PremiumPaywallView: View {
             HStack(alignment: .center, spacing: 12) {
                 Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
                     .font(.title3)
-                    .foregroundStyle(isSelected ? Color.amicaBlue : .secondary)
+                    .foregroundStyle(isSelected ? Color.scowldBlue : .secondary)
                 VStack(alignment: .leading, spacing: 3) {
                     HStack(spacing: 6) {
                         Text(plan == .yearly ? LocalizedStringKey("Yearly") : LocalizedStringKey("Weekly"))
@@ -138,8 +138,8 @@ struct PremiumPaywallView: View {
                                 .font(.caption2.weight(.bold))
                                 .padding(.horizontal, 7)
                                 .padding(.vertical, 3)
-                                .background(Color.amicaBlue.opacity(0.22), in: Capsule())
-                                .foregroundStyle(Color.amicaBlue)
+                                .background(Color.scowldBlue.opacity(0.22), in: Capsule())
+                                .foregroundStyle(Color.scowldBlue)
                         }
                     }
                     Text(planDetail(plan, product: product))
@@ -155,7 +155,7 @@ struct PremiumPaywallView: View {
             .background(.white.opacity(isSelected ? 0.1 : 0.05), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
             .overlay {
                 RoundedRectangle(cornerRadius: 18, style: .continuous)
-                    .strokeBorder(isSelected ? Color.amicaBlue : .white.opacity(0.08), lineWidth: isSelected ? 2 : 1)
+                    .strokeBorder(isSelected ? Color.scowldBlue : .white.opacity(0.08), lineWidth: isSelected ? 2 : 1)
             }
             .contentShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
         }
@@ -198,7 +198,7 @@ struct PremiumPaywallView: View {
             .frame(maxWidth: .infinity)
             .frame(height: 54)
             .foregroundStyle(.black)
-            .background(Color.amicaBlue, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .background(Color.scowldBlue, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
         }
         .buttonStyle(.plain)
         .disabled(product == nil || premium.isBusy)
@@ -300,7 +300,7 @@ struct MinutePacksView: View {
         let product = premium.products[pack.productID]
         return HStack {
             Image(systemName: "clock.fill")
-                .foregroundStyle(Color.amicaBlue)
+                .foregroundStyle(Color.scowldBlue)
             Text(String.localizedStringWithFormat(NSLocalizedString("%d minutes", comment: "Minute pack"), pack.minutes))
                 .font(.body.weight(.medium))
             Spacer()
@@ -314,7 +314,7 @@ struct MinutePacksView: View {
                         .font(.subheadline.weight(.semibold))
                         .padding(.horizontal, 14)
                         .padding(.vertical, 7)
-                        .background(Color.amicaBlue.opacity(0.2), in: Capsule())
+                        .background(Color.scowldBlue.opacity(0.2), in: Capsule())
                 }
             }
             .buttonStyle(.plain)

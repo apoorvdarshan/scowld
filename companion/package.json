@@ -1,0 +1,23 @@
+{
+  "name": "scowld-companion",
+  "private": true,
+  "version": "1.0.0",
+  "description": "The animated character in Scowld: a Three.js page the iOS app shows in a web view.",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node --test test/*.test.js",
+    "film": "node tools/film.mjs"
+  },
+  "dependencies": {
+    "@pixiv/three-vrm": "3.7.0",
+    "@pixiv/three-vrm-animation": "3.7.0",
+    "three": "0.188.0"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2",
+    "playwright-core": "1.66.1",
+    "sharp": "0.35.6"
+  }
+}

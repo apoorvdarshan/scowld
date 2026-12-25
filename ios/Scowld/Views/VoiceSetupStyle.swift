@@ -18,7 +18,7 @@ struct CompanionCover: View {
             }
             LinearGradient(colors: [.clear, .black.opacity(0.14), .black.opacity(0.92)], startPoint: .top, endPoint: .bottom)
             VStack(alignment: .leading, spacing: 9) {
-                Image(systemName: symbol).font(.headline).foregroundStyle(Color.amicaBlue)
+                Image(systemName: symbol).font(.headline).foregroundStyle(Color.scowldBlue)
                 Text(title).font(.largeTitle.bold()).accessibilityAddTraits(.isHeader).accessibilityIdentifier(titleID)
             }
             .foregroundStyle(.white).padding(22)
@@ -46,14 +46,14 @@ struct VoiceConnectionChoice: View {
         let (title, detail, symbol) = content
         Button(action: action) {
             HStack(spacing: 12) {
-                Image(systemName: symbol).font(.headline).foregroundStyle(selected ? Color.amicaBlue : Color.secondary)
+                Image(systemName: symbol).font(.headline).foregroundStyle(selected ? Color.scowldBlue : Color.secondary)
                     .frame(width: 26)
                 VStack(alignment: .leading, spacing: 4) {
                     Text(title).font(.headline)
                     Text(detail).font(.subheadline).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                 }
                 Spacer(minLength: 0)
-                Image(systemName: selected ? "checkmark.circle.fill" : "circle").foregroundStyle(selected ? Color.amicaBlue : .secondary)
+                Image(systemName: selected ? "checkmark.circle.fill" : "circle").foregroundStyle(selected ? Color.scowldBlue : .secondary)
             }
             .padding(.horizontal, 14).padding(.vertical, 16)
             .contentShape(Rectangle())

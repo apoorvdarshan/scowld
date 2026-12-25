@@ -17,7 +17,7 @@ final class SystemPromptTests: XCTestCase {
 
         XCTAssertTrue(prompt.hasPrefix("You are Nova, a friendly and expressive AI companion"))
         XCTAssertTrue(prompt.contains("real-time voice conversation"))
-        XCTAssertTrue(prompt.contains("- Your name is Nova. Never say your name is Amica or anything else."))
+        XCTAssertTrue(prompt.contains("- Your name is Nova. Never call yourself anything else."))
         XCTAssertTrue(prompt.contains("everything you say is spoken aloud"))
         XCTAssertTrue(prompt.contains("Current date/time: "))
         // Bracketed emotion tags would be read out loud.
@@ -203,8 +203,17 @@ final class ServiceSettingsTests: XCTestCase {
         UserDefaults.standard.set("  Nova \n", forKey: "character_name")
         XCTAssertEqual(CharacterPack.resolveCharacterName(), "Nova")
         UserDefaults.standard.set("   ", forKey: "character_name")
-        UserDefaults.standard.set("AvatarSample_C", forKey: "selected_avatar")
+        CharacterPack.defaultPacks[1].select()
         XCTAssertEqual(CharacterPack.resolveCharacterName(), "Ciel")
+    }
+
+    /// Up to 2.1.5 the app saved the model's file name.
+    func testCharactersChosenInEarlierVersionsAreKept() {
+        cleanDefaults()
+        for (saved, id) in ["AvatarSample_B": "bella", "AvatarSample_C": "ciel"] {
+            UserDefaults.standard.set(saved, forKey: "selected_avatar")
+            XCTAssertEqual(CharacterPack.selected.id, id)
+        }
     }
 
     func testARemovedCharacterFallsBackToTheDefault() {
@@ -212,13 +221,12 @@ final class ServiceSettingsTests: XCTestCase {
         XCTAssertEqual(CharacterPack.selected.name, "Bella")
         // The first default character left the app; people who had it get Bella.
         UserDefaults.standard.set("AvatarSample_A", forKey: "selected_avatar")
-        XCTAssertEqual(CharacterPack.selected.fileName, "AvatarSample_B")
+        XCTAssertEqual(CharacterPack.selected.id, "bella")
         XCTAssertEqual(CharacterPack.resolveCharacterName(), "Bella")
     }
 
-    func testEveryCharacterShipsItsModelImagesAndPreview() throws {
+    func testEveryCharacterShipsItsImagesAndPreview() throws {
         for pack in CharacterPack.defaultPacks {
-            XCTAssertNotNil(Bundle.main.url(forResource: pack.fileName, withExtension: "vrm", subdirectory: "amica.bundle/vrm"), pack.name)
             XCTAssertNotNil(UIImage(named: "preview-" + pack.id), pack.name)
             XCTAssertNotNil(UIImage(named: "screen-" + pack.id), pack.name)
             XCTAssertNotNil(

@@ -4,6 +4,9 @@
 ios/build/
 DerivedData/
 
+# Tools for the companion page
+node_modules/
+
 # Python bytecode from the CI scripts
 __pycache__/
 *.pyc

@@ -5,9 +5,7 @@ struct StartupOnboardingView: View {
     @State private var selectedPage = 0
     @State private var hasAcceptedLegal = false
 
-    @State private var selectedClip = CharacterPack.defaultPacks.firstIndex {
-        $0.fileName == UserDefaults.standard.string(forKey: "selected_avatar")
-    } ?? 0
+    @State private var selectedClip = CharacterPack.defaultPacks.firstIndex { $0.id == CharacterPack.selected.id } ?? 0
     @State private var connection: LiveMode?
     @State private var provider = HostedServiceConfig.selectedProvider()
     @AppStorage(LiveConversation.interruptionKey) private var allowsInterruption = true
@@ -56,7 +54,7 @@ struct StartupOnboardingView: View {
                             RoundedRectangle(cornerRadius: 30, style: .continuous)
                                 .strokeBorder(.white.opacity(0.18), lineWidth: 1)
                         }
-                        .shadow(color: .amicaBlue.opacity(0.38), radius: 26, y: 16)
+                        .shadow(color: .scowldBlue.opacity(0.38), radius: 26, y: 16)
 
                     VStack(spacing: 10) {
                         Text("Welcome to Scowld")
@@ -88,7 +86,7 @@ struct StartupOnboardingView: View {
                         Spacer()
                         Text(verbatim: "03 / 04").monospacedDigit()
                     }
-                    .font(.caption.weight(.semibold)).foregroundStyle(Color.amicaBlue)
+                    .font(.caption.weight(.semibold)).foregroundStyle(Color.scowldBlue)
                     Text("Choose your voice connection")
                         .font(.largeTitle.weight(.semibold)).tracking(-0.8)
                         .accessibilityAddTraits(.isHeader)
@@ -124,7 +122,7 @@ struct StartupOnboardingView: View {
                     } label: {
                         Label("Conversation", systemImage: "slider.horizontal.3").font(.subheadline.weight(.medium))
                     }
-                    .tint(.amicaBlue)
+                    .tint(.scowldBlue)
                 }
             }
         }
@@ -166,7 +164,7 @@ struct StartupOnboardingView: View {
         } else {
             Button("Download LFM3 (1.27 GB)") { download.start() }
                 .buttonStyle(.borderedProminent)
-                .tint(.amicaBlue)
+                .tint(.scowldBlue)
             Text("You can download it later in Settings.").font(.footnote)
         }
         if let error = download.error { Text(error).font(.caption).foregroundStyle(.red) }
@@ -224,7 +222,7 @@ struct StartupOnboardingView: View {
                     HStack(alignment: .top, spacing: 12) {
                         Image(systemName: hasAcceptedLegal ? "checkmark.circle.fill" : "circle")
                             .font(.title3.weight(.semibold))
-                            .foregroundStyle(hasAcceptedLegal ? Color.amicaBlue : .secondary)
+                            .foregroundStyle(hasAcceptedLegal ? Color.scowldBlue : .secondary)
 
                         Text("I have read and agree to the Privacy Policy and Terms of Service.")
                             .font(.subheadline.weight(.semibold))
@@ -236,7 +234,7 @@ struct StartupOnboardingView: View {
                     .background(.white.opacity(0.07), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
                     .overlay {
                         RoundedRectangle(cornerRadius: 18, style: .continuous)
-                            .strokeBorder(hasAcceptedLegal ? Color.amicaBlue.opacity(0.55) : Color.white.opacity(0.08), lineWidth: 1)
+                            .strokeBorder(hasAcceptedLegal ? Color.scowldBlue.opacity(0.55) : Color.white.opacity(0.08), lineWidth: 1)
                     }
                 }
                 .buttonStyle(.plain)
@@ -255,7 +253,7 @@ struct StartupOnboardingView: View {
             HStack(spacing: 14) {
                 Image(systemName: systemImage)
                     .font(.title3.weight(.bold))
-                    .foregroundStyle(Color.amicaBlue)
+                    .foregroundStyle(Color.scowldBlue)
                     .frame(width: 46, height: 46)
                     .background(.white.opacity(0.08), in: Circle())
 
@@ -289,7 +287,7 @@ struct StartupOnboardingView: View {
         VStack(spacing: 16) {
             HStack(spacing: 5) {
                 ForEach(0..<pageCount, id: \.self) { page in
-                    Capsule().fill(page <= selectedPage ? Color.amicaBlue : Color.white.opacity(0.16))
+                    Capsule().fill(page <= selectedPage ? Color.scowldBlue : Color.white.opacity(0.16))
                         .frame(height: 3)
                 }
             }
@@ -316,7 +314,7 @@ struct StartupOnboardingView: View {
                     if selectedPage == pageCount - 1 {
                         guard let connection else { selectedPage = 2; return }
                         let defaults = UserDefaults.standard
-                        defaults.set(CharacterPack.defaultPacks[selectedClip].fileName, forKey: "selected_avatar")
+                        CharacterPack.defaultPacks[selectedClip].select()
                         defaults.set(connection.rawValue, forKey: HostedServiceConfig.liveModeDefaultsKey)
                         if connection == .ownKey { defaults.set(provider.rawValue, forKey: HostedServiceConfig.providerDefaultsKey) }
                         onComplete(connection)
@@ -336,7 +334,7 @@ struct StartupOnboardingView: View {
                     .padding(.horizontal, 18)
                     .frame(height: 54)
                     .foregroundStyle(.black)
-                    .background(Color.amicaBlue, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+                    .background(Color.scowldBlue, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
                 }
                 .buttonStyle(.plain)
                 .disabled(!canContinue)
@@ -406,7 +404,7 @@ private struct OnboardingVideoCarousel: View {
                                     playingClip = playingClip == index ? nil : index
                                 } label: {
                                     Image(systemName: playingClip == index ? "stop.fill" : "play.fill")
-                                        .frame(width: 44, height: 44).foregroundStyle(Color.amicaBlue)
+                                        .frame(width: 44, height: 44).foregroundStyle(Color.scowldBlue)
                                 }
                                 .accessibilityLabel(playingClip == index ? Text("Stop voice preview") : Text("Play voice preview"))
                             }
@@ -426,7 +424,7 @@ private struct OnboardingVideoCarousel: View {
                                 .resizable().scaledToFill()
                                 .frame(width: 52, height: 44)
                                 .clipShape(.rect(cornerRadius: 12))
-                                .overlay { RoundedRectangle(cornerRadius: 12).strokeBorder(selectedClip == index ? Color.amicaBlue : .clear, lineWidth: 3) }
+                                .overlay { RoundedRectangle(cornerRadius: 12).strokeBorder(selectedClip == index ? Color.scowldBlue : .clear, lineWidth: 3) }
                                 .padding(.vertical, 7)
                         }
                         .buttonStyle(.plain)

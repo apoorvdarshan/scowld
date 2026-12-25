@@ -109,7 +109,7 @@ struct MemoryView: View {
                     HStack(spacing: 12) {
                         Image(systemName: "plus.circle.fill")
                             .font(.system(size: 18, weight: .semibold))
-                            .foregroundStyle(.amicaBlue)
+                            .foregroundStyle(.scowldBlue)
                             .frame(width: 36, height: 36)
                             .background(.white.opacity(0.08), in: Circle())
 
@@ -202,7 +202,7 @@ struct MemoryView: View {
                 }
             } label: {
                 Image(systemName: isActive ? "checkmark.circle.fill" : "circle")
-                    .foregroundStyle(isActive ? .amicaBlue : .secondary)
+                    .foregroundStyle(isActive ? .scowldBlue : .secondary)
                     .font(.title3)
                     .contentShape(Circle())
             }
@@ -237,10 +237,10 @@ struct MemoryView: View {
                         Text("Active")
                             .font(.caption)
                             .fontWeight(.semibold)
-                            .foregroundStyle(.amicaBlue)
+                            .foregroundStyle(.scowldBlue)
                             .padding(.horizontal, 8)
                             .padding(.vertical, 3)
-                            .background(.amicaBlue.opacity(0.15), in: Capsule())
+                            .background(.scowldBlue.opacity(0.15), in: Capsule())
                     }
                 }
             }
@@ -249,7 +249,7 @@ struct MemoryView: View {
         .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
         .overlay(
             RoundedRectangle(cornerRadius: 20, style: .continuous)
-                .strokeBorder(isActive ? Color.amicaBlue.opacity(0.45) : Color.white.opacity(0.08), lineWidth: 0.8)
+                .strokeBorder(isActive ? Color.scowldBlue.opacity(0.45) : Color.white.opacity(0.08), lineWidth: 0.8)
         )
         .swipeActions(edge: .trailing) {
             if memoryStore.slots.count > 1 {
@@ -265,7 +265,7 @@ struct MemoryView: View {
             } label: {
                 Label("Rename", systemImage: "pencil")
             }
-            .tint(.amicaBlue)
+            .tint(.scowldBlue)
         }
         .swipeActions(edge: .leading) {
             if !isActive {
@@ -274,7 +274,7 @@ struct MemoryView: View {
                 } label: {
                     Label("Use Chat", systemImage: "checkmark.circle")
                 }
-                .tint(.amicaBlue)
+                .tint(.scowldBlue)
             }
         }
     }
@@ -357,7 +357,7 @@ struct PastChatDetailView: View {
                         dismiss()
                     }
                     .fontWeight(.semibold)
-                    .foregroundStyle(.amicaBlue)
+                    .foregroundStyle(.scowldBlue)
                 }
             }
         }
@@ -427,7 +427,7 @@ private struct PastChatMessageRow: View {
     private var iconColor: Color {
         switch message.role {
         case .user: .secondary
-        case .assistant: .amicaBlue
+        case .assistant: .scowldBlue
         case .system: .secondary
         }
     }

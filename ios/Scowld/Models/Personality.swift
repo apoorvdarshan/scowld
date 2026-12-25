@@ -86,21 +86,28 @@ enum MessageRole: String, Codable, Sendable {
 // MARK: - Character Pack
 
 struct CharacterPack: Identifiable, Codable, Sendable {
-    /// Also names the character's bundled images and preview video.
+    /// Also names the character's model, images and preview video in the app.
     let id: String
     let name: String
-    let fileName: String
 
     /// The characters to choose from. The first one is the default.
     static let defaultPacks: [CharacterPack] = [
-        CharacterPack(id: "bella", name: "Bella", fileName: "AvatarSample_B"),
-        CharacterPack(id: "ciel", name: "Ciel", fileName: "AvatarSample_C"),
+        CharacterPack(id: "bella", name: "Bella"),
+        CharacterPack(id: "ciel", name: "Ciel"),
     ]
+
+    private static let selectionKey = "selected_avatar"
+    /// What version 2.1.5 and earlier saved instead of an id.
+    private static let earlierNames = ["AvatarSample_B": "bella", "AvatarSample_C": "ciel"]
 
     /// The chosen character. One this version no longer ships becomes the default.
     static var selected: CharacterPack {
-        let saved = UserDefaults.standard.string(forKey: "selected_avatar")
-        return defaultPacks.first { $0.fileName == saved } ?? defaultPacks[0]
+        let saved = UserDefaults.standard.string(forKey: selectionKey) ?? ""
+        return defaultPacks.first { $0.id == earlierNames[saved] ?? saved } ?? defaultPacks[0]
+    }
+
+    func select() {
+        UserDefaults.standard.set(id, forKey: Self.selectionKey)
     }
 
     /// Resolve the effective character name: custom name if set, otherwise the character's own
@@ -169,7 +176,7 @@ enum SystemPromptTemplate {
 
         prompt += """
         Rules:
-        - Your name is \(characterName). Never say your name is Amica or anything else.
+        - Your name is \(characterName). Never call yourself anything else.
         - Speak naturally and warmly, like a close friend. Keep most replies to one to three short sentences.
         - Never use lists, markdown, emoji, stage directions or bracketed tags; everything you say is spoken aloud.
         - If the user interrupts you, stop and respond to what they said.

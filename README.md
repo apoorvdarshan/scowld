@@ -26,7 +26,8 @@ This is the open-source repository for the Scowld iOS app and the marketing webs
 
 ## Features
 
-- **Animated companion** - VRM character rendering through the bundled Amica/Arbius frontend, with idle animations and lip sync driven by the live audio.
+- **Animated companion** - A 3D character who stands, gestures, looks at you and changes expression as you talk. She reacts to what is said in every supported language, and her lips follow her voice. Drag to look around her, pinch to come closer, or tap her head, face or hand.
+- **A place of their own** - Each character lives somewhere, such as a sunny room or a city rooftop, that follows the time of day where you are.
 - **Live speech-to-speech** - Each conversation runs over one live connection to the provider you pick. The provider hears the microphone directly and answers in its own voice; there is no separate speech-to-text or text-to-speech step.
 - **Interrupt anytime** - Enabled by default; turn off **Interrupt replies by speaking** in Settings → Conversation to let replies finish.
 - **Hands-free wake mode** - When enabled, the app uses Apple's on-device speech recognition only to listen for Bella or the saved custom companion name, then starts a live session. Nothing is sent to a provider before the session starts.
@@ -90,6 +91,7 @@ The Worker reads two secrets, `GEMINI_API_KEY` and `REVENUECAT_SECRET_KEY`.
 ios/             - iOS app (open ios/Scowld.xcodeproj in Xcode)
 ios/ScowldTests/ - Unit tests
 ios/ScowldUITests/ - UI tests
+companion/       - The animated characters: a Three.js page that is built into the app
 web/             - scowld.xyz: static HTML/CSS/JS pages and a Cloudflare Worker
 assets/          - README assets
 store/           - App Store listing (source of truth) and release switches
@@ -101,7 +103,8 @@ APPSTORE.md      - App Store Connect reference copy
 
 ```
 Native iOS (Swift/SwiftUI)
-├── HomeView              - Main chat UI, composer, and WKWebView bridge
+├── HomeView              - Main chat UI and composer
+├── Companion             - The animated character: a web view that gets its page from the app and is told what happens in the conversation
 ├── HomeTipsSheet         - In-app guide for wake phrases and composer controls
 ├── LiveConversation      - Turns, barge-in, camera frames, and idle timeouts
 ├── LiveSession           - The live WebSocket: message order, queued input, Gemini session resumption
@@ -114,11 +117,13 @@ Native iOS (Swift/SwiftUI)
 ├── SettingsView          - Live Voice connection (Scowld Premium or own key), provider, model, voice and key; language, captions, avatar, and prompt
 └── AboutView             - App actions, update check, links, and support
 
-WKWebView (bundled Amica/Arbius frontend)
-├── Three.js + three-vrm  - 3D avatar rendering
-├── VRMA animations       - Idle, gesture, and lip sync animation support
-├── Lip-sync bridge       - Page script that feeds the avatar the levels of her natively played voice
-└── Native bridge         - JavaScript to Swift message passing
+Companion page (companion/, built into ios/Scowld/Resources/companion.bundle)
+├── Three.js + three-vrm  - Draws the character
+├── director.js           - Decides what they do: stances, gestures, moods and camera moves
+├── words.js              - Finds feelings in what is said, in every supported language
+├── gestures.js, body.js  - Poses and hand shapes, blended on a skeleton that fits every character
+├── face.js               - Moods, blinking, where the eyes go, and lips that follow the voice
+└── places.js             - The room or rooftop behind them, drawn by code for every time of day
 
 Website (web/, Cloudflare Workers)
 ├── public/               - Plain HTML, CSS and JavaScript: landing, blog, privacy, terms
@@ -182,6 +187,12 @@ bash scripts/test-ios.sh
 Runs the unit (`ScowldTests`) and UI (`ScowldUITests`) tests on a fresh iPhone simulator. The iOS tests workflow runs on demand and before tag releases. Tests never use the network, microphone, camera, real provider keys, the App Store, or Scowld's server. See [docs/ios-testing.md](docs/ios-testing.md).
 
 ```bash
+cd companion && npm ci && npm test
+```
+
+Checks the animated characters: feelings in many languages, lips, gestures, and that the app has the latest page. After a change in `companion/`, run `npm run build` there to update the app's copy. See [companion/README.md](companion/README.md).
+
+```bash
 cd web && npm ci && npm run lint && npm test && npm run build && npm run smoke
 ```
 
@@ -226,8 +237,10 @@ See [web/.env.example](web/.env.example) for defaults.
 
 ## Credits
 
-- Character page: [Amica](https://github.com/semperai/amica) by Arbius AI (MIT)
 - Characters: Bella and Ciel are `AvatarSample_B` and `AvatarSample_C`, sample models by pixiv's [VRoid Project](https://vroid.com/en/studio)
+- Character rendering: [three.js](https://threejs.org) and pixiv's [three-vrm](https://github.com/pixiv/three-vrm) (MIT)
+- Idle motion: from pixiv's [ChatVRM](https://github.com/pixiv/ChatVRM) (MIT)
+- Versions up to 2.1.5 showed the characters with [Amica](https://github.com/semperai/amica) by Arbius AI (MIT)
 - Developer: Apoorv Darshan, ad13dtu@gmail.com
 
 ## Star History
@@ -242,4 +255,4 @@ See [web/.env.example](web/.env.example) for defaults.
 
 ## License
 
-Scowld's code is released under the [MIT License](LICENSE), and so is the bundled Amica page. The character models are not: Bella and Ciel are pixiv's VRoid Studio sample models and stay under [pixiv's terms](https://vroid.pixiv.help/hc/en-us/articles/4402394424089-AvatarSample-A-Z).
+Scowld's code is released under the [MIT License](LICENSE). The licences of the libraries in the companion page ship with it in [`licenses.txt`](ios/Scowld/Resources/companion.bundle/licenses.txt). The character models are not covered by the MIT License: Bella and Ciel are pixiv's VRoid Studio sample models and stay under [pixiv's terms](https://vroid.pixiv.help/hc/en-us/articles/4402394424089-AvatarSample-A-Z).

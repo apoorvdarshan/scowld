@@ -173,8 +173,8 @@ final class LiveConversationTests: XCTestCase {
 
     func testReplyPlaysWithLipSyncCaptionsAndIsSavedAfterTheUsersWords() async throws {
         let h = makeConversation(.gemini)
-        var lipChunks: [LipSyncChunk] = []
-        h.conversation.onLipSync = { lipChunks.append($0) }
+        var told: [String] = []
+        h.conversation.tellCompanion = { told.append($0.summary) }
         h.conversation.start()
         let socket = try XCTUnwrap(h.sockets.last)
         socket.deliver(["setupComplete": [String: Any]()])
@@ -188,7 +188,6 @@ final class LiveConversationTests: XCTestCase {
         ]])
         await waitUntil { h.conversation.isAssistantSpeaking }
         XCTAssertEqual(h.audio()?.played, [reply])
-        XCTAssertEqual(lipChunks.count, 1)
         XCTAssertEqual(h.conversation.assistantCaption, "Wonderful, thanks!")
 
         socket.deliver(["serverContent": ["turnComplete": true]])
@@ -200,12 +199,18 @@ final class LiveConversationTests: XCTestCase {
         h.audio()?.finishPlayback()
         XCTAssertFalse(h.conversation.isAssistantSpeaking)
         XCTAssertEqual(h.conversation.assistantCaption, "")
+
+        h.conversation.end()
+        XCTAssertEqual(told, [
+            "phase connecting", "phase live", "hears How was ", "hears How was your day?",
+            "speaking true", "lips", "says Wonderful, thanks!", "speaking false", "phase idle",
+        ], "The companion hears about everything, in order")
     }
 
     func testSpeakingOverOpenAIStopsHerAndReportsWhatWasHeard() async throws {
         let h = makeConversation(.openai)
-        var lipStops = 0
-        h.conversation.onLipSyncStop = { lipStops += 1 }
+        var told: [String] = []
+        h.conversation.tellCompanion = { told.append($0.summary) }
         h.conversation.start()
         let socket = try XCTUnwrap(h.sockets.last)
         await waitUntil { h.conversation.phase == .live }
@@ -218,7 +223,7 @@ final class LiveConversationTests: XCTestCase {
         socket.deliver(#"{"type":"input_audio_buffer.speech_started"}"#)
         await waitUntil { !h.conversation.isAssistantSpeaking }
         XCTAssertEqual(audio.stopPlaybackCount, 1)
-        XCTAssertEqual(lipStops, 1)
+        XCTAssertEqual(told.suffix(2), ["interrupted", "speaking false"])
         await waitUntil { socket.sentJSON.contains { $0["type"] as? String == "conversation.item.truncate" } }
         let truncate = try XCTUnwrap(socket.sentJSON.first { $0["type"] as? String == "conversation.item.truncate" })
         XCTAssertEqual(truncate["item_id"] as? String, "item_7")

@@ -74,8 +74,7 @@ meanwhile. A cache saved on `main` is visible to every run.
 
 ## Coverage
 
-- **Unit tests** (`ios/ScowldTests`): emotion-tag parsing and character state,
-  lip-sync smoothing, saved chats (Core Data, in memory: create, rename, switch,
+- **Unit tests** (`ios/ScowldTests`): saved chats (Core Data, in memory: create, rename, switch,
   delete, de-duplication, per-chat memory log, context for the next
   conversation), the system prompt (spoken persona without emotion tags, custom
   prompt, reply language, saved chat, camera note),
@@ -90,7 +89,8 @@ meanwhile. A cache saved on `main` is visible to every run.
   speech wait for the connection, Gemini's resumption handle, a dropped
   connection reported once, closing, truncate), live conversations over a
   scripted socket and fake audio (nothing connects without a key, microphone
-  problems, replies with lip sync and captions saved after the user's words,
+  problems, replies with captions saved after the user's words, everything the
+  companion on screen is told and in which order,
   barge-in on OpenAI and Gemini, camera frames per provider and none while the
   camera is off or with xAI, provider failures, idle and connection timeouts,
   audio interruptions; with Scowld Premium, `LiveConversationTests` cover
@@ -101,12 +101,16 @@ meanwhile. A cache saved on `main` is visible to every run.
   pending and failed ones, restore, which connection new users start with while
   key holders keep their key, and the plan and minute pack catalog matching
   Scowld's server), the Keychain wrapper, the App Store update check, the
-  loopback server that serves the bundled companion (no speech proxy remains),
-  the native side of the companion bridge (the page's old chat and speech
-  requests are ignored and never reach the network; no camera frame while the
-  camera is off), and export compliance (the app declares no non-exempt
-  encryption, the bundled companion ships no encryption code, and its removed
-  `/share` page is never opened).
+  native side of the companion (`CompanionTests`: the page and every model are in
+  the app, nothing else is served, the page can't reach the network or lead
+  anywhere else, and spoken words can't break out of their string), and export
+  compliance (the app declares no non-exempt encryption, and the companion page
+  ships no encryption code).
+- **Companion tests** (`companion/test`, `npm test`): feelings in every supported
+  language, compliments, lips that open and close with the voice, gestures and
+  moods that exist, what the characters do when greeted, interrupted or told
+  something sad, that the app has the latest build of the page, and that every
+  model's own licence allows shipping it.
 - **UI tests** (`ios/ScowldUITests`): first-launch onboarding (policy acceptance
   gates the app; shown once), the four tabs, the companion screen's composer
   (live button only, with no text field; camera off until turned on; hands-free
@@ -135,10 +139,8 @@ speaker is used. The unit-test host app stays idle on a black screen.
 Unit tests never create a `WKWebView`: one starts WebKit's GPU, networking and
 web content processes in the test host, which on CI took up to 30 seconds to
 launch and stalled the main thread under the tests that ran next. The companion
-coordinator's navigation and message handling are checked without a web view.
-Messages are compared as JSON, never as encoded strings: `JSONSerialization`
-writes a dictionary's keys in an order that can differ between two equal
-dictionaries.
+makes its web view only once it is shown or told something, so its files, scripts
+and messages are checked without one.
 
 UI tests launch the app with `--ui-testing` (plus `--ui-testing-reset`,
 `--ui-testing-onboarded`, `--ui-testing-seed-chat`), handled by
@@ -165,15 +167,15 @@ whether the element is on screen before each swipe and stops as soon as it is.
 UI tests leave out the bundled 3D companion (a WebGL page in a web view) and show
 a black placeholder behind the same native composer. CI simulators have no GPU,
 so they render it in software: with it loaded, every UI query took 10–60 seconds
-and an app relaunch timed out. Its native bridge is covered by unit tests
-instead.
+and an app relaunch timed out. The unit and companion tests cover it instead.
 
 For screenshots, a Debug simulator build also accepts `--preview-tab
 chat|chats|settings|about|paywall|minutes`, which opens that tab (or the Premium
 plans or minute packs screen) at launch with the companion loaded and without
 prompting for microphone or speech-recognition permission.
 
-Not covered: the companion page's own rendering and JavaScript, real provider
+Not covered: how the companion looks (film it with `npm run film` in
+[`companion/`](../companion/README.md)), real provider
 accounts, real App Store purchases and Scowld's live server, live connections
 and replies, microphone, speaker and camera hardware, and on-device speech
 recognition; check those on a device.

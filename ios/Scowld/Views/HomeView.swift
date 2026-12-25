@@ -1,11 +1,6 @@
 import SwiftUI
-import WebKit
 import UIKit
-import AVFoundation
 import AudioToolbox
-import os
-
-private let logger = Logger(subsystem: "com.apoorvdarshan.Scowld", category: "Amica")
 
 private enum InteractionFeedback {
     static func tap() {
@@ -31,19 +26,6 @@ private enum InteractionFeedback {
 
 // MARK: - Home View
 
-// Debug log shared between views
-@Observable
-class DebugLog {
-    static let shared = DebugLog()
-    var messages: [String] = []
-    func add(_ msg: String) {
-        DispatchQueue.main.async {
-            self.messages.append(msg)
-            if self.messages.count > 20 { self.messages.removeFirst() }
-        }
-    }
-}
-
 struct HomeView: View {
     var memoryStore: MemoryStore
     var isActive = true
@@ -52,7 +34,7 @@ struct HomeView: View {
     /// Shows the Premium plans or the minute packs.
     var openPremium: (PremiumSheet) -> Void = { _ in }
     @Environment(PremiumModel.self) private var premium
-    @State private var amicaCoordinator: AmicaFullView.Coordinator?
+    @State private var companion = Companion()
     @State private var live: LiveConversation
     @State private var camera = LiveCamera()
     @State private var handsFreeWakeListener = HandsFreeWakeListener()
@@ -85,15 +67,26 @@ struct HomeView: View {
         NavigationStack {
             ZStack(alignment: .bottom) {
                 if ScowldTestEnvironment.loadsCompanion {
-                    AmicaFullView(memoryStore: memoryStore, onCoordinatorReady: { coord in
-                        amicaCoordinator = coord
-                        coord.setRuntimeActive(isActive)
-                    })
-                    .ignoresSafeArea()
+                    CompanionView(companion: companion)
+                        .ignoresSafeArea()
+                        .overlay {
+                            if !companion.isReady {
+                                ProgressView()
+                                    .controlSize(.large)
+                                    .tint(.white)
+                            }
+                        }
                 } else {
                     // UI tests leave the 3D companion out (see ScowldTestEnvironment).
                     Color.black.ignoresSafeArea()
                 }
+
+                // Keeps the title and the status bar readable in front of a bright place.
+                LinearGradient(colors: [.black.opacity(0.42), .clear], startPoint: .top, endPoint: .bottom)
+                    .frame(height: 150)
+                    .frame(maxHeight: .infinity, alignment: .top)
+                    .ignoresSafeArea()
+                    .allowsHitTesting(false)
 
                 // Captions of what she is saying
                 VStack(spacing: 6) {
@@ -115,6 +108,7 @@ struct HomeView: View {
             }
             .navigationTitle("Scowld")
             .navigationBarTitleDisplayMode(.inline)
+            .toolbarBackground(.hidden, for: .navigationBar)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button {
@@ -163,7 +157,6 @@ struct HomeView: View {
                 }
             }
 
-            amicaCoordinator?.setRuntimeActive(isActive)
             updateHandsFreeWakeListener()
         }
         .onDisappear {
@@ -172,7 +165,6 @@ struct HomeView: View {
         .onChange(of: isActive) {
             if isActive {
                 refreshProviderKey()
-                amicaCoordinator?.setRuntimeActive(true)
                 updateHandsFreeWakeListener()
             } else {
                 stopActiveConversation()
@@ -196,7 +188,7 @@ struct HomeView: View {
             updateHandsFreeWakeListener()
             updateCamera()
         }
-        .onReceive(NotificationCenter.default.publisher(for: .amicaSettingsChanged)) { _ in
+        .onReceive(NotificationCenter.default.publisher(for: .scowldSettingsChanged)) { _ in
             refreshProviderKey()
             updateHandsFreeWakeListener()
         }
@@ -207,7 +199,6 @@ struct HomeView: View {
             switch scenePhase {
             case .active:
                 if isActive {
-                    amicaCoordinator?.setRuntimeActive(true)
                     updateHandsFreeWakeListener()
                 }
             case .inactive:
@@ -232,7 +223,7 @@ struct HomeView: View {
                     // A slow pulse while the conversation is open: red while she
                     // listens, blue while she talks.
                     Circle()
-                        .fill((live.isAssistantSpeaking ? Color.amicaBlue : Color.red).opacity(0.3))
+                        .fill((live.isAssistantSpeaking ? Color.scowldBlue : Color.red).opacity(0.3))
                         .phaseAnimator([false, true]) { halo, expanded in
                             halo
                                 .scaleEffect(expanded ? 1.22 : 0.9)
@@ -244,11 +235,11 @@ struct HomeView: View {
                 }
                 if live.phase == .connecting {
                     ProgressView()
-                        .tint(.amicaBlue)
+                        .tint(.scowldBlue)
                 } else {
                     Image(systemName: live.isActive ? "stop.circle.fill" : "mic.circle.fill")
                         .font(.system(size: 50, weight: .semibold))
-                        .foregroundStyle(live.isActive ? Color.red.opacity(0.9) : Color.amicaBlue)
+                        .foregroundStyle(live.isActive ? Color.red.opacity(0.9) : Color.scowldBlue)
                 }
             }
             .frame(width: 60, height: 60)
@@ -277,7 +268,7 @@ struct HomeView: View {
                 Image(systemName: supportsCamera && cameraOn ? "eye.fill" : "eye.slash")
                     .font(.system(size: 24, weight: .semibold))
                     .frame(width: 44, height: 48)
-                    .foregroundStyle(supportsCamera && cameraOn ? .amicaBlue : .secondary)
+                    .foregroundStyle(supportsCamera && cameraOn ? .scowldBlue : .secondary)
             }
             .buttonStyle(.plain)
             .disabled(!supportsCamera)
@@ -315,7 +306,7 @@ struct HomeView: View {
 
     private var handsFreeIconColor: Color {
         guard handsFreeModeEnabled else { return .secondary }
-        return handsFreeWakeListener.isRunning ? .amicaBlue : .white.opacity(0.74)
+        return handsFreeWakeListener.isRunning ? .scowldBlue : .white.opacity(0.74)
     }
 
     // MARK: - Live status
@@ -455,11 +446,8 @@ struct HomeView: View {
     }
 
     private func connectLiveConversation() {
-        live.onLipSync = { chunk in
-            amicaCoordinator?.enqueueLipSync(chunk)
-        }
-        live.onLipSyncStop = {
-            amicaCoordinator?.stopLipSync()
+        live.tellCompanion = { [companion] event in
+            companion.tell(event)
         }
         live.captureCameraFrame = { [camera] in
             camera.latestJPEG()
@@ -570,7 +558,6 @@ struct HomeView: View {
         handsFreeWakeListener.stop()
         live.end()
         camera.stop()
-        amicaCoordinator?.cancelRuntimeWork()
     }
 }
 
@@ -622,7 +609,7 @@ private struct HomeTipsSheet: View {
         HStack(alignment: .top, spacing: 12) {
             Image(systemName: icon)
                 .font(.system(size: 20, weight: .semibold))
-                .foregroundStyle(.amicaBlue)
+                .foregroundStyle(.scowldBlue)
                 .frame(width: 28, height: 28)
 
             VStack(alignment: .leading, spacing: 3) {
@@ -635,586 +622,6 @@ private struct HomeTipsSheet: View {
             }
         }
         .padding(.vertical, 3)
-    }
-}
-
-// MARK: - Local HTTP Server for Amica
-
-/// Serves Amica's static files via a local HTTP server so fetch() works with normal CORS.
-class AmicaLocalServer {
-    static let shared = AmicaLocalServer()
-    private var listener: (any NSObjectProtocol)?
-    private var serverSocket: Int32 = -1
-    var port: UInt16 = 0
-    private var isRunning = false
-    private let amicaBasePath: String
-
-    init() {
-        // Find amica.bundle in app bundle
-        let bundle = Bundle.main.bundlePath
-        let paths = [
-            "\(bundle)/amica.bundle",
-            bundle,
-            "\(bundle)/amica"
-        ]
-        amicaBasePath = paths.first { FileManager.default.fileExists(atPath: "\($0)/index.html") } ?? bundle
-        logger.info("[Server] Amica base: \(self.amicaBasePath)")
-    }
-
-    func start() {
-        guard !isRunning else { return }
-
-        // Create socket
-        serverSocket = socket(AF_INET, SOCK_STREAM, 0)
-        guard serverSocket >= 0 else { logger.info("[Server] Socket failed"); return }
-
-        var yes: Int32 = 1
-        setsockopt(serverSocket, SOL_SOCKET, SO_REUSEADDR, &yes, socklen_t(MemoryLayout<Int32>.size))
-
-        var addr = sockaddr_in()
-        addr.sin_family = sa_family_t(AF_INET)
-        addr.sin_addr.s_addr = inet_addr("127.0.0.1")
-        addr.sin_port = 0 // Let OS pick a port
-
-        let bindResult = withUnsafePointer(to: &addr) {
-            $0.withMemoryRebound(to: sockaddr.self, capacity: 1) {
-                bind(serverSocket, $0, socklen_t(MemoryLayout<sockaddr_in>.size))
-            }
-        }
-        guard bindResult >= 0 else { logger.info("[Server] Bind failed"); return }
-
-        // Get assigned port
-        var assignedAddr = sockaddr_in()
-        var addrLen = socklen_t(MemoryLayout<sockaddr_in>.size)
-        _ = withUnsafeMutablePointer(to: &assignedAddr) {
-            $0.withMemoryRebound(to: sockaddr.self, capacity: 1) {
-                getsockname(serverSocket, $0, &addrLen)
-            }
-        }
-        port = UInt16(bigEndian: assignedAddr.sin_port)
-
-        guard listen(serverSocket, 10) >= 0 else { logger.info("[Server] Listen failed"); return }
-
-        isRunning = true
-        logger.info("[Server] Running on http://127.0.0.1:\(self.port)")
-
-        // Accept connections in background
-        DispatchQueue.global(qos: .userInitiated).async { [weak self] in
-            while self?.isRunning == true {
-                guard let self else { return }
-                let client = accept(self.serverSocket, nil, nil)
-                if client >= 0 {
-                    DispatchQueue.global(qos: .userInitiated).async {
-                        self.handleClient(client)
-                    }
-                }
-            }
-        }
-    }
-
-    private func handleClient(_ client: Int32) {
-        defer { close(client) }
-        var suppressSignal: Int32 = 1
-        setsockopt(client, SOL_SOCKET, SO_NOSIGPIPE, &suppressSignal, socklen_t(MemoryLayout<Int32>.size))
-
-        // The companion only serves files. Start responding as soon as the headers
-        // arrive, without waiting for a request body or an idle socket timeout.
-        var headers = Data()
-        var buffer = [UInt8](repeating: 0, count: 8192)
-        let separator = Data([13, 10, 13, 10])
-        while headers.range(of: separator) == nil {
-            guard headers.count < 65536 else { return }
-            let count = read(client, &buffer, buffer.count)
-            guard count > 0 else { return }
-            headers.append(contentsOf: buffer.prefix(count))
-        }
-        let headerStr = String(decoding: headers, as: UTF8.self)
-        let lines = headerStr.components(separatedBy: "\r\n")
-        guard let firstLine = lines.first else { return }
-
-        let parts = firstLine.split(separator: " ")
-        guard parts.count >= 2 else { return }
-
-        let method = String(parts[0])
-        var path = String(parts[1])
-        if path == "/" { path = "/index.html" }
-
-        // URL decode
-        path = path.removingPercentEncoding ?? path
-
-        // MARK: - CORS Preflight
-        if method == "OPTIONS" {
-            sendCORSPreflight(client: client)
-            return
-        }
-
-        // Remove query string
-        if let qIndex = path.firstIndex(of: "?") {
-            path = String(path[..<qIndex])
-        }
-
-        // Remove leading slash
-        let relativePath = String(path.dropFirst())
-
-        let filePath = "\(amicaBasePath)/\(relativePath)"
-
-        guard FileManager.default.fileExists(atPath: filePath),
-              let data = try? Data(contentsOf: URL(fileURLWithPath: filePath)) else {
-            // Try with .html
-            let htmlPath = "\(amicaBasePath)/\(relativePath).html"
-            if FileManager.default.fileExists(atPath: htmlPath),
-               let data = try? Data(contentsOf: URL(fileURLWithPath: htmlPath)) {
-                sendResponse(client: client, data: data, mimeType: "text/html", statusCode: 200)
-                return
-            }
-            sendResponse(client: client, data: Data("Not Found".utf8), mimeType: "text/plain", statusCode: 404)
-            return
-        }
-
-        let ext = (filePath as NSString).pathExtension
-        let mimeType = Self.mimeType(for: ext)
-        sendResponse(client: client, data: data, mimeType: mimeType, statusCode: 200)
-    }
-
-    private func sendResponse(client: Int32, data: Data, mimeType: String, statusCode: Int) {
-        let statusText = statusCode == 200 ? "OK" : "Not Found"
-        var header = "HTTP/1.1 \(statusCode) \(statusText)\r\n"
-        header += "Content-Type: \(mimeType)\r\n"
-        header += "Content-Length: \(data.count)\r\n"
-        header += "Access-Control-Allow-Origin: *\r\n"
-        header += "Cache-Control: no-cache\r\n"
-        header += "Connection: close\r\n"
-        header += "\r\n"
-
-        if writeAll(Data(header.utf8), to: client) {
-            _ = writeAll(data, to: client)
-        }
-    }
-
-    // Large VRMs need the full advertised Content-Length even after a short write.
-    private func writeAll(_ data: Data, to client: Int32) -> Bool {
-        data.withUnsafeBytes { bytes in
-            var offset = 0
-            while offset < bytes.count {
-                let sent = write(client, bytes.baseAddress!.advanced(by: offset), bytes.count - offset)
-                if sent < 0, errno == EINTR { continue }
-                guard sent > 0 else { return false }
-                offset += sent
-            }
-            return true
-        }
-    }
-
-    private func sendCORSPreflight(client: Int32) {
-        var header = "HTTP/1.1 204 No Content\r\n"
-        header += "Access-Control-Allow-Origin: *\r\n"
-        header += "Access-Control-Allow-Methods: GET, POST, OPTIONS\r\n"
-        header += "Access-Control-Allow-Headers: Content-Type, Accept\r\n"
-        header += "Access-Control-Max-Age: 86400\r\n"
-        header += "Connection: close\r\n"
-        header += "\r\n"
-        _ = writeAll(Data(header.utf8), to: client)
-    }
-
-    static func mimeType(for ext: String) -> String {
-        switch ext.lowercased() {
-        case "html": return "text/html; charset=utf-8"
-        case "css": return "text/css"
-        case "js": return "application/javascript"
-        case "json": return "application/json"
-        case "png": return "image/png"
-        case "jpg", "jpeg": return "image/jpeg"
-        case "svg": return "image/svg+xml"
-        case "woff2": return "font/woff2"
-        case "woff": return "font/woff"
-        case "ttf": return "font/ttf"
-        case "wasm": return "application/wasm"
-        case "vrm", "glb": return "model/gltf-binary"
-        case "vrma": return "model/gltf-binary"
-        case "mp3": return "audio/mpeg"
-        default: return "application/octet-stream"
-        }
-    }
-}
-
-// MARK: - Amica Full View
-
-struct AmicaFullView: UIViewRepresentable {
-    var memoryStore: MemoryStore
-    var onCoordinatorReady: ((Coordinator) -> Void)?
-
-    func makeCoordinator() -> Coordinator {
-        let coord = Coordinator(memoryStore: memoryStore)
-        DispatchQueue.main.async { onCoordinatorReady?(coord) }
-        return coord
-    }
-
-    func makeUIView(context: Context) -> WKWebView {
-        // Start local server
-        AmicaLocalServer.shared.start()
-        let port = AmicaLocalServer.shared.port
-
-        let config = WKWebViewConfiguration()
-        config.allowsInlineMediaPlayback = true
-        config.mediaTypesRequiringUserActionForPlayback = []
-
-        let contentController = config.userContentController
-        contentController.add(context.coordinator, name: "nativeAI")
-
-        let interactionBlockerScript = WKUserScript(
-            source: """
-            (function() {
-                if (window.__scowldInteractionBlockerInstalled) return;
-                window.__scowldInteractionBlockerInstalled = true;
-
-                function installStyle() {
-                    try {
-                        if (document.getElementById('scowld-interaction-blocker-style')) return;
-                        var style = document.createElement('style');
-                        style.id = 'scowld-interaction-blocker-style';
-                        style.textContent = '*{-webkit-touch-callout:none!important;-webkit-user-select:none!important;user-select:none!important;-webkit-user-drag:none!important}::selection{background:transparent!important;color:inherit!important}';
-                        (document.head || document.documentElement).appendChild(style);
-                    } catch(e) {}
-                }
-
-                function preventNativeMenu(event) {
-                    event.preventDefault();
-                    event.stopPropagation();
-                    return false;
-                }
-
-                ['contextmenu', 'selectstart', 'dragstart', 'copy', 'cut'].forEach(function(type) {
-                    document.addEventListener(type, preventNativeMenu, true);
-                });
-                installStyle();
-                document.addEventListener('DOMContentLoaded', installStyle);
-            })();
-            """,
-            injectionTime: .atDocumentStart,
-            forMainFrameOnly: false
-        )
-        contentController.addUserScript(interactionBlockerScript)
-
-        // Inject native config before page loads. Conversations run natively (live
-        // voice), so the page only renders the companion: it never chats or speaks.
-        let settingsScript = WKUserScript(
-            source: Coordinator.pageConfigScript(clearCachedSettings: true),
-            injectionTime: .atDocumentStart,
-            forMainFrameOnly: true
-        )
-        contentController.addUserScript(settingsScript)
-
-        // Console forwarding
-        let consoleScript = WKUserScript(
-            source: """
-            (function() {
-                var origLog = console.log, origError = console.error;
-                function send(level, args) {
-                    try { window.webkit.messageHandlers.nativeAI.postMessage(JSON.stringify({
-                        type: 'console', level: level, message: Array.from(args).map(String).join(' ')
-                    })); } catch(e) {}
-                }
-                console.log = function() { send('log', arguments); origLog.apply(console, arguments); };
-                console.error = function() { send('error', arguments); origError.apply(console, arguments); };
-                window.onerror = function(msg, url, line) { send('error', ['JS: ' + msg + ' at ' + url + ':' + line]); };
-            })();
-            """,
-            injectionTime: .atDocumentStart,
-            forMainFrameOnly: false
-        )
-        contentController.addUserScript(consoleScript)
-
-        // Live replies play natively (with echo cancellation), so the avatar's own
-        // lip-sync analyser hears nothing. This bridge feeds it the reply's levels:
-        // native code sends each chunk's levels and when it starts, and the analyser
-        // reports the level due now. The avatar turns that into mouth movement.
-        let lipSyncScript = WKUserScript(
-            source: """
-            (function() {
-                if (window.__scowldLip) return;
-                var timeline = [];
-                function levelNow() {
-                    var now = performance.now();
-                    while (timeline.length && timeline[0].start + timeline[0].step * timeline[0].levels.length < now) {
-                        timeline.shift();
-                    }
-                    var segment = timeline[0];
-                    if (!segment || now < segment.start) return 0;
-                    return segment.levels[Math.floor((now - segment.start) / segment.step)] || 0;
-                }
-                window.__scowldLip = {
-                    enqueue: function(delayMs, stepMs, levels) {
-                        timeline.push({ start: performance.now() + delayMs, step: stepMs, levels: levels });
-                    },
-                    clear: function() { timeline.length = 0; }
-                };
-                var proto = window.AnalyserNode && window.AnalyserNode.prototype;
-                if (!proto || !proto.getFloatTimeDomainData) return;
-                var original = proto.getFloatTimeDomainData;
-                proto.getFloatTimeDomainData = function(array) {
-                    original.call(this, array);
-                    var level = levelNow();
-                    if (level > 0 && array && array.length) {
-                        array[0] = Math.max(Math.abs(array[0]), level);
-                    }
-                };
-            })();
-            """,
-            injectionTime: .atDocumentStart,
-            forMainFrameOnly: true
-        )
-        contentController.addUserScript(lipSyncScript)
-
-        let webView = WKWebView(frame: .zero, configuration: config)
-        webView.isOpaque = false
-        webView.backgroundColor = .black
-        webView.underPageBackgroundColor = .black
-        webView.allowsLinkPreview = false
-        webView.scrollView.bounces = false
-        webView.scrollView.isScrollEnabled = true
-        webView.scrollView.contentInsetAdjustmentBehavior = .never
-        webView.navigationDelegate = context.coordinator
-        webView.uiDelegate = context.coordinator
-
-        // Load from local HTTP server (not custom scheme — so fetch() works with CORS)
-        if port > 0 {
-            let url = URL(string: "http://127.0.0.1:\(port)/index.html")!
-            logger.info("[Amica] Loading from \(url)")
-            webView.load(URLRequest(url: url))
-        }
-
-        context.coordinator.webView = webView
-        return webView
-    }
-
-    func updateUIView(_ webView: WKWebView, context: Context) {}
-
-    // MARK: - Coordinator
-
-    class Coordinator: NSObject, WKScriptMessageHandler, WKNavigationDelegate, WKUIDelegate {
-        weak var webView: WKWebView?
-        let memoryStore: MemoryStore
-
-        private var settingsObserver: NSObjectProtocol?
-        private var isRuntimeActive = true
-        private var appliedPageConfig = Coordinator.pageConfigScript(clearCachedSettings: false)
-
-        init(memoryStore: MemoryStore) {
-            self.memoryStore = memoryStore
-            super.init()
-            settingsObserver = NotificationCenter.default.addObserver(
-                forName: .amicaSettingsChanged, object: nil, queue: .main
-            ) { [weak self] _ in
-                MainActor.assumeIsolated {
-                    self?.pushUpdatedConfig()
-                }
-            }
-        }
-
-        deinit {
-            if let observer = settingsObserver {
-                NotificationCenter.default.removeObserver(observer)
-            }
-        }
-
-        func setRuntimeActive(_ active: Bool) {
-            let wasActive = isRuntimeActive
-            isRuntimeActive = active
-            if active, !wasActive {
-                // WebKit can lay out the 3D canvas at zero size while its tab is hidden.
-                webView?.evaluateJavaScript("requestAnimationFrame(() => window.dispatchEvent(new Event('resize'))); void 0;")
-            }
-            if !active {
-                stopLipSync()
-            }
-        }
-
-        func cancelRuntimeWork() {
-            isRuntimeActive = false
-            stopLipSync()
-        }
-
-        // MARK: Page config
-
-        /// What the page needs to render the companion: her name and avatar. The
-        /// page never chats or speaks (live conversations run natively), so its own
-        /// speech stays muted.
-        static func pageConfigScript(clearCachedSettings: Bool) -> String {
-            let name = javaScriptString(CharacterPack.resolveCharacterName())
-            let avatar = javaScriptString(CharacterPack.selected.fileName)
-            var script = ""
-            if clearCachedSettings {
-                script += """
-                try {
-                    var keys = Object.keys(localStorage);
-                    for (var i = 0; i < keys.length; i++) {
-                        if (keys[i].startsWith('chatvrm_')) {
-                            localStorage.removeItem(keys[i]);
-                        }
-                    }
-                } catch(e) {}
-
-                """
-            }
-            script += """
-            try {
-                localStorage.setItem('chatvrm_tts_muted', 'true');
-                localStorage.setItem('chatvrm_rvc_enabled', 'false');
-                localStorage.setItem('chatvrm_amica_life_enabled', 'false');
-            } catch(e) {}
-            window.__nativeConfig = {
-                chatbot_backend: 'native_ios',
-                tts_muted: 'true',
-                rvc_enabled: 'false',
-                amica_life_enabled: 'false',
-                name: \(name),
-                system_prompt: 'You are ' + \(name) + '.',
-                vrm_url: '/vrm/' + \(avatar) + '.vrm'
-            };
-            window.__scowldVisionEnabled = true;
-            """
-            if clearCachedSettings {
-                script += """
-
-                // Force full screen coverage
-                var meta = document.createElement('meta');
-                meta.name = 'viewport';
-                meta.content = 'width=device-width, initial-scale=1.0, viewport-fit=cover';
-                document.head?.appendChild(meta);
-                """
-            }
-            return script
-        }
-
-        /// A JavaScript string literal, so a custom name can't break out of it.
-        static func javaScriptString(_ value: String) -> String {
-            guard let data = try? JSONSerialization.data(withJSONObject: [value]),
-                  let array = String(data: data, encoding: .utf8) else { return "''" }
-            return String(array.dropFirst().dropLast())
-        }
-
-        /// Reloads the page when her name or avatar changed; other settings don't affect it.
-        private func pushUpdatedConfig() {
-            let script = Self.pageConfigScript(clearCachedSettings: false)
-            guard script != appliedPageConfig, let webView else { return }
-            appliedPageConfig = script
-            webView.configuration.userContentController.addUserScript(
-                WKUserScript(source: script, injectionTime: .atDocumentStart, forMainFrameOnly: true)
-            )
-            webView.reload()
-            logger.info("[Amica] Updated config script and reloaded WebView")
-        }
-
-        // MARK: Live conversation hooks
-
-        func enqueueLipSync(_ chunk: LipSyncChunk) {
-            guard isRuntimeActive, let webView, !chunk.levels.isEmpty else { return }
-            let levels = chunk.levels.map { String(format: "%.3f", Double($0)) }.joined(separator: ",")
-            let delay = Int((chunk.delay * 1000).rounded())
-            let step = Int((chunk.step * 1000).rounded())
-            webView.evaluateJavaScript("window.__scowldLip && window.__scowldLip.enqueue(\(delay), \(step), [\(levels)]);")
-        }
-
-        func stopLipSync() {
-            webView?.evaluateJavaScript("window.__scowldLip && window.__scowldLip.clear();")
-        }
-
-        // MARK: Navigation
-
-        func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
-            webView.reload()
-        }
-
-        func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
-            logger.info("[Amica] Page loaded")
-            // Force full-screen coverage via CSS
-            webView.evaluateJavaScript("""
-                var s = document.createElement('style');
-                s.textContent = 'html, body { margin: 0; padding: 0; width: 100%; height: 100%; } body { padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); box-sizing: border-box; } canvas { position: fixed !important; top: 0 !important; left: 0 !important; width: 100vw !important; height: 100vh !important; }';
-                document.head.appendChild(s);
-                // Size changes from detaching/reattaching the tab are not always window resizes.
-                let observer = new ResizeObserver(entries => {
-                    if (entries.some(entry => entry.contentRect.width > 0 && entry.contentRect.height > 0)) {
-                        window.dispatchEvent(new Event('resize'));
-                    }
-                });
-                observer.observe(document.documentElement);
-                var vm = document.querySelector('meta[name=viewport]');
-                if (vm) vm.content = 'width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no';
-            """)
-        }
-
-        func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) {
-            logger.info("[Amica] Navigation failed: \(error.localizedDescription)")
-        }
-
-        func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
-            logger.info("[Amica] Provisional navigation failed: \(error.localizedDescription)")
-        }
-
-        /// Amica's `/share` page publishes avatars to Amica's online store. Scowld
-        /// does not ship its code, because it bundled a JavaScript encryption
-        /// library (see store/README.md, "Export compliance"), so the page is never
-        /// opened. Its menu link ends here: when the page's code fails to load, the
-        /// page's router falls back to a full navigation to `/share/`.
-        static func isRemovedCompanionPage(_ url: URL?) -> Bool {
-            guard let path = url?.path(percentEncoded: false) else { return false }
-            return path == "/share" || path.hasPrefix("/share/")
-        }
-
-        func webView(_ webView: WKWebView, decidePolicyFor navigationAction: WKNavigationAction) async -> WKNavigationActionPolicy {
-            policy(for: navigationAction)
-        }
-
-        /// Cancels the removed share page and allows every other navigation. It
-        /// needs no web view, so unit tests check it without starting WebKit.
-        func policy(for navigationAction: WKNavigationAction) -> WKNavigationActionPolicy {
-            if Self.isRemovedCompanionPage(navigationAction.request.url) {
-                logger.info("[Amica] Blocked the removed share page")
-                return .cancel
-            }
-            return .allow
-        }
-
-        func webView(_ webView: WKWebView,
-                     requestMediaCapturePermissionFor origin: WKSecurityOrigin,
-                     initiatedByFrame frame: WKFrameInfo,
-                     type: WKMediaCaptureType,
-                     decisionHandler: @escaping (WKPermissionDecision) -> Void) {
-            // The companion page never needs the camera or microphone: Scowld
-            // captures both natively during a live conversation.
-            logger.info("[Amica] Refused the page's media capture request")
-            decisionHandler(.deny)
-        }
-
-        func webView(_ webView: WKWebView,
-                     contextMenuConfigurationForElement elementInfo: WKContextMenuElementInfo,
-                     completionHandler: @escaping (UIContextMenuConfiguration?) -> Void) {
-            completionHandler(nil)
-        }
-
-        // MARK: WKScriptMessageHandler
-
-        func userContentController(_ userContentController: WKUserContentController,
-                                   didReceive message: WKScriptMessage) {
-            guard let body = message.body as? String,
-                  let data = body.data(using: .utf8),
-                  let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-                  let type = json["type"] as? String else { return }
-
-            switch type {
-            case "app_ready":
-                logger.info("[Amica] App ready — preview hidden")
-                NotificationCenter.default.post(name: .appReady, object: nil)
-            case "console":
-                let level = json["level"] as? String ?? "log"
-                let msg = json["message"] as? String ?? ""
-                logger.info("[Amica-JS] [\(level)] \(msg)")
-                DebugLog.shared.add("[\(level)] \(msg)")
-            default:
-                break
-            }
-        }
     }
 }
 
@@ -1237,6 +644,5 @@ private extension View {
 // MARK: - Notification for Settings Changes
 
 extension Notification.Name {
-    static let amicaSettingsChanged = Notification.Name("amicaSettingsChanged")
-    static let appReady = Notification.Name("appReady")
+    static let scowldSettingsChanged = Notification.Name("scowldSettingsChanged")
 }

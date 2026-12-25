@@ -2,7 +2,7 @@ import AVFoundation
 import XCTest
 @testable import Scowld
 
-/// The playback audio session used by the companion page and voice previews.
+/// The playback audio session used by voice previews.
 @MainActor
 final class AudioSessionTests: XCTestCase {
     func testPlaybackSessionIsAccepted() throws {
@@ -79,63 +79,5 @@ final class AppUpdateCheckerTests: XCTestCase {
         XCTAssertEqual(missing, .notOnAppStore)
         let broken = try await lookup(.text("<html>Service Unavailable</html>", status: 503), currentVersion: "2.0.1")
         XCTAssertEqual(broken, .failed)
-    }
-}
-
-/// The loopback HTTP server that serves the bundled companion page. Only
-/// 127.0.0.1 is contacted.
-@MainActor
-final class AmicaLocalServerTests: XCTestCase {
-    private func send(_ method: String, _ path: String, body: Data? = nil) async throws -> (HTTPURLResponse, Data) {
-        let server = AmicaLocalServer.shared
-        server.start()
-        XCTAssertGreaterThan(server.port, 0)
-        var request = URLRequest(url: try XCTUnwrap(URL(string: "http://127.0.0.1:\(server.port)\(path)")))
-        request.httpMethod = method
-        request.httpBody = body
-        let session = URLSession(configuration: .ephemeral)
-        defer { session.finishTasksAndInvalidate() }
-        let (data, response) = try await session.data(for: request)
-        return (try XCTUnwrap(response as? HTTPURLResponse), data)
-    }
-
-    func testMimeTypes() {
-        XCTAssertEqual(AmicaLocalServer.mimeType(for: "HTML"), "text/html; charset=utf-8")
-        XCTAssertEqual(AmicaLocalServer.mimeType(for: "js"), "application/javascript")
-        XCTAssertEqual(AmicaLocalServer.mimeType(for: "vrm"), "model/gltf-binary")
-        XCTAssertEqual(AmicaLocalServer.mimeType(for: "wasm"), "application/wasm")
-        XCTAssertEqual(AmicaLocalServer.mimeType(for: "mp3"), "audio/mpeg")
-        XCTAssertEqual(AmicaLocalServer.mimeType(for: "xyz"), "application/octet-stream")
-    }
-
-    func testServesTheBundledCompanionPage() async throws {
-        let (response, data) = try await send("GET", "/")
-        XCTAssertEqual(response.statusCode, 200)
-        XCTAssertEqual(response.value(forHTTPHeaderField: "Content-Type"), "text/html; charset=utf-8")
-        XCTAssertEqual(response.value(forHTTPHeaderField: "Access-Control-Allow-Origin"), "*")
-        XCTAssertTrue(String(decoding: data, as: UTF8.self).contains("<html"))
-
-        let (avatar, avatarData) = try await send("GET", "/vrm/AvatarSample_B.vrm?cache=1")
-        XCTAssertEqual(avatar.statusCode, 200)
-        XCTAssertEqual(avatar.value(forHTTPHeaderField: "Content-Type"), "model/gltf-binary")
-        let source = try XCTUnwrap(Bundle.main.url(forResource: "AvatarSample_B", withExtension: "vrm", subdirectory: "amica.bundle/vrm"))
-        XCTAssertEqual(avatarData, try Data(contentsOf: source, options: .mappedIfSafe))
-    }
-
-    func testMissingFilesAndPreflightRequests() async throws {
-        let (missing, _) = try await send("GET", "/does-not-exist.js")
-        XCTAssertEqual(missing.statusCode, 404)
-
-        let (preflight, _) = try await send("OPTIONS", "/index.html")
-        XCTAssertEqual(preflight.statusCode, 204)
-        XCTAssertEqual(preflight.value(forHTTPHeaderField: "Access-Control-Allow-Methods"), "GET, POST, OPTIONS")
-    }
-
-    /// The old text-to-speech proxies are gone: those paths are just missing files.
-    func testNoSpeechProxyRemains() async throws {
-        for path in ["/api/elevenlabs/text-to-speech/abc", "/api/openai-tts/v1/audio/speech"] {
-            let (response, _) = try await send("POST", path, body: Data(#"{"text":"Hi"}"#.utf8))
-            XCTAssertEqual(response.statusCode, 404, path)
-        }
     }
 }

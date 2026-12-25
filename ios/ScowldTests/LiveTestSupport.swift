@@ -170,3 +170,17 @@ func waitUntil(timeout: TimeInterval = 3, file: StaticString = #filePath, line: 
 func pcm(_ byteCount: Int, value: UInt8 = 1) -> Data {
     Data(repeating: value, count: byteCount)
 }
+
+extension CompanionEvent {
+    /// A short name for the event, to compare in tests.
+    var summary: String {
+        switch self {
+        case .phase(let phase): "phase \(phase.rawValue)"
+        case .speaking(let speaking): "speaking \(speaking)"
+        case .says(let text): "says \(text)"
+        case .hears(let text): "hears \(text)"
+        case .lips: "lips"
+        case .interrupted: "interrupted"
+        }
+    }
+}

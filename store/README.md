@@ -117,19 +117,13 @@ App Store Connect asks about each build by hand, and review submission fails wit
 `NO` is right because Scowld only uses exempt encryption: HTTPS and the live voice
 WebSockets (Gemini Live, OpenAI Realtime, xAI Grok Voice, and Scowld Premium's relay
 at `wss://scowld.xyz/api/live`) through Apple's networking, the Keychain for provider
-keys, and Apple's system crypto (RevenueCat's hashing and signature checks, the
-companion page's WebCrypto SHA-256 digests). If the app ever adds its own encryption,
+keys, and Apple's system crypto (RevenueCat's hashing and signature checks). If the app ever adds its own encryption,
 set it to `YES` and add `INFOPLIST_KEY_ITSEncryptionExportComplianceCode` with the
 code App Store Connect issues for the app's encryption documentation.
 
-The prebuilt Amica page (`ios/Scowld/Resources/amica.bundle`) used to ship a
-JavaScript copy of Node's `crypto` module (AES, DES, Diffie-Hellman, ECDH, RSA,
-PBKDF2) in one chunk, `fec483df-29d484622c428254.js`. Only Amica's `/share` page
-loaded it, and only to hash a file before publishing an avatar to Amica's online
-store. So that the `NO` answer leaves no doubt, the chunk was removed and the app's
-web view cancels every navigation to `/share`. The only effect: you cannot publish
-avatars to Amica's online store from the app. `CompanionExportComplianceTests` fail
-if any encryption code returns to the bundle, the block is lost, or the app stops
+The companion page (`ios/Scowld/Resources/companion.bundle`, built from
+[`companion/`](../companion)) bundles third-party JavaScript, none of it encryption
+code. `CompanionExportComplianceTests` fail if any gets in, or if the app stops
 declaring `NO`.
 
 Release and validation runs check the answer twice: `prepare` reads each

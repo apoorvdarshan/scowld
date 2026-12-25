@@ -4,7 +4,7 @@ import os
 private let audioSessionLogger = Logger(subsystem: "com.apoorvdarshan.Scowld", category: "AudioSession")
 
 enum ScowldAudioSession {
-    /// Plain playback for the companion page and voice previews. Bluetooth
+    /// Plain playback for voice previews and between conversations. Bluetooth
     /// headphones are used automatically: `.allowBluetoothA2DP` is only valid with
     /// `.playAndRecord`, and passing it here makes iOS reject the whole category
     /// (OSStatus -50).
@@ -14,12 +14,11 @@ enum ScowldAudioSession {
         try session.setActive(true)
     }
 
-    static func configureAmicaWebAudioPlayback() {
+    static func returnToPlayback() {
         do {
             try activatePlayback()
-            audioSessionLogger.info("[Audio] Routed Amica WebAudio through playback")
         } catch {
-            audioSessionLogger.error("[Audio] Failed to route Amica WebAudio: \(error.localizedDescription)")
+            audioSessionLogger.error("[Audio] Couldn't return to playback: \(error.localizedDescription)")
         }
     }
 }

@@ -104,7 +104,7 @@ struct ScowldRootView: View {
     /// Leaves Premium for the user's own API key and opens Settings to add it.
     private func useOwnKey() {
         UserDefaults.standard.set(LiveMode.ownKey.rawValue, forKey: HostedServiceConfig.liveModeDefaultsKey)
-        NotificationCenter.default.post(name: .amicaSettingsChanged, object: nil)
+        NotificationCenter.default.post(name: .scowldSettingsChanged, object: nil)
         selectedTab = .settings
     }
 
@@ -396,7 +396,7 @@ struct AboutView: View {
     private var updateStatusColor: Color {
         switch updateState {
         case .updateAvailable:
-            return .amicaBlue
+            return .scowldBlue
         case .failed:
             return .red
         default:

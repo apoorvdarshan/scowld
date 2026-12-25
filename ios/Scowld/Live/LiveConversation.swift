@@ -10,14 +10,18 @@ private let logger = Logger(subsystem: "com.apoorvdarshan.Scowld", category: "Li
 @MainActor
 @Observable
 final class LiveConversation {
-    enum Phase: Equatable {
+    enum Phase: String {
         case idle
         case connecting
         case live
     }
 
-    private(set) var phase: Phase = .idle
-    private(set) var isAssistantSpeaking = false
+    private(set) var phase: Phase = .idle {
+        didSet { if phase != oldValue { tellCompanion?(.phase(phase)) } }
+    }
+    private(set) var isAssistantSpeaking = false {
+        didSet { if isAssistantSpeaking != oldValue { tellCompanion?(.speaking(isAssistantSpeaking)) } }
+    }
     /// What the companion is saying in the current turn, for captions.
     private(set) var assistantCaption = ""
     /// The latest problem, shown briefly.
@@ -36,8 +40,8 @@ final class LiveConversation {
     var isActive: Bool { phase != .idle }
 
     // Set by the home screen.
-    @ObservationIgnored var onLipSync: ((LipSyncChunk) -> Void)?
-    @ObservationIgnored var onLipSyncStop: (() -> Void)?
+    /// Everything the companion on screen reacts to.
+    @ObservationIgnored var tellCompanion: ((CompanionEvent) -> Void)?
     @ObservationIgnored var captureCameraFrame: (() async -> Data?)?
     @ObservationIgnored var isCameraOn: () -> Bool = { false }
     @ObservationIgnored var onEnded: (() -> Void)?
@@ -200,7 +204,6 @@ final class LiveConversation {
         session = nil
         audio?.stop()
         audio = nil
-        onLipSyncStop?()
         saveTurn()
 
         phase = .idle
@@ -254,16 +257,18 @@ final class LiveConversation {
             if let chunk = audio.play(pcm) {
                 session?.protectReplyPlayback(chunk)
                 isAssistantSpeaking = true
-                onLipSync?(chunk)
+                tellCompanion?(.lips(chunk))
             }
         case .assistantText(let text):
             noteActivity()
             replyText += text
             assistantCaption = replyText
+            tellCompanion?(.says(text))
         case .userText(let text, let replacing):
             if provider == .openaiLive, !replyText.isEmpty { saveTurn() }
             noteActivity()
             pendingUserText = replacing ? text : pendingUserText + text
+            tellCompanion?(.hears(pendingUserText))
         case .userSpeechStarted:
             noteActivity()
             guard session?.config.allowsInterruption != false || !isAssistantSpeaking else { return }
@@ -310,7 +315,7 @@ final class LiveConversation {
             session?.truncate(itemID: replyItem.id, audioEndMs: heardMs)
         }
         audio.stopPlayback()
-        onLipSyncStop?()
+        tellCompanion?(.interrupted)
         isAssistantSpeaking = false
     }
 
