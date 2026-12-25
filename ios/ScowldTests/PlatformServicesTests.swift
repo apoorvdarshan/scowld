@@ -115,10 +115,10 @@ final class AmicaLocalServerTests: XCTestCase {
         XCTAssertEqual(response.value(forHTTPHeaderField: "Access-Control-Allow-Origin"), "*")
         XCTAssertTrue(String(decoding: data, as: UTF8.self).contains("<html"))
 
-        let (avatar, avatarData) = try await send("GET", "/vrm/AvatarSample_A.vrm?cache=1")
+        let (avatar, avatarData) = try await send("GET", "/vrm/AvatarSample_B.vrm?cache=1")
         XCTAssertEqual(avatar.statusCode, 200)
         XCTAssertEqual(avatar.value(forHTTPHeaderField: "Content-Type"), "model/gltf-binary")
-        let source = try XCTUnwrap(Bundle.main.url(forResource: "AvatarSample_A", withExtension: "vrm", subdirectory: "amica.bundle/vrm"))
+        let source = try XCTUnwrap(Bundle.main.url(forResource: "AvatarSample_B", withExtension: "vrm", subdirectory: "amica.bundle/vrm"))
         XCTAssertEqual(avatarData, try Data(contentsOf: source, options: .mappedIfSafe))
     }
 

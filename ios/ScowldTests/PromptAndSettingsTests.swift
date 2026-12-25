@@ -1,3 +1,4 @@
+import UIKit
 import XCTest
 @testable import Scowld
 
@@ -203,8 +204,29 @@ final class ServiceSettingsTests: XCTestCase {
         XCTAssertEqual(CharacterPack.resolveCharacterName(), "Nova")
         UserDefaults.standard.set("   ", forKey: "character_name")
         UserDefaults.standard.set("AvatarSample_C", forKey: "selected_avatar")
+        XCTAssertEqual(CharacterPack.resolveCharacterName(), "Ciel")
+    }
+
+    func testARemovedCharacterFallsBackToTheDefault() {
+        cleanDefaults()
+        XCTAssertEqual(CharacterPack.selected.name, "Bella")
+        // The first default character left the app; people who had it get Bella.
+        UserDefaults.standard.set("AvatarSample_A", forKey: "selected_avatar")
+        XCTAssertEqual(CharacterPack.selected.fileName, "AvatarSample_B")
         XCTAssertEqual(CharacterPack.resolveCharacterName(), "Bella")
-        XCTAssertEqual(CharacterPack.nameForAvatar("UnknownAvatar"), "Bella")
+    }
+
+    func testEveryCharacterShipsItsModelImagesAndPreview() throws {
+        for pack in CharacterPack.defaultPacks {
+            XCTAssertNotNil(Bundle.main.url(forResource: pack.fileName, withExtension: "vrm", subdirectory: "amica.bundle/vrm"), pack.name)
+            XCTAssertNotNil(UIImage(named: "preview-" + pack.id), pack.name)
+            XCTAssertNotNil(UIImage(named: "screen-" + pack.id), pack.name)
+            XCTAssertNotNil(
+                Bundle.main.url(forResource: pack.id, withExtension: "mp4")
+                    ?? Bundle.main.url(forResource: pack.id, withExtension: "mp4", subdirectory: "OnboardingVideos"),
+                pack.name
+            )
+        }
     }
 }
 

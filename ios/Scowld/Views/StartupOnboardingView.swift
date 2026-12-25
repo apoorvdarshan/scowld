@@ -383,28 +383,24 @@ private struct OnboardingVideoCarousel: View {
     @Binding var selectedClip: Int
     @State private var playingClip: Int?
 
-    private let clips = [
-        OnboardingClip(title: "Character 1", resourceName: "aria"),
-        OnboardingClip(title: "Character 2", resourceName: "bella"),
-        OnboardingClip(title: "Character 3", resourceName: "ciel"),
-    ]
+    private let clips = CharacterPack.defaultPacks
 
     var body: some View {
         VStack(spacing: 12) {
                 TabView(selection: $selectedClip) {
-                    ForEach(Array(clips.enumerated()), id: \.element.resourceName) { index, clip in
+                    ForEach(Array(clips.enumerated()), id: \.element.id) { index, clip in
                         VStack(spacing: 8) {
                             ZStack {
-                                Image("screen-" + clip.resourceName)
+                                Image("screen-" + clip.id)
                                     .resizable().aspectRatio(contentMode: .fit)
                                 if isVisible && playingClip == index && selectedClip == index {
-                                    RecordingPlayer(resourceName: clip.resourceName) { playingClip = nil }
+                                    RecordingPlayer(resourceName: clip.id) { playingClip = nil }
                                 }
                             }
                             .aspectRatio(0.46, contentMode: .fit)
                             .clipShape(.rect(cornerRadius: 18))
                             HStack(spacing: 10) {
-                                Text(LocalizedStringKey(clip.title)).font(.headline)
+                                Text(verbatim: clip.name).font(.headline)
                                     .fixedSize(horizontal: false, vertical: true)
                                 Button {
                                     playingClip = playingClip == index ? nil : index
@@ -426,7 +422,7 @@ private struct OnboardingVideoCarousel: View {
                 HStack(spacing: 6) {
                     ForEach(clips.indices, id: \.self) { index in
                         Button { selectedClip = index } label: {
-                            Image("preview-" + clips[index].resourceName)
+                            Image("preview-" + clips[index].id)
                                 .resizable().scaledToFill()
                                 .frame(width: 52, height: 44)
                                 .clipShape(.rect(cornerRadius: 12))
@@ -434,18 +430,13 @@ private struct OnboardingVideoCarousel: View {
                                 .padding(.vertical, 7)
                         }
                         .buttonStyle(.plain)
-                        .accessibilityLabel(LocalizedStringKey(clips[index].title))
+                        .accessibilityLabel(Text(verbatim: clips[index].name))
                         .accessibilityAddTraits(selectedClip == index ? .isSelected : [])
                         .accessibilityIdentifier("onboarding.character.\(index + 1)")
                     }
                 }
             }
     }
-}
-
-private struct OnboardingClip {
-    let title: String
-    let resourceName: String
 }
 
 private struct RecordingPlayer: UIViewRepresentable {

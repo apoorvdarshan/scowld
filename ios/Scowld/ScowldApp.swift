@@ -279,8 +279,8 @@ struct AboutView: View {
 
                     aboutSection("Credits", icon: "doc.plaintext") {
                         aboutInfoRow(
-                            title: "Character model",
-                            subtitle: "Arbius AI (MIT)",
+                            title: "Characters",
+                            subtitle: "Sample models by pixiv's VRoid Project",
                             systemImage: "cube.fill"
                         )
                     }

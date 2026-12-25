@@ -86,32 +86,28 @@ enum MessageRole: String, Codable, Sendable {
 // MARK: - Character Pack
 
 struct CharacterPack: Identifiable, Codable, Sendable {
+    /// Also names the character's bundled images and preview video.
     let id: String
     let name: String
-    let displayName: String
     let fileName: String
-    let description: String
 
+    /// The characters to choose from. The first one is the default.
     static let defaultPacks: [CharacterPack] = [
-        CharacterPack(id: "avatar_a", name: "Bella", displayName: "Character 1", fileName: "AvatarSample_A", description: "Elegant and composed"),
-        CharacterPack(id: "avatar_b", name: "Bella", displayName: "Character 2", fileName: "AvatarSample_B", description: "Warm and expressive"),
-        CharacterPack(id: "avatar_c", name: "Bella", displayName: "Character 3", fileName: "AvatarSample_C", description: "Cool and collected"),
+        CharacterPack(id: "bella", name: "Bella", fileName: "AvatarSample_B"),
+        CharacterPack(id: "ciel", name: "Ciel", fileName: "AvatarSample_C"),
     ]
 
-    /// Get the name for a given avatar fileName
-    static func nameForAvatar(_ fileName: String) -> String {
-        defaultPacks.first(where: { $0.fileName == fileName })?.name ?? "Bella"
+    /// The chosen character. One this version no longer ships becomes the default.
+    static var selected: CharacterPack {
+        let saved = UserDefaults.standard.string(forKey: "selected_avatar")
+        return defaultPacks.first { $0.fileName == saved } ?? defaultPacks[0]
     }
 
-    /// Resolve the effective character name: custom name if set, otherwise avatar's name
+    /// Resolve the effective character name: custom name if set, otherwise the character's own
     static func resolveCharacterName() -> String {
         let customName = (UserDefaults.standard.string(forKey: "character_name") ?? "")
             .trimmingCharacters(in: .whitespacesAndNewlines)
-        if !customName.isEmpty {
-            return customName
-        }
-        let avatar = UserDefaults.standard.string(forKey: "selected_avatar") ?? "AvatarSample_A"
-        return nameForAvatar(avatar)
+        return customName.isEmpty ? selected.name : customName
     }
 }
 

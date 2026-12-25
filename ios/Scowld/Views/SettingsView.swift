@@ -32,7 +32,7 @@ struct SettingsView: View {
     // MARK: - Character Settings
     @State private var hasCharacterChanges = false
     @State private var characterName: String = ""
-    @State private var selectedAvatar: String = "AvatarSample_A"
+    @State private var selectedAvatar = CharacterPack.selected.fileName
     @State private var systemPrompt: String = ""
     @State private var savedCharacterName: String = ""
     @State private var savedSystemPrompt: String = ""
@@ -97,7 +97,7 @@ struct SettingsView: View {
                         menuRow("Avatar", value: selectedAvatarName, identifier: "settings.avatar") {
                             Picker("Avatar", selection: $selectedAvatar) {
                                 ForEach(CharacterPack.defaultPacks) { pack in
-                                    Text(pack.displayName).tag(pack.fileName)
+                                    Text(verbatim: pack.name).tag(pack.fileName)
                                 }
                             }
                         }
@@ -861,7 +861,7 @@ struct SettingsView: View {
     }
 
     private var selectedAvatarName: String {
-        CharacterPack.defaultPacks.first { $0.fileName == selectedAvatar }?.displayName ?? selectedAvatar
+        CharacterPack.defaultPacks.first { $0.fileName == selectedAvatar }?.name ?? selectedAvatar
     }
 
     private static func voiceTitle(_ voice: LiveVoice) -> String {
@@ -1020,7 +1020,7 @@ struct SettingsView: View {
         let storedCharacterName = defaults.string(forKey: "character_name")?
             .trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         characterName = storedCharacterName
-        selectedAvatar = defaults.string(forKey: "selected_avatar") ?? "AvatarSample_A"
+        selectedAvatar = CharacterPack.selected.fileName
         let storedSystemPrompt = defaults.string(forKey: "system_prompt") ?? ""
         systemPrompt = storedSystemPrompt == Self.defaultSystemPrompt ? "" : storedSystemPrompt
         savedCharacterName = characterName

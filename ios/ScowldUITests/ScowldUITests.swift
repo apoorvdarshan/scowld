@@ -176,7 +176,7 @@ final class ScowldUITests: XCTestCase {
         XCTAssertTrue(app.buttons["Download LFM3 (1.27 GB)"].waitForExistence(timeout: 5))
         let avatar = app.buttons["settings.avatar"]
         reveal(avatar, in: app)
-        XCTAssertEqual(avatar.value as? String, "Character 2")
+        XCTAssertEqual(avatar.value as? String, "Ciel")
     }
 
     // MARK: - Navigation

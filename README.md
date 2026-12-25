@@ -226,7 +226,8 @@ See [web/.env.example](web/.env.example) for defaults.
 
 ## Credits
 
-- Character/avatar frontend: Amica / Arbius AI (MIT)
+- Character page: [Amica](https://github.com/semperai/amica) by Arbius AI (MIT)
+- Characters: Bella and Ciel are `AvatarSample_B` and `AvatarSample_C`, sample models by pixiv's [VRoid Project](https://vroid.com/en/studio)
 - Developer: Apoorv Darshan, ad13dtu@gmail.com
 
 ## Star History
@@ -241,4 +242,4 @@ See [web/.env.example](web/.env.example) for defaults.
 
 ## License
 
-Scowld is released under the [MIT License](LICENSE). The bundled character/avatar frontend (Amica / Arbius AI) is also MIT licensed.
+Scowld's code is released under the [MIT License](LICENSE), and so is the bundled Amica page. The character models are not: Bella and Ciel are pixiv's VRoid Studio sample models and stay under [pixiv's terms](https://vroid.pixiv.help/hc/en-us/articles/4402394424089-AvatarSample-A-Z).

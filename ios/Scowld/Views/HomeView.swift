@@ -1040,9 +1040,8 @@ struct AmicaFullView: UIViewRepresentable {
         /// page never chats or speaks (live conversations run natively), so its own
         /// speech stays muted.
         static func pageConfigScript(clearCachedSettings: Bool) -> String {
-            let defaults = UserDefaults.standard
             let name = javaScriptString(CharacterPack.resolveCharacterName())
-            let avatar = javaScriptString(defaults.string(forKey: "selected_avatar") ?? "AvatarSample_A")
+            let avatar = javaScriptString(CharacterPack.selected.fileName)
             var script = ""
             if clearCachedSettings {
                 script += """
