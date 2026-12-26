@@ -110,6 +110,27 @@ final class LiveConversationTests: XCTestCase {
         XCTAssertEqual(chunk?["data"] as? String, pcm(6, value: 4).base64EncodedString(), "Speech before the connection was ready is kept")
     }
 
+    func testAnotherCharacterStartsWithANewConversation() async throws {
+        let h = makeConversation(.gemini)
+        UserDefaults.standard.set("Aoede", forKey: AIProvider.gemini.voiceDefaultsKey)
+        h.conversation.start()
+        h.conversation.endIfCharacterChanged()
+        XCTAssertEqual(h.conversation.phase, .connecting, "Other settings don't end the conversation")
+
+        let other = CharacterPack.defaultPacks[1]
+        other.select()
+        h.conversation.endIfCharacterChanged()
+        XCTAssertEqual(h.conversation.phase, .idle)
+        XCTAssertEqual(h.sockets.last?.isClosed, true)
+
+        h.conversation.start()
+        let socket = try XCTUnwrap(h.sockets.last)
+        await waitUntil { socket.sent.count == 1 }
+        let setup = String(data: try JSONSerialization.data(withJSONObject: socket.sentJSON[0]), encoding: .utf8) ?? ""
+        XCTAssertTrue(setup.contains(other.personality))
+        XCTAssertTrue(setup.contains(HostedServiceConfig.selectedVoice(for: .gemini, character: other)))
+    }
+
     // MARK: Scowld Premium
 
     func testPremiumTalksToGeminiThroughScowldWithTheAppUserID() async throws {
@@ -194,7 +215,7 @@ final class LiveConversationTests: XCTestCase {
         await waitUntil { h.store.fetchMessages().count == 2 }
         XCTAssertEqual(h.store.fetchMessages().map(\.role), [.user, .assistant])
         XCTAssertEqual(h.store.fetchMessages().map(\.content), ["How was your day?", "Wonderful, thanks!"])
-        XCTAssertEqual(h.conversation.assistantCaption, "Wonderful, thanks!", "The caption stays while she is still talking")
+        XCTAssertEqual(h.conversation.assistantCaption, "Wonderful, thanks!", "The caption stays while the reply is still playing")
 
         h.audio()?.finishPlayback()
         XCTAssertFalse(h.conversation.isAssistantSpeaking)

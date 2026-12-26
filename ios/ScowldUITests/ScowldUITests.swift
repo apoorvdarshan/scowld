@@ -138,7 +138,7 @@ final class ScowldUITests: XCTestCase {
         // Each page slides in; a tap during the slide can be lost, so wait for
         // each page's title before tapping again.
         next.tap()
-        waitUntil(app.staticTexts["Choose her vibe."], "hittable == true")
+        waitUntil(app.staticTexts["Choose your companion."], "hittable == true")
         let character = app.buttons["onboarding.character.2"]
         reveal(character, in: app)
         character.tap()
@@ -233,7 +233,7 @@ final class ScowldUITests: XCTestCase {
         let app = launchApp()
         // New users start with Scowld Premium; without a plan the chat offers it.
         let hint = app.buttons["chat.status"]
-        XCTAssertTrue(hint.waitForExistence(timeout: 20), "Premium is offered before she is tapped")
+        XCTAssertTrue(hint.waitForExistence(timeout: 20), "Premium is offered before the mic is tapped")
         XCTAssertEqual(hint.label, "Start Scowld Premium to talk to Bella.")
         app.buttons["chat.live"].tap()
         let paywall = app.staticTexts["premium.title"]
@@ -273,7 +273,7 @@ final class ScowldUITests: XCTestCase {
         useOwnKey(in: app)
         openTab("Chat", in: app)
         let hint = app.buttons["chat.status"]
-        XCTAssertTrue(hint.waitForExistence(timeout: 20), "A missing key is pointed out before she is tapped")
+        XCTAssertTrue(hint.waitForExistence(timeout: 20), "A missing key is pointed out before the mic is tapped")
         XCTAssertEqual(hint.label, "Add your Gemini API key in Settings to talk to Bella.")
         hint.tap()
         XCTAssertTrue(app.secureTextFields["settings.ai.apiKey"].waitForExistence(timeout: 5))
