@@ -62,7 +62,7 @@ The voices are the providers' own. The characters are women, so Scowld offers fe
 
 ElevenLabs voices need a paid ElevenLabs plan: they come from its Voice Library, which free accounts can't use through the API. The Default voices it offered before, such as Sarah, stop working on December 31, 2026, so a saved Sarah becomes Talia. When a provider retires the model you picked, Scowld switches to its successor.
 
-**Offline voice:** Choose Settings → Live Voice → On Device and tap Download LFM3. The two files total 1.27 GB and are verified before use. Downloads are optional, can be cancelled, are excluded from backups, and can be deleted in the same screen without deleting chats. Conversations run on the iPhone after download.
+**Offline voice:** Choose Settings → Live Voice → On Device and tap Download LFM3. The two files total 1.27 GB and are verified before use. Downloads are optional, can be cancelled, are excluded from backups, and can be deleted in the same screen without deleting chats. Conversations run on the iPhone after download. LFM3's voice chat currently supports English only, according to its maker Liquid AI.
 
 With OpenAI Realtime, what you say is transcribed inside the session (`gpt-transcribe`) so it can be saved to the chat. With your own key, the app connects straight to the provider you pick and no Scowld server is involved. Scowld Premium uses Gemini Live (`gemini-live-1`) with the same 14 voices and the camera, through Scowld's server.
 
