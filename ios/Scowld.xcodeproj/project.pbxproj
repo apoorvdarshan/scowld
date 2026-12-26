@@ -502,8 +502,8 @@
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.lifestyle";
 				INFOPLIST_KEY_NSCameraUsageDescription = "When you turn the camera on, Scowld shares what your front camera sees with the AI provider you chose, during a conversation. Scowld doesn't record or store it.";
-				INFOPLIST_KEY_NSMicrophoneUsageDescription = "During a live conversation, Scowld streams your voice to the AI provider you chose so you can talk with her.";
-				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "With hands-free on, Scowld listens on this iPhone for her name to start a conversation. This stays on your device.";
+				INFOPLIST_KEY_NSMicrophoneUsageDescription = "During a live conversation, Scowld streams your voice to the AI provider you chose so you can talk with your companion.";
+				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "With hands-free on, Scowld listens on this iPhone for your companion's name to start a conversation. This stays on your device.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
@@ -543,8 +543,8 @@
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.lifestyle";
 				INFOPLIST_KEY_NSCameraUsageDescription = "When you turn the camera on, Scowld shares what your front camera sees with the AI provider you chose, during a conversation. Scowld doesn't record or store it.";
-				INFOPLIST_KEY_NSMicrophoneUsageDescription = "During a live conversation, Scowld streams your voice to the AI provider you chose so you can talk with her.";
-				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "With hands-free on, Scowld listens on this iPhone for her name to start a conversation. This stays on your device.";
+				INFOPLIST_KEY_NSMicrophoneUsageDescription = "During a live conversation, Scowld streams your voice to the AI provider you chose so you can talk with your companion.";
+				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "With hands-free on, Scowld listens on this iPhone for your companion's name to start a conversation. This stays on your device.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;

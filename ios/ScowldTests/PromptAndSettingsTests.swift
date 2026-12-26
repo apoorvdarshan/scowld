@@ -15,7 +15,7 @@ final class SystemPromptTests: XCTestCase {
         cleanDefaults()
         let prompt = SystemPromptTemplate.build(conversationContext: [], characterName: "Nova", cameraAvailable: false)
 
-        XCTAssertTrue(prompt.hasPrefix("You are Nova, a friendly and expressive AI companion"))
+        XCTAssertTrue(prompt.hasPrefix("You are Nova, a friend and AI companion"))
         XCTAssertTrue(prompt.contains("real-time voice conversation"))
         XCTAssertTrue(prompt.contains("- Your name is Nova. Never call yourself anything else."))
         XCTAssertTrue(prompt.contains("everything you say is spoken aloud"))
@@ -32,7 +32,7 @@ final class SystemPromptTests: XCTestCase {
         UserDefaults.standard.set("Speak like a pirate.", forKey: "system_prompt")
         let prompt = SystemPromptTemplate.build(conversationContext: [], characterName: "Nova", cameraAvailable: false)
         XCTAssertTrue(prompt.hasPrefix("You are Nova. Speak like a pirate."))
-        XCTAssertFalse(prompt.contains("friendly and expressive AI companion"))
+        XCTAssertFalse(prompt.contains("a friend and AI companion"))
     }
 
     func testSavedChatAndCameraNoteAreIncludedWhenPresent() {
@@ -95,7 +95,7 @@ final class ServiceSettingsTests: XCTestCase {
 
         XCTAssertEqual(defaults.string(forKey: HostedServiceConfig.providerDefaultsKey), AIProvider.gemini.rawValue)
         XCTAssertEqual(defaults.string(forKey: AIProvider.gemini.modelDefaultsKey), "gemini-3.8-live")
-        XCTAssertEqual(defaults.string(forKey: AIProvider.gemini.voiceDefaultsKey), "Leda")
+        XCTAssertEqual(HostedServiceConfig.selectedVoice(for: .gemini), "Leda")
     }
 
     func testDefaultsKeepTheUsersChoices() {
@@ -112,9 +112,9 @@ final class ServiceSettingsTests: XCTestCase {
         XCTAssertEqual(HostedServiceConfig.selectedVoice(for: .openai), "coral")
     }
 
-    func testARemovedVoiceFallsBackToTheDefault() {
+    func testASavedMaleVoiceFallsBackToTheDefault() {
         cleanDefaults()
-        // Male voices were removed; a saved one falls back to the provider's default.
+        // A male voice doesn't suit Bella, whether or not the provider offers it.
         UserDefaults.standard.set("cedar", forKey: AIProvider.openai.voiceDefaultsKey)
         UserDefaults.standard.set("Puck", forKey: AIProvider.gemini.voiceDefaultsKey)
         UserDefaults.standard.set("rex", forKey: AIProvider.xai.voiceDefaultsKey)
@@ -225,15 +225,12 @@ final class ServiceSettingsTests: XCTestCase {
         XCTAssertEqual(CharacterPack.resolveCharacterName(), "Bella")
     }
 
-    func testEveryCharacterShipsItsImagesAndPreview() throws {
-        for pack in CharacterPack.defaultPacks {
+    /// Later characters may get theirs after their model (see CharacterPicture).
+    func testBellaAndCielShipTheirPicturesAndRecording() throws {
+        for pack in CharacterPack.cast.prefix(2) {
             XCTAssertNotNil(UIImage(named: "preview-" + pack.id), pack.name)
             XCTAssertNotNil(UIImage(named: "screen-" + pack.id), pack.name)
-            XCTAssertNotNil(
-                Bundle.main.url(forResource: pack.id, withExtension: "mp4")
-                    ?? Bundle.main.url(forResource: pack.id, withExtension: "mp4", subdirectory: "OnboardingVideos"),
-                pack.name
-            )
+            XCTAssertNotNil(pack.recording, pack.name)
         }
     }
 }
@@ -308,12 +305,12 @@ final class ProviderCatalogTests: XCTestCase {
         XCTAssertEqual(LiveVoice(id: "Leda", style: "").name, "Leda")
     }
 
-    func testOnlyFemaleVoicesAreOffered() {
-        XCTAssertEqual(AIProvider.gemini.voices.map(\.id), [
+    func testTheFemaleVoicesStayTheSame() {
+        XCTAssertEqual(AIProvider.gemini.voices(for: .female).map(\.id), [
             "Leda", "Aoede", "Zephyr", "Achernar", "Vindemiatrix", "Sulafat", "Laomedeia",
             "Kore", "Callirrhoe", "Despina", "Autonoe", "Erinome", "Pulcherrima", "Gacrux",
         ])
-        XCTAssertEqual(AIProvider.openai.voices.map(\.id), ["marin", "shimmer", "coral", "sage"])
-        XCTAssertEqual(AIProvider.xai.voices.map(\.id), ["ara", "eve"])
+        XCTAssertEqual(AIProvider.openai.voices(for: .female).map(\.id), ["marin", "shimmer", "coral", "sage"])
+        XCTAssertEqual(AIProvider.xai.voices(for: .female).map(\.id), ["ara", "eve"])
     }
 }

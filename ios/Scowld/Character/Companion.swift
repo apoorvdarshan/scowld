@@ -39,13 +39,13 @@ enum CompanionEvent {
 
 // MARK: - The companion
 
-/// The animated character on the chat screen. She is a web page that ships inside the app
-/// (its source is in /companion). The app tells her what happens in the conversation, and
-/// the page decides how she moves, looks and reacts. Nothing is loaded from a network.
+/// The animated character on the chat screen. It is a web page that ships inside the app
+/// (its source is in /companion). The app tells it what happens in the conversation, and
+/// the page decides how the character moves, looks and reacts. Nothing is loaded from a network.
 @MainActor
 @Observable
 final class Companion: NSObject {
-    /// She is on screen and moving.
+    /// The character is on screen and moving.
     private(set) var isReady = false
 
     @ObservationIgnored private(set) lazy var webView = makeWebView()
@@ -116,7 +116,7 @@ final class Companion: NSObject {
         webView.backgroundColor = .black
         webView.underPageBackgroundColor = .black
         webView.allowsLinkPreview = false
-        // The page turns the camera around her itself.
+        // The page turns the camera around the character itself.
         webView.scrollView.isScrollEnabled = false
         webView.scrollView.contentInsetAdjustmentBehavior = .never
         if #available(iOS 26.0, *) {

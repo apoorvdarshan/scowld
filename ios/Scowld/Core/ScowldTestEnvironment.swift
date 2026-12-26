@@ -69,7 +69,7 @@ enum ScowldTestEnvironment {
         #endif
     }
 
-    /// Debug simulator only: a conversation for the companion to act out once she is on
+    /// Debug simulator only: a conversation for the companion to act out once it is on
     /// screen, for checks and recordings without a provider or a microphone
     /// (`--preview-scene scene.json`, a file written by /companion/tools/film.mjs).
     static var previewScene: [(at: Double, told: String)] {

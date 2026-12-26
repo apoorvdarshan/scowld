@@ -88,7 +88,7 @@ struct HomeView: View {
                     .ignoresSafeArea()
                     .allowsHitTesting(false)
 
-                // Captions of what she is saying
+                // Captions of the reply being spoken
                 VStack(spacing: 6) {
                     if showAICaption && !live.assistantCaption.isEmpty {
                         Text(live.assistantCaption)
@@ -189,6 +189,7 @@ struct HomeView: View {
             updateCamera()
         }
         .onReceive(NotificationCenter.default.publisher(for: .scowldSettingsChanged)) { _ in
+            live.endIfCharacterChanged()
             refreshProviderKey()
             updateHandsFreeWakeListener()
         }
@@ -220,8 +221,8 @@ struct HomeView: View {
         } label: {
             ZStack {
                 if live.phase == .live && !reduceMotion {
-                    // A slow pulse while the conversation is open: red while she
-                    // listens, blue while she talks.
+                    // A slow pulse while the conversation is open: red while
+                    // listening, blue during a reply.
                     Circle()
                         .fill((live.isAssistantSpeaking ? Color.scowldBlue : Color.red).opacity(0.3))
                         .phaseAnimator([false, true]) { halo, expanded in
@@ -247,11 +248,11 @@ struct HomeView: View {
         .buttonStyle(.plain)
         .accessibilityLabel(live.isActive ? "End live conversation" : "Start live conversation")
         .accessibilityIdentifier("chat.live")
-        .accessibilityHint("Talk with her out loud. Speak anytime to interrupt her.")
+        .accessibilityHint("Talk out loud. Speak anytime to interrupt.")
     }
 
     private var cameraProvider: AIProvider {
-        live.isActive ? live.provider : (liveMode == .onDevice ? .lfm : (liveMode == .premium ? .gemini : selectedProvider))
+        live.isActive ? live.provider : liveMode.provider(ownKey: selectedProvider)
     }
 
     private var cameraUnavailableMessage: String {
@@ -301,7 +302,7 @@ struct HomeView: View {
         .buttonStyle(.plain)
         .accessibilityLabel(handsFreeModeEnabled ? "Turn off hands-free mode" : "Turn on hands-free mode")
         .accessibilityIdentifier("chat.handsFree")
-        .accessibilityHint("Listens for hey Bella or the custom character name.")
+        .accessibilityHint("Listens for \"hey \(CharacterPack.resolveCharacterName())\".")
     }
 
     private var handsFreeIconColor: Color {
@@ -474,7 +475,7 @@ struct HomeView: View {
         }
         guard !ScowldTestEnvironment.isRunningTests else { return }
         guard !VoicePermissions.microphoneDenied else {
-            live.end(error: NSLocalizedString("Allow microphone access in iPhone Settings to talk with her.", comment: "Microphone denied"))
+            live.end(error: microphoneDeniedMessage)
             return
         }
         // The live conversation needs the microphone the wake listener holds.
@@ -490,16 +491,26 @@ struct HomeView: View {
                 if granted.microphone {
                     live.start()
                 } else {
-                    live.end(error: NSLocalizedString("Allow microphone access in iPhone Settings to talk with her.", comment: "Microphone denied"))
+                    live.end(error: microphoneDeniedMessage)
                 }
             }
         }
     }
 
+    private var microphoneDeniedMessage: String {
+        String.localizedStringWithFormat(
+            NSLocalizedString("Allow microphone access in iPhone Settings to talk with %@.", comment: "Microphone denied"),
+            CharacterPack.resolveCharacterName()
+        )
+    }
+
     private func toggleCamera() {
         guard supportsCamera else { return }
         if !cameraOn, LiveCamera.isDenied {
-            live.end(error: NSLocalizedString("Allow camera access in iPhone Settings so she can see.", comment: "Camera denied"))
+            live.end(error: String.localizedStringWithFormat(
+                NSLocalizedString("Allow camera access in iPhone Settings so %@ can see.", comment: "Camera denied"),
+                CharacterPack.resolveCharacterName()
+            ))
             return
         }
         cameraOn.toggle()
@@ -565,17 +576,16 @@ private struct HomeTipsSheet: View {
     let wakeName: String
     @Environment(\.dismiss) private var dismiss
 
-    private var trimmedWakeName: String {
-        let trimmed = wakeName.trimmingCharacters(in: .whitespacesAndNewlines)
-        return trimmed.isEmpty ? "Bella" : trimmed
-    }
-
     private var wakeText: String {
-        if trimmedWakeName.caseInsensitiveCompare("Bella") == .orderedSame {
-            return "Say \"Bella\" or \"hey Bella\". If you set a custom name, say that name or \"hey\" plus it."
+        // "Bella" always wakes the app, whoever is on screen.
+        if wakeName.caseInsensitiveCompare("Bella") == .orderedSame {
+            return NSLocalizedString("Say \"Bella\" or \"hey Bella\". If you set a custom name, say that name or \"hey\" plus it.", comment: "Hands-free tip")
         }
 
-        return "Say \"\(trimmedWakeName)\" or \"hey \(trimmedWakeName)\" while hands-free is on. \"Bella\" still works too."
+        return String.localizedStringWithFormat(
+            NSLocalizedString("Say \"%1$@\" or \"hey %1$@\" while hands-free is on. \"Bella\" still works too.", comment: "Hands-free tip, character"),
+            wakeName
+        )
     }
 
     var body: some View {
@@ -583,8 +593,8 @@ private struct HomeTipsSheet: View {
             List {
                 Section {
                     tipRow(icon: "dot.radiowaves.left.and.right", title: "Hands-free wake", text: wakeText)
-                    tipRow(icon: "mic.circle.fill", title: "Live voice", text: "Starts a live conversation. Talk naturally and speak anytime to interrupt her. Tap stop to end it.")
-                    tipRow(icon: "eye.fill", title: "Eye", text: "Lets her see your front camera during a conversation, with Gemini or OpenAI. It's off until you turn it on.")
+                    tipRow(icon: "mic.circle.fill", title: "Live voice", text: NSLocalizedString("Starts a live conversation. Talk naturally and speak anytime to interrupt. Tap stop to end it.", comment: "Live voice tip"))
+                    tipRow(icon: "eye.fill", title: "Eye", text: NSLocalizedString("Lets your companion see through the front camera during a conversation. Works with Gemini and OpenAI. It's off until you turn it on.", comment: "Camera tip"))
                 }
 
                 Section {
@@ -605,7 +615,7 @@ private struct HomeTipsSheet: View {
         }
     }
 
-    private func tipRow(icon: String, title: String, text: String) -> some View {
+    private func tipRow(icon: String, title: LocalizedStringKey, text: String) -> some View {
         HStack(alignment: .top, spacing: 12) {
             Image(systemName: icon)
                 .font(.system(size: 20, weight: .semibold))

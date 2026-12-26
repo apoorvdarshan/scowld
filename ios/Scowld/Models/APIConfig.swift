@@ -109,6 +109,17 @@ nonisolated enum AIProvider: String, CaseIterable, Codable, Sendable {
         voices[0].id
     }
 
+    /// The voices that suit a character. Never empty: a provider without a male
+    /// voice offers what it has.
+    func voices(for gender: VoiceGender) -> [LiveVoice] {
+        let matching = voices.filter { $0.gender == gender }
+        return matching.isEmpty ? voices : matching
+    }
+
+    func defaultVoice(for gender: VoiceGender) -> String {
+        voices(for: gender)[0].id
+    }
+
     /// How camera frames reach the provider while the eye is on.
     var cameraSupport: LiveCameraSupport {
         switch self {
@@ -199,10 +210,15 @@ nonisolated enum AIProvider: String, CaseIterable, Codable, Sendable {
     }
 }
 
+nonisolated enum VoiceGender: String, Codable, Sendable {
+    case female, male
+}
+
 nonisolated struct LiveVoice: Identifiable, Hashable, Sendable {
     let id: String
     let style: String
     var displayName: String? = nil
+    var gender = VoiceGender.female
 
     /// Gemini voices are capitalized already; OpenAI and xAI IDs are lowercase.
     var name: String {

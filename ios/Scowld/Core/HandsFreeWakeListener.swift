@@ -230,7 +230,8 @@ final class HandsFreeWakeListener: NSObject {
         }
     }
 
-    private static func nameCandidates(for name: String) -> [String] {
+    /// The names to listen for, with what speech recognition writes for some of them.
+    static func nameCandidates(for name: String) -> [String] {
         let base = normalized(name)
         var candidates = Set<String>()
         candidates.insert("bella")
@@ -248,6 +249,8 @@ final class HandsFreeWakeListener: NSObject {
             candidates.insert("seal")
             candidates.insert("seel")
             candidates.insert("see l")
+        case "hana":
+            candidates.formUnion(["hannah", "hanna"])
         default:
             break
         }
