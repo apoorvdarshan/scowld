@@ -325,7 +325,10 @@ final class LiveWireTests: XCTestCase {
         let text = wire.textMessages("Hi", image: Data([1]))
         let content = (try json(text[0])["item"] as? [String: Any])?["content"] as? [[String: Any]]
         XCTAssertEqual(content?.count, 1, "The camera frame is left out")
-        XCTAssertNil(wire.truncateMessage(itemID: "x", audioEndMs: 1))
+        let truncate = try json(try XCTUnwrap(wire.truncateMessage(itemID: "item_3", audioEndMs: 700)))
+        XCTAssertEqual(truncate["type"] as? String, "conversation.item.truncate")
+        XCTAssertEqual(truncate["item_id"] as? String, "item_3")
+        XCTAssertEqual(truncate["audio_end_ms"] as? Int, 700)
 
         // xAI's transcript of what the user said is cumulative.
         XCTAssertEqual(

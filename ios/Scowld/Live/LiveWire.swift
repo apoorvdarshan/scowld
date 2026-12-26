@@ -397,7 +397,7 @@ nonisolated struct XAIVoiceWire: LiveWire {
     }
 
     func truncateMessage(itemID: String, audioEndMs: Int) -> String? {
-        nil
+        OpenAIRealtimeWire().truncateMessage(itemID: itemID, audioEndMs: audioEndMs)
     }
 
 
