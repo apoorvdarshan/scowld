@@ -46,24 +46,29 @@ This is the open-source repository for the Scowld iOS app and the marketing webs
 
 ## Live Voice Providers
 
-| Provider | Models (default first) | Voices | Camera |
-|----------|------------------------|--------|--------|
-| Google Gemini Live | `gemini-3.8-live`, `gemini-3.8-live-extended-thinking` | 14 built-in female voices, Leda by default | A frame about every 2 seconds while the eye is on |
-| OpenAI Realtime | `gpt-realtime-2.1-mini`, `gpt-realtime-2.1` | Marin (default), Shimmer, Coral, Sage | The latest frame with each thing you say |
-| OpenAI GPT-Live | `gpt-live-1.1` with optional Responses delegation for harder questions (billed separately by OpenAI) | Marin, Pearl | Not supported |
-| Alibaba Qwen Realtime | `qwen3.8-omni-flash-realtime` (Singapore workspace ID and corresponding key) | Tina | A frame about every 2 seconds while the eye is on |
-| Amazon Bedrock | `amazon.nova-2-sonic-v1:0` (temporary AWS credentials, `us-east-1`, `bedrock:InvokeModel`) | Tiffany | Not supported |
-| On Device | `LFM3-Audio-2B`, Q4_K_M, running locally with llama.cpp | Model voice | Not supported |
-| ElevenLabs Realtime | `eleven_realtime_v1_mini` for quick replies, `eleven_realtime_v1_max` for reasoning before answering | Sarah | Not supported |
-| xAI Grok Voice | `grok-voice-latest`, `grok-voice-3.0` | Ara (default), Eve | Not supported |
+| Provider | Models (default first) | Female voices | Male voices | Camera |
+|----------|------------------------|---------------|-------------|--------|
+| Google Gemini Live | `gemini-live-1`, `gemini-4-live`, with optional longer thinking for harder questions | 14, Leda first | 16, Achird first | A frame about every 2 seconds while the eye is on |
+| OpenAI Realtime | `gpt-realtime-2.1-mini`, `gpt-realtime-2.1` | Marin, Shimmer, Coral, Sage | Cedar, Ash, Echo, Verse, Ballad | The latest frame with each thing you say |
+| OpenAI GPT-Live | `gpt-live-1.2`, `gpt-live-1.1`, with optional Responses delegation for harder questions (billed separately by OpenAI) | 21, Marin first | 18, Meridian first | Not supported |
+| Alibaba Qwen Realtime | `qwen3.8-omni-flash-realtime` (Singapore workspace ID and corresponding key) | 21, Tina first | 11, Andre first | A frame about every 2 seconds while the eye is on |
+| Amazon Bedrock | `amazon.nova-2-5-sonic`, `amazon.nova-2-sonic-v1:0` (temporary AWS credentials, `us-east-1`, `bedrock:InvokeModel`) | 9, Tiffany first | 7, Matthew first | Not supported |
+| Meta Muse Realtime Voice | `muse-realtime-voice-1.0` | 20, Jade first | 20, Autumn first | Not supported |
+| ElevenLabs Realtime | `eleven_realtime_v1_mini` for quick replies, `eleven_realtime_v1_max` for reasoning before answering | Talia, Jade, Maisie | Warren, Eddie, Caleb | Not supported |
+| xAI Grok Voice | `grok-voice-latest`, `grok-voice-3.0` | Ara, Eve | Rex, Leo | Not supported |
+| On Device | `LFM3-Audio-2B`, Q4_K_M, running locally with llama.cpp | Model voice | None | Not supported |
+
+The voices are the providers' own; gender-neutral ones are left out. Where a provider doesn't state a voice's gender, as with OpenAI Realtime, Scowld goes by how it sounds.
+
+ElevenLabs voices need a paid ElevenLabs plan: they come from its Voice Library, which free accounts can't use through the API. The Default voices it offered before, such as Sarah, stop working on December 31, 2026, so a saved Sarah becomes Talia. When a provider retires the model you picked, Scowld switches to its successor.
 
 **Offline voice:** Choose Settings → Live Voice → On Device and tap Download LFM3. The two files total 1.27 GB and are verified before use. Downloads are optional, can be cancelled, are excluded from backups, and can be deleted in the same screen without deleting chats. Conversations run on the iPhone after download.
 
-With OpenAI Realtime, what you say is transcribed inside the session (`gpt-transcribe`) so it can be saved to the chat. With your own key, the app connects straight to the provider you pick and no Scowld server is involved. Scowld Premium uses Gemini Live (`gemini-3.8-live`) with the same 14 voices and the camera, through Scowld's server.
+With OpenAI Realtime, what you say is transcribed inside the session (`gpt-transcribe`) so it can be saved to the chat. With your own key, the app connects straight to the provider you pick and no Scowld server is involved. Scowld Premium uses Gemini Live (`gemini-live-1`) with the same 30 voices and the camera, through Scowld's server.
 
 ## Scowld Premium
 
-Scowld Premium is an optional way to talk without an API key. It uses Google Gemini Live (`gemini-3.8-live`) with Scowld's own key, offers the same 14 female Gemini voices, and works with the camera. Bringing your own key works exactly as before and stays free and unlimited.
+Scowld Premium is an optional way to talk without an API key. It uses Google Gemini Live (`gemini-live-1`) with Scowld's own key, offers the same 14 female and 16 male Gemini voices, and works with the camera. Bringing your own key works exactly as before and stays free and unlimited.
 
 | Plan | Price (US) | Minutes |
 |------|------------|---------|
@@ -108,7 +113,7 @@ Native iOS (Swift/SwiftUI)
 ├── HomeTipsSheet         - In-app guide for wake phrases and composer controls
 ├── LiveConversation      - Turns, barge-in, camera frames, and idle timeouts
 ├── LiveSession           - The live WebSocket: message order, queued input, Gemini session resumption
-├── LiveWire              - Gemini Live, OpenAI Realtime, xAI Grok Voice, and Scowld Premium protocols
+├── LiveWire              - Each provider's protocol, and Scowld Premium's (more in AdditionalLiveWires and NovaSonic)
 ├── LiveAudioEngine       - Microphone with voice processing, playback, lip-sync levels
 ├── HandsFreeWakeListener - On-device wake word (Apple speech recognition)
 ├── MemoryStore           - Local CoreData chat history and selected chat context

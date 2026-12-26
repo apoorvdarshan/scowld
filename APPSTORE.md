@@ -33,8 +33,8 @@ App Store Connect submission details for Scowld v2.1.1, including live voice and
     - Live speech-to-speech, with no separate speech-to-text or text-to-speech step
     - Interrupt replies by speaking, or turn interruptions off in Settings
     - Optional hands-free wake mode using Bella or your custom companion name
-    - Optional Scowld Premium: no API key needed, with Google Gemini Live and 14 female voices
-    - Or bring your own key with no Scowld subscription (provider fees apply): Google Gemini Live, OpenAI Realtime or GPT-Live, Alibaba Qwen Realtime, Amazon Nova 2 Sonic, ElevenLabs Realtime, and xAI Grok Voice
+    - Optional Scowld Premium: no API key needed, with Google Gemini Live and 30 female and male voices
+    - Or bring your own key with no Scowld subscription (provider fees apply): Google Gemini Live, OpenAI Realtime or GPT-Live, Alibaba Qwen Realtime, Amazon Nova Sonic, Meta Muse Realtime Voice, ElevenLabs Realtime, and xAI Grok Voice
     - Lip sync that follows her voice
     - Saved past chats you can reuse as conversation context
     - Custom character name and system prompt
@@ -79,7 +79,7 @@ App Store Connect submission details for Scowld v2.1.1, including live voice and
     Privacy Policy: https://scowld.xyz/privacy
     Contact: ad13dtu@gmail.com
 
-    Not affiliated with Google, OpenAI, xAI, Apple, or Cloudflare.
+    Not affiliated with the providers named above, Apple, or Cloudflare.
 
 ## What's New (v2.1.5)
 
