@@ -358,7 +358,7 @@ struct SettingsView: View {
             Spacer(minLength: 8)
             choiceMenu("Voice", value: premiumVoiceTitle, identifier: "settings.premium.voice") {
                 Picker("Voice", selection: $premiumVoice) {
-                    ForEach(AIProvider.gemini.voices(for: character.gender)) { voice in
+                    ForEach(AIProvider.gemini.voices) { voice in
                         Text(Self.voiceTitle(voice)).tag(voice.id)
                     }
                 }
@@ -514,7 +514,7 @@ struct SettingsView: View {
             Spacer(minLength: 8)
             choiceMenu("Voice", value: selectedVoiceTitle, identifier: "settings.ai.voice") {
                 Picker("Voice", selection: $selectedVoice) {
-                    ForEach(selectedAIProvider.voices(for: character.gender)) { voice in
+                    ForEach(selectedAIProvider.voices) { voice in
                         Text(Self.voiceTitle(voice)).tag(voice.id)
                     }
                 }

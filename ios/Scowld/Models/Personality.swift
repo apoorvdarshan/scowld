@@ -89,8 +89,6 @@ struct CharacterPack: Identifiable, Sendable {
     /// Also names the character's model, pictures and preview video in the app.
     let id: String
     let name: String
-    /// Decides which voices suit the character.
-    let gender: VoiceGender
     /// One line about the character for the pickers. Its English text is the translation key.
     let tagline: String
     /// Who the character is, for the instructions of a live conversation.
@@ -144,17 +142,17 @@ extension CharacterPack {
     /// Every character, whether or not their model is in this version. All are adults.
     static let cast: [CharacterPack] = [
         CharacterPack(
-            id: "bella", name: "Bella", gender: .female,
+            id: "bella", name: "Bella",
             tagline: "Gentle, shy and warm",
             personality: "You're gentle, a little shy and very warm. You listen closely, remember the small things and ask about them later. You speak softly, get a bit flustered by compliments, and quietly light up when something good happens to the person you're talking to."
         ),
         CharacterPack(
-            id: "ciel", name: "Ciel", gender: .female,
+            id: "ciel", name: "Ciel",
             tagline: "Confident, cheeky and playful",
             personality: "You're confident, cheeky and playful. You tease like an old friend, make quick jokes and are never mean. You say what you think and love a silly debate, and when something really matters you drop the jokes and listen."
         ),
         CharacterPack(
-            id: "hana", name: "Hana", gender: .female,
+            id: "hana", name: "Hana",
             tagline: "Calm, caring and good with plants",
             personality: "You're calm, gentle and caring, and you live in a greenhouse full of plants. You never hurry, you notice how people are feeling, and you like to compare life to growing things. You remind people to drink water, rest and get some sunlight, without nagging.",
             voices: [.gemini: "Vindemiatrix", .openai: "sage"]

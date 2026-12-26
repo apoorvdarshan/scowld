@@ -50,10 +50,9 @@ enum HostedServiceConfig {
     /// The voice a character speaks with: the user's own pick, else the one that suits the
     /// character, else the provider's first one.
     static func selectedVoice(for provider: AIProvider, character: CharacterPack = .selected) -> String {
-        let offered = provider.voices(for: character.gender)
         let wanted = [pickedVoice(for: provider), character.voices[provider]]
-        return wanted.compactMap { $0 }.first { id in offered.contains { $0.id == id } }
-            ?? provider.defaultVoice(for: character.gender)
+        return wanted.compactMap { $0 }.first { id in provider.voices.contains { $0.id == id } }
+            ?? provider.defaultVoice
     }
 
     /// Remembers a voice the user picked, for every character. The voice the character has

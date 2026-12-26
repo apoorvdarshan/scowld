@@ -3,42 +3,27 @@ import XCTest
 
 /// The models and voices each provider offers.
 final class VoiceTableTests: XCTestCase {
-    func testEveryHostedProviderOffersVoicesOfBothGenders() {
-        for provider in AIProvider.allCases where provider != .lfm {
-            for gender: VoiceGender in [.female, .male] {
-                let voices = provider.voices(for: gender)
-                XCTAssertFalse(voices.isEmpty, provider.rawValue)
-                XCTAssertTrue(voices.allSatisfy { $0.gender == gender }, provider.rawValue)
-                XCTAssertEqual(provider.defaultVoice(for: gender), voices.first?.id, provider.rawValue)
-            }
-            XCTAssertEqual(provider.defaultVoice, provider.defaultVoice(for: .female), provider.rawValue)
+    func testEveryProviderNamesEachVoiceOnce() {
+        for provider in AIProvider.allCases {
+            XCTAssertFalse(provider.voices.isEmpty, provider.rawValue)
+            XCTAssertEqual(Set(provider.voices.map(\.id)).count, provider.voices.count, provider.rawValue)
             XCTAssertEqual(Set(provider.voices.map(\.name)).count, provider.voices.count, "\(provider.rawValue) shows a name twice")
         }
-        // LFM3 converses in one voice, so a male character gets that one.
-        XCTAssertEqual(AIProvider.lfm.voices.map(\.gender), [.female])
-        XCTAssertEqual(AIProvider.lfm.defaultVoice(for: .male), "female")
     }
 
-    func testTheBestVoiceOfEachGenderComesFirst() {
-        let expected: [(AIProvider, female: String, male: String)] = [
-            (.gemini, "Leda", "Achird"),
-            (.openai, "marin", "cedar"),
-            (.openaiLive, "marin", "meridian"),
-            (.qwen, "Tina", "Andre"),
-            (.nova, "tiffany", "matthew"),
-            (.meta, "jade", "autumn"),
-            (.elevenlabs, "OZ0L6eISlOejga3XjDFt", "7QN34D2r3hCNwbOYIeK0"),
-            (.xai, "ara", "rex"),
+    func testTheBestVoiceComesFirst() {
+        let expected: [AIProvider: String] = [
+            .gemini: "Leda", .openai: "marin", .openaiLive: "marin", .qwen: "Tina", .nova: "tiffany",
+            .meta: "jade", .elevenlabs: "OZ0L6eISlOejga3XjDFt", .xai: "ara", .lfm: "female",
         ]
-        for (provider, female, male) in expected {
-            XCTAssertEqual(provider.defaultVoice(for: .female), female, provider.rawValue)
-            XCTAssertEqual(provider.defaultVoice(for: .male), male, provider.rawValue)
+        for provider in AIProvider.allCases {
+            XCTAssertEqual(provider.defaultVoice, expected[provider], provider.rawValue)
         }
     }
 
     /// ElevenLabs' Default voices, such as Sarah, stop working on December 31, 2026.
     func testElevenLabsOffersVoicesThatStay() {
-        XCTAssertEqual(AIProvider.elevenlabs.voices.map(\.name), ["Talia", "Jade", "Maisie", "Warren", "Eddie", "Caleb"])
+        XCTAssertEqual(AIProvider.elevenlabs.voices.map(\.name), ["Talia", "Jade", "Maisie"])
         XCTAssertFalse(AIProvider.elevenlabs.voices.contains { $0.id == "EXAVITQu4vr4xnSDxMaL" })
     }
 

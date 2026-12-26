@@ -58,7 +58,7 @@ This is the open-source repository for the Scowld iOS app and the marketing webs
 | xAI Grok Voice | `grok-voice-latest`, `grok-voice-3.0` | Ara (default), Eve | Not supported |
 | On Device | `LFM3-Audio-2B`, Q4_K_M, running locally with llama.cpp | Model voice | Not supported |
 
-The voices are the providers' own. The characters are women, so Scowld offers female voices; the code also lists male ones, which no character uses. Where a provider doesn't state a voice's gender, as with OpenAI Realtime, Scowld goes by how it sounds.
+The voices are the providers' own. The characters are women, so Scowld offers female voices. Where a provider doesn't state a voice's gender, as with OpenAI Realtime, Scowld goes by how it sounds.
 
 ElevenLabs voices need a paid ElevenLabs plan: they come from its Voice Library, which free accounts can't use through the API. The Default voices it offered before, such as Sarah, stop working on December 31, 2026, so a saved Sarah becomes Talia. When a provider retires the model you picked, Scowld switches to its successor.
 

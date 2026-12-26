@@ -49,7 +49,7 @@ final class CastTests: XCTestCase {
     }
 
     func testAMissingPictureOrRecordingIsNotAProblem() {
-        let nobody = CharacterPack(id: "nobody", name: "Nobody", gender: .female, tagline: "", personality: "")
+        let nobody = CharacterPack(id: "nobody", name: "Nobody", tagline: "", personality: "")
         XCTAssertNil(nobody.image(.preview))
         XCTAssertNil(nobody.image(.screen))
         XCTAssertNil(nobody.recording)
@@ -121,7 +121,7 @@ final class CharacterVoiceTests: XCTestCase {
         for provider in AIProvider.allCases {
             for pack in CharacterPack.cast {
                 let id = HostedServiceConfig.selectedVoice(for: provider, character: pack)
-                XCTAssertTrue(provider.voices(for: pack.gender).contains { $0.id == id }, "\(pack.name), \(provider)")
+                XCTAssertTrue(provider.voices.contains { $0.id == id }, "\(pack.name), \(provider)")
             }
         }
     }
@@ -129,7 +129,7 @@ final class CharacterVoiceTests: XCTestCase {
     func testTheVoicesChosenForCharactersSuitThem() {
         for pack in CharacterPack.cast {
             for (provider, id) in pack.voices {
-                XCTAssertTrue(provider.voices(for: pack.gender).contains { $0.id == id }, "\(provider) has no \(id) for \(pack.name)")
+                XCTAssertTrue(provider.voices.contains { $0.id == id }, "\(provider) has no \(id) for \(pack.name)")
             }
         }
     }
@@ -168,7 +168,7 @@ final class CharacterVoiceTests: XCTestCase {
         HostedServiceConfig.pickVoice("Gone", for: .gemini, character: try character("hana"))
         XCTAssertEqual(try voice("bella"), "Leda")
         XCTAssertEqual(try voice("hana"), "Vindemiatrix")
-        let guest = CharacterPack(id: "guest", name: "Guest", gender: .female, tagline: "", personality: "", voices: [.gemini: "Gone"])
+        let guest = CharacterPack(id: "guest", name: "Guest", tagline: "", personality: "", voices: [.gemini: "Gone"])
         XCTAssertEqual(HostedServiceConfig.selectedVoice(for: .gemini, character: guest), "Leda")
     }
 }

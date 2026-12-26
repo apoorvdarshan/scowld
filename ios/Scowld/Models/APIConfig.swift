@@ -67,10 +67,10 @@ nonisolated enum AIProvider: String, CaseIterable, Codable, Sendable {
         availableModels[0]
     }
 
-    /// The provider's built-in voices, the best one of each gender first. Genders are the
-    /// provider's own where it states them; OpenAI Realtime's go by how the voices sound,
-    /// ElevenLabs' by the voice each one replaced. Gender-neutral voices are left out.
-    /// Scowld cannot add voices of its own.
+    /// The provider's built-in female voices, the best one first: the companions are women.
+    /// Genders are the provider's own where it states them; OpenAI Realtime's go by how the
+    /// voices sound, ElevenLabs' by the voice each one replaced. Scowld cannot add voices
+    /// of its own.
     var voices: [LiveVoice] {
         switch self {
         case .gemini:
@@ -89,22 +89,6 @@ nonisolated enum AIProvider: String, CaseIterable, Codable, Sendable {
                 LiveVoice(id: "Erinome", style: "Clear"),
                 LiveVoice(id: "Pulcherrima", style: "Forward"),
                 LiveVoice(id: "Gacrux", style: "Mature"),
-                LiveVoice(id: "Achird", style: "Friendly", gender: .male),
-                LiveVoice(id: "Puck", style: "Upbeat", gender: .male),
-                LiveVoice(id: "Umbriel", style: "Easy-going", gender: .male),
-                LiveVoice(id: "Algieba", style: "Smooth", gender: .male),
-                LiveVoice(id: "Enceladus", style: "Breathy", gender: .male),
-                LiveVoice(id: "Zubenelgenubi", style: "Casual", gender: .male),
-                LiveVoice(id: "Sadachbia", style: "Lively", gender: .male),
-                LiveVoice(id: "Fenrir", style: "Excitable", gender: .male),
-                LiveVoice(id: "Iapetus", style: "Clear", gender: .male),
-                LiveVoice(id: "Schedar", style: "Even", gender: .male),
-                LiveVoice(id: "Orus", style: "Firm", gender: .male),
-                LiveVoice(id: "Alnilam", style: "Firm", gender: .male),
-                LiveVoice(id: "Charon", style: "Informative", gender: .male),
-                LiveVoice(id: "Rasalgethi", style: "Informative", gender: .male),
-                LiveVoice(id: "Sadaltager", style: "Knowledgeable", gender: .male),
-                LiveVoice(id: "Algenib", style: "Gravelly", gender: .male),
             ]
         case .openai:
             [
@@ -112,11 +96,6 @@ nonisolated enum AIProvider: String, CaseIterable, Codable, Sendable {
                 LiveVoice(id: "shimmer", style: "Bright"),
                 LiveVoice(id: "coral", style: "Friendly"),
                 LiveVoice(id: "sage", style: "Calm"),
-                LiveVoice(id: "cedar", style: "Natural, lower", gender: .male),
-                LiveVoice(id: "ash", style: "Steady", gender: .male),
-                LiveVoice(id: "echo", style: "Smooth", gender: .male),
-                LiveVoice(id: "verse", style: "Lively", gender: .male),
-                LiveVoice(id: "ballad", style: "Expressive", gender: .male),
             ]
         case .lfm: [LiveVoice(id: "female", style: "Natural")]
         case .qwen:
@@ -142,20 +121,9 @@ nonisolated enum AIProvider: String, CaseIterable, Codable, Sendable {
                 LiveVoice(id: "Griet", style: "Mature, Dutch"),
                 LiveVoice(id: "Ingrid", style: "Norwegian"),
                 LiveVoice(id: "Sigga", style: "Icelandic"),
-                LiveVoice(id: "Andre", style: "Natural, steady", gender: .male),
-                LiveVoice(id: "Aiden", style: "Young, American", gender: .male),
-                LiveVoice(id: "Evan", style: "Youthful", gender: .male),
-                LiveVoice(id: "Raymond", style: "Clear, casual", gender: .male),
-                LiveVoice(id: "Wil", style: "Hong Kong–Taiwan accent", gender: .male),
-                LiveVoice(id: "Eric", style: "Lively, Sichuanese", gender: .male),
-                LiveVoice(id: "Emilien", style: "Romantic, French", gender: .male),
-                LiveVoice(id: "Dolce", style: "Laid-back, Italian", gender: .male),
-                LiveVoice(id: "Bodega", style: "Warm, Spanish", gender: .male),
-                LiveVoice(id: "Jakub", style: "Charismatic, Polish", gender: .male),
-                LiveVoice(id: "Rizky", style: "Young, Indonesian", gender: .male),
             ]
         case .nova:
-            // Only the first of each gender speaks every language Nova Sonic knows.
+            // Only the first one speaks every language Nova Sonic knows.
             [
                 LiveVoice(id: "tiffany", style: "Warm, multilingual"),
                 LiveVoice(id: "amy", style: "British"),
@@ -166,13 +134,6 @@ nonisolated enum AIProvider: String, CaseIterable, Codable, Sendable {
                 LiveVoice(id: "tina", style: "German"),
                 LiveVoice(id: "lupe", style: "Spanish"),
                 LiveVoice(id: "carolina", style: "Portuguese"),
-                LiveVoice(id: "matthew", style: "Natural, multilingual", gender: .male),
-                LiveVoice(id: "arjun", style: "Indian English, Hindi", gender: .male),
-                LiveVoice(id: "florian", style: "French", gender: .male),
-                LiveVoice(id: "lorenzo", style: "Italian", gender: .male),
-                LiveVoice(id: "lennart", style: "German", gender: .male),
-                LiveVoice(id: "carlos", style: "Spanish", gender: .male),
-                LiveVoice(id: "leo", style: "Portuguese", gender: .male),
             ]
         case .openaiLive:
             [
@@ -197,28 +158,10 @@ nonisolated enum AIProvider: String, CaseIterable, Codable, Sendable {
                 LiveVoice(id: "harema", style: "Japanese"),
                 LiveVoice(id: "noeul", style: "Korean"),
                 LiveVoice(id: "bailin", style: "Mandarin"),
-                LiveVoice(id: "meridian", style: "American", gender: .male),
-                LiveVoice(id: "cinder", style: "Southern US", gender: .male),
-                LiveVoice(id: "vesper", style: "British", gender: .male),
-                LiveVoice(id: "stone", style: "Irish", gender: .male),
-                LiveVoice(id: "ripple", style: "Australian", gender: .male),
-                LiveVoice(id: "beacon", style: "Filipino English", gender: .male),
-                LiveVoice(id: "destello", style: "Mexican Spanish", gender: .male),
-                LiveVoice(id: "compas", style: "Argentine Spanish", displayName: "Compás", gender: .male),
-                LiveVoice(id: "hornero", style: "Argentine Spanish", gender: .male),
-                LiveVoice(id: "lino", style: "Spanish", gender: .male),
-                LiveVoice(id: "tempo", style: "Brazilian Portuguese", gender: .male),
-                LiveVoice(id: "sillage", style: "French", gender: .male),
-                LiveVoice(id: "flitz", style: "German", gender: .male),
-                LiveVoice(id: "orkun", style: "Turkish", gender: .male),
-                LiveVoice(id: "nader", style: "Arabic", gender: .male),
-                LiveVoice(id: "shida", style: "Japanese", gender: .male),
-                LiveVoice(id: "sandeul", style: "Korean", gender: .male),
-                LiveVoice(id: "tanyang", style: "Mandarin", gender: .male),
             ]
         case .meta:
-            // A choice from over 200, with one of each gender for every language that
-            // both Meta and the app offer.
+            // A choice from over 200, with one for every language that both Meta and the
+            // app offer.
             [
                 LiveVoice(id: "jade", style: "Rounded, smooth"),
                 LiveVoice(id: "poppy", style: "Warm"),
@@ -240,26 +183,6 @@ nonisolated enum AIProvider: String, CaseIterable, Codable, Sendable {
                 LiveVoice(id: "spring", style: "Nurturing, Japanese"),
                 LiveVoice(id: "kite", style: "Friendly, Korean"),
                 LiveVoice(id: "seashore", style: "Friendly, Mandarin"),
-                LiveVoice(id: "autumn", style: "Warm", gender: .male),
-                LiveVoice(id: "coast", style: "Casual", gender: .male),
-                LiveVoice(id: "copper", style: "Velvety, warm", gender: .male),
-                LiveVoice(id: "hazel", style: "Low, warm", gender: .male),
-                LiveVoice(id: "haven", style: "Airy, comforting", gender: .male),
-                LiveVoice(id: "oasis", style: "Rich, gentle", gender: .male),
-                LiveVoice(id: "moss", style: "Soothing", gender: .male),
-                LiveVoice(id: "sun", style: "Cheerful, sunny", gender: .male),
-                LiveVoice(id: "planet", style: "Cheerful", gender: .male),
-                LiveVoice(id: "monument", style: "Calm, Mexican Spanish", gender: .male),
-                LiveVoice(id: "rocket", style: "Friendly, Spanish", gender: .male),
-                LiveVoice(id: "scooter", style: "Friendly, Brazilian", gender: .male),
-                LiveVoice(id: "firework", style: "Friendly, Portuguese", gender: .male),
-                LiveVoice(id: "cedar", style: "Gentle, French", gender: .male),
-                LiveVoice(id: "comet", style: "Friendly, German", gender: .male),
-                LiveVoice(id: "boulder", style: "Composed, Italian", gender: .male),
-                LiveVoice(id: "lakeshore", style: "Friendly, Hindi", gender: .male),
-                LiveVoice(id: "swan", style: "Gentle, Japanese", gender: .male),
-                LiveVoice(id: "skateboard", style: "Friendly, Korean", gender: .male),
-                LiveVoice(id: "sunrise", style: "Friendly, Mandarin", gender: .male),
             ]
         case .elevenlabs:
             // ElevenLabs' own Voice Library voices. The Default voices the app offered
@@ -268,34 +191,17 @@ nonisolated enum AIProvider: String, CaseIterable, Codable, Sendable {
                 LiveVoice(id: "OZ0L6eISlOejga3XjDFt", style: "Warm, soft", displayName: "Talia"),
                 LiveVoice(id: "g7LVvkPWALzPxOQbF6OE", style: "Upbeat, natural", displayName: "Jade"),
                 LiveVoice(id: "QtY3JBOUKEB5xzrRfOKc", style: "Friendly, casual", displayName: "Maisie"),
-                LiveVoice(id: "7QN34D2r3hCNwbOYIeK0", style: "Effortless, cool", displayName: "Warren", gender: .male),
-                LiveVoice(id: "l7kNoIfnJKPg7779LI2t", style: "Natural, helpful", displayName: "Eddie", gender: .male),
-                LiveVoice(id: "AaOhDHYJ1XLZk74lXhdE", style: "Trusted guide", displayName: "Caleb", gender: .male),
             ]
         case .xai:
             [
                 LiveVoice(id: "ara", style: "Warm, friendly"),
                 LiveVoice(id: "eve", style: "Energetic"),
-                LiveVoice(id: "rex", style: "Confident", gender: .male),
-                LiveVoice(id: "leo", style: "Strong", gender: .male),
             ]
         }
     }
 
-    /// The voice of a companion whose gender isn't considered.
     var defaultVoice: String {
         voices[0].id
-    }
-
-    /// The voices that suit a character. Never empty: a provider without a male
-    /// voice offers what it has.
-    func voices(for gender: VoiceGender) -> [LiveVoice] {
-        let matching = voices.filter { $0.gender == gender }
-        return matching.isEmpty ? voices : matching
-    }
-
-    func defaultVoice(for gender: VoiceGender) -> String {
-        voices(for: gender)[0].id
     }
 
     /// How camera frames reach the provider while the eye is on.
@@ -401,15 +307,10 @@ nonisolated enum AIProvider: String, CaseIterable, Codable, Sendable {
     }
 }
 
-nonisolated enum VoiceGender: String, Codable, Sendable {
-    case female, male
-}
-
 nonisolated struct LiveVoice: Identifiable, Hashable, Sendable {
     let id: String
     let style: String
     var displayName: String? = nil
-    var gender = VoiceGender.female
 
     /// Gemini voices are capitalized already; OpenAI and xAI IDs are lowercase.
     var name: String {

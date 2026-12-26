@@ -125,7 +125,6 @@ final class ServiceSettingsTests: XCTestCase {
 
     func testASavedMaleVoiceFallsBackToTheDefault() {
         cleanDefaults()
-        // A male voice doesn't suit Bella, whether or not the provider offers it.
         UserDefaults.standard.set("cedar", forKey: AIProvider.openai.voiceDefaultsKey)
         UserDefaults.standard.set("Puck", forKey: AIProvider.gemini.voiceDefaultsKey)
         UserDefaults.standard.set("rex", forKey: AIProvider.xai.voiceDefaultsKey)
@@ -340,11 +339,11 @@ final class ProviderCatalogTests: XCTestCase {
     }
 
     func testTheFemaleVoicesStayTheSame() {
-        XCTAssertEqual(AIProvider.gemini.voices(for: .female).map(\.id), [
+        XCTAssertEqual(AIProvider.gemini.voices.map(\.id), [
             "Leda", "Aoede", "Zephyr", "Achernar", "Vindemiatrix", "Sulafat", "Laomedeia",
             "Kore", "Callirrhoe", "Despina", "Autonoe", "Erinome", "Pulcherrima", "Gacrux",
         ])
-        XCTAssertEqual(AIProvider.openai.voices(for: .female).map(\.id), ["marin", "shimmer", "coral", "sage"])
-        XCTAssertEqual(AIProvider.xai.voices(for: .female).map(\.id), ["ara", "eve"])
+        XCTAssertEqual(AIProvider.openai.voices.map(\.id), ["marin", "shimmer", "coral", "sage"])
+        XCTAssertEqual(AIProvider.xai.voices.map(\.id), ["ara", "eve"])
     }
 }
