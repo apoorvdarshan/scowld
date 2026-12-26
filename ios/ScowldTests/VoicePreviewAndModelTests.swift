@@ -58,7 +58,7 @@ final class LiveModelCatalogTests: XCTestCase {
             ["id": "grok-voice-3.0"], ["id": "grok-6"], ["id": "grok-voice-2.0"],
             ["id": "grok-voice-transcribe-2.0"], ["id": "grok-voice-tts-1.0"],
         ]])
-        XCTAssertEqual(LiveModelCatalog.liveModels(in: xai, for: .xai), ["grok-voice-3.0"])
+        XCTAssertEqual(LiveModelCatalog.liveModels(in: xai, for: .xai), ["grok-voice-2.0", "grok-voice-3.0"])
 
         let meta = data(["data": [["id": "muse-ember-1.1"], ["id": "muse-realtime-voice-1.0"]]])
         XCTAssertEqual(LiveModelCatalog.liveModels(in: meta, for: .meta), ["muse-realtime-voice-1.0"])

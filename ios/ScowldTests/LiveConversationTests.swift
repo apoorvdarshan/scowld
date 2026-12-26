@@ -267,8 +267,11 @@ final class LiveConversationTests: XCTestCase {
         await waitUntil { socket.sentJSON.contains { $0["audio"] as? String == Data(repeating: 0, count: 6).base64EncodedString() } }
         XCTAssertEqual(audio.stopPlaybackCount, 0)
         audio.finishPlayback()
-        audio.speak(speech)
-        await waitUntil { socket.sentJSON.contains { $0["audio"] as? String == speech.base64EncodedString() } }
+        // The microphone keeps streaming, so speech gets through once the reply is over.
+        await waitUntil {
+            audio.speak(speech)
+            return socket.sentJSON.contains { $0["audio"] as? String == speech.base64EncodedString() }
+        }
     }
 
     func testGeminiInterruptionStopsPlaybackWithoutATruncate() async throws {

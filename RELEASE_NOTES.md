@@ -6,8 +6,29 @@ Without a matching section, GitHub's generated notes are used instead. An empty
 matching section, or more than one section with the same heading, fails the
 release rather than publishing empty or ambiguous notes.
 
-App Store "What's New" text is separate: it lives in
-`store/metadata/ios/<locale>/whats_new.txt` (see `store/README.md`).
+App Store "What's New" text is separate: it lives in `APPSTORE.md` (see
+`store/README.md`).
+
+## v2.2.0
+
+**Bella and Ciel come to life**
+
+- A new animation page of our own replaces Amica. The characters gesture, change expression, look at you, move their lips with their voice and react to what is said in every supported language. Drag, pinch and tap work.
+- Each has a home that follows your time of day: Bella's sunny room and Ciel's city rooftop.
+- Each has her own personality and voice.
+- Bella is the default. The earlier default character is gone; anyone who used her gets Bella, with chats and settings unchanged.
+
+**Voices and models**
+
+- New: Gemini Live 1 and Gemini 4 Live, GPT-Live 1.2, Amazon Nova 2.5 Sonic, and Meta Muse Realtime Voice as a new provider.
+- Models their provider still runs stay available, including `gemini-3.8-live`, `gpt-live-1` (until June 1, 2027) and `grok-voice-2.0`.
+- ElevenLabs turns off its Default voices, such as Sarah, on December 31, 2026. Scowld now offers Talia, Jade and Maisie, which need a paid ElevenLabs plan.
+- Scowld offers female voices from every provider.
+
+**Also**
+
+- New onboarding films and new App Store pictures for iPhone, iPad and iPhone Duo.
+- Settings names the iPad correctly when you use one.
 
 ## v2.1.5
 

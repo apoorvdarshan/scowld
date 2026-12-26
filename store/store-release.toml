@@ -1,5 +1,5 @@
 # Scowld's store-release configuration. Schema:
-# https://github.com/apoorvdarshan/store-release/blob/v0.2.0/docs/config.md
+# https://github.com/apoorvdarshan/store-release/blob/v0.7.0/docs/config.md
 # Switches stay in repository variables and secrets in repository secrets.
 schema = 1
 
@@ -15,11 +15,6 @@ path = "RELEASE_NOTES.md"
 paths = ["**", "!**"]
 
 [ios]
-# Scowld's own release scripts (scripts/store at 5283a48), ported unchanged: the listing and
-# What's New from store/metadata/ios/<locale>/, screenshots from each locale's screenshots.json
-# copied as RGB, the read-only preflight, and in-app products never submitted (a pending product
-# stops review submission).
-flow = "scowld"
 tag_prefix = "v"
 bundle_id = "com.apoorvdarshan.Scowld"
 asc_app_id = "6760672848"
@@ -27,6 +22,8 @@ team_id = "23RV7FYH36"
 project = "ios/Scowld.xcodeproj"
 scheme = "Scowld"
 app_target = "Scowld"
+# Only HTTPS and Apple's system crypto (store/README.md, Export compliance).
+export_compliance = "NO"
 locale = "en-US"
 gate_jobs = [
   { id = "tests", uses = "./.github/workflows/ios-tests.yml" },
@@ -39,17 +36,36 @@ checkout = ["/ios/"]
 package_cache_files = ["ios/**/Package.resolved"]
 
 [ios.listing]
-source = "files"
-dir = "store/metadata/ios"
+source = "markdown"
+markdown = "APPSTORE.md"
 
 [ios.whats_new]
-source = "files"
+source = "markdown"
+markdown = "APPSTORE.md"
+heading = "What's New"
 
-[ios.screenshots]
-manifest = "screenshots.json"
+[[ios.screenshots.sets]]
+display_type = "APP_IPHONE_67"
+dir = "store/screenshots/iphone"
+required = true
 
+[[ios.screenshots.sets]]
+display_type = "APP_IPAD_PRO_3GEN_129"
+dir = "store/screenshots/ipad"
+required = true
+
+[[ios.screenshots.sets]]
+display_type = "APP_IPHONE_DUO"
+dir = "store/screenshots/iphone-duo"
+required = true
+
+# The header and search results images go to App Review with the app version.
 [ios.creative]
 dir = "store/creative/ios"
+review_mode = "with-version"
+
+[ios.products]
+iap_route = "submission"
 
 [ios.github_release]
 title = "Scowld {version}"

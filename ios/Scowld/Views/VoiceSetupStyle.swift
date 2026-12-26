@@ -24,16 +24,21 @@ struct CompanionCover: View {
     }
 }
 
+/// The translations name the iPhone; on an iPad they name the iPad.
+@MainActor func namingThisDevice(_ text: String) -> String {
+    UIDevice.current.userInterfaceIdiom == .pad ? text.replacingOccurrences(of: "iPhone", with: "iPad") : text
+}
+
 struct VoiceConnectionChoice: View {
     let mode: LiveMode
     let selected: Bool
     let action: () -> Void
 
-    private var content: (LocalizedStringKey, LocalizedStringKey, String) {
+    private var content: (LocalizedStringKey, String, String) {
         switch mode {
-        case .premium: ("Scowld Premium", "Talk without your own API key.", "sparkles")
-        case .ownKey: ("Own API Key", "Add your API key in Settings.", "key.fill")
-        case .onDevice: ("On Device", "Voice runs on this iPhone. No API key is required.", "cpu")
+        case .premium: ("Scowld Premium", String(localized: "Talk without your own API key."), "sparkles")
+        case .ownKey: ("Own API Key", String(localized: "Add your API key in Settings."), "key.fill")
+        case .onDevice: ("On Device", namingThisDevice(String(localized: "Voice runs on this iPhone. No API key is required.")), "cpu")
         }
     }
 

@@ -2,11 +2,10 @@
 
 Scowld's App Store releases run on
 [apoorvdarshan/store-release](https://github.com/apoorvdarshan/store-release), a
-shared set of reusable workflows and Python tooling. Scowld's own release scripts
-(`scripts/store/` at `5283a48`) moved there unchanged as its `scowld` flow, so a
-release does exactly what this repository's pipeline did. Two thin caller workflows
-pin store-release by commit SHA, with the version in a `# vX.Y.Z` comment (v0.3.0
-today):
+shared set of reusable workflows and Python tooling. Since 2.2.0 Scowld uses its
+standard flow, the one Fud AI uses, so the header and search results images go to App
+Review with the app version. Two thin caller workflows pin store-release by commit
+SHA, with the version in a `# vX.Y.Z` comment (v0.7.0 today):
 
 | Workflow | Trigger | What it does |
 |----------|---------|--------------|
@@ -19,16 +18,15 @@ releases: only a tag push does. The callers are rendered by store-release
 (`run.py callers render`); Store checks fails when one is edited by hand or pins
 anything but a store-release release. Update all caller pins together when adopting a new release.
 
-How the pipeline behaves is documented in store-release (v0.3.0):
-[Scowld's flow](https://github.com/apoorvdarshan/store-release/blob/v0.3.0/docs/flows.md#scowld-iosflow--scowld),
-[switches](https://github.com/apoorvdarshan/store-release/blob/v0.3.0/docs/switches.md),
-[secrets](https://github.com/apoorvdarshan/store-release/blob/v0.3.0/docs/secrets.md),
-[jobs and checks](https://github.com/apoorvdarshan/store-release/blob/v0.3.0/docs/workflows.md),
-[store plan](https://github.com/apoorvdarshan/store-release/blob/v0.3.0/docs/plan.md),
-[re-runs](https://github.com/apoorvdarshan/store-release/blob/v0.3.0/docs/rerun.md),
-[verifying downloads](https://github.com/apoorvdarshan/store-release/blob/v0.3.0/docs/verification.md),
-[the config file](https://github.com/apoorvdarshan/store-release/blob/v0.3.0/docs/config.md)
-and [how a new release reaches this repository](https://github.com/apoorvdarshan/store-release/blob/v0.3.0/docs/release-process.md#how-apps-receive-a-release).
+How the pipeline behaves is documented in store-release (v0.7.0):
+[switches](https://github.com/apoorvdarshan/store-release/blob/v0.7.0/docs/switches.md),
+[secrets](https://github.com/apoorvdarshan/store-release/blob/v0.7.0/docs/secrets.md),
+[jobs and checks](https://github.com/apoorvdarshan/store-release/blob/v0.7.0/docs/workflows.md),
+[store plan](https://github.com/apoorvdarshan/store-release/blob/v0.7.0/docs/plan.md),
+[re-runs](https://github.com/apoorvdarshan/store-release/blob/v0.7.0/docs/rerun.md),
+[verifying downloads](https://github.com/apoorvdarshan/store-release/blob/v0.7.0/docs/verification.md),
+[the config file](https://github.com/apoorvdarshan/store-release/blob/v0.7.0/docs/config.md)
+and [how a new release reaches this repository](https://github.com/apoorvdarshan/store-release/blob/v0.7.0/docs/release-process.md#how-apps-receive-a-release).
 This file keeps only Scowld's own facts.
 
 **Xcode Cloud was removed on 2026-10-14.** Scowld's Xcode Cloud "Default" workflow
@@ -40,14 +38,12 @@ same tag.
 
 ## What this repository keeps
 
-- [`store-release.toml`](store-release.toml): the `scowld` flow, where the store files
-  are, and Scowld's fixed identities: bundle id `com.apoorvdarshan.Scowld`, App Store
+- [`store-release.toml`](store-release.toml): where the store files are, and Scowld's fixed identities: bundle id `com.apoorvdarshan.Scowld`, App Store
   Connect app `6760672848`, team `23RV7FYH36`, the Xcode to build with, and the GitHub
   Release title `Scowld X.Y.Z` (always Latest) with its signed source archive.
 - The switches (repository variables) and credentials (repository secrets) below.
-- The listing and What's New in [`metadata/ios/<locale>/`](metadata/ios), the
-  screenshots under [`metadata/screenshots/ios/`](metadata/screenshots/ios), the
-  header and search results images in [`creative/ios/`](creative/ios), and
+- The listing and What's New in [`APPSTORE.md`](../APPSTORE.md), the screenshots
+  under [`screenshots/`](screenshots), the header and search results images in [`creative/ios/`](creative/ios), and
   [`RELEASE_NOTES.md`](../RELEASE_NOTES.md) (GitHub Release bodies).
 - The gate a tag run must pass: [`ios-tests.yml`](../.github/workflows/ios-tests.yml)
   (iOS unit and UI tests), which runs next to `prepare`; nothing is built unless it
@@ -76,10 +72,11 @@ submits in-app products (see [In-app purchases](#in-app-purchases)).
 With these values a `vX.Y.Z` tag runs the iOS tests, creates App Store version X.Y.Z
 when App Store Connect does not have it yet, builds, signs and uploads the binary,
 waits until App Store Connect has processed this build, and updates the version's
-listing, What's New and screenshots from `store/metadata/ios/`. It submits the exact
-processed build for review and releases it automatically after approval. New header and search
-images go to a separate creative-asset review; approved assets can be placed on an
-editable version on a later run. Then it creates the GitHub Release `Scowld X.Y.Z` with the signed source
+listing and What's New from `APPSTORE.md` and its screenshots from `screenshots/`. It
+submits the exact processed build for review, with the header and search results images
+in the same review when they are new, and releases it automatically after approval.
+Then it creates the GitHub
+Release `Scowld X.Y.Z` with the signed source
 archive. Each **Run workflow** prints this plan for the switches as they are at that
 moment (the `store-plan` job's summary). `IOS_PUBLIC_RELEASE` needs
 `IOS_SUBMIT_REVIEW`, which needs `IOS_UPLOAD_BUILD`.
@@ -88,8 +85,7 @@ Listing, What's New, screenshots, header and search results images and review
 submission act on the App Store version named by the tag. With `IOS_CREATE_VERSION`
 on, the tag run creates a missing version itself, right before the read-only
 preflight (refused, without writing, next to an unfinished version or when the tag is
-not newer than every existing version). The version needs every language in
-`store/metadata/ios/`; the pipeline never adds one. A build-only release
+not newer than every existing version). The version needs the en-US language. A build-only release
 (`IOS_UPLOAD_BUILD` alone) needs no App Store version.
 
 ### In-app purchases
@@ -101,10 +97,8 @@ enforced by the Worker in [`web/`](../web) (see the main README). Using your own
 key needs no purchase. New subscriptions have no introductory free trial; the
 backend still honors any previously granted trial entitlement until it expires.
 
-The pipeline does not submit in-app products. If App Store Connect holds a product
-that would have to go to review with a version (`READY_TO_SUBMIT`,
-`DEVELOPER_REJECTED`, `READY_FOR_REVIEW`), `IOS_SUBMIT_REVIEW` stops before anything
-is uploaded or changed. Submit those products in App Store Connect, then rerun.
+The pipeline does not submit in-app products: the config has no `[catalog]`. Submit a new
+product in App Store Connect before the release that needs it.
 
 ## Export compliance
 
@@ -135,59 +129,45 @@ not count.
 
 ## Listing source of truth
 
-`store/metadata/ios/<locale>/` holds the live App Store listing. Only `en-US` exists
-today.
+[`APPSTORE.md`](../APPSTORE.md) holds the listing, one code block per field: subtitle
+(30 characters), promotional text (170), keywords (100), description (4000), support and
+marketing URLs, and What's New (plain text, updated for every release). Only `en-US`
+exists. The app name and privacy policy URL there are for reference; change those in App
+Store Connect.
 
-| File | App Store Connect field | Limit |
-|------|-------------------------|-------|
-| `name.txt` | App name (app info) | 30 |
-| `subtitle.txt` | Subtitle (app info) | 30 |
-| `privacy_url.txt` | Privacy policy URL (app info) | URL |
-| `description.txt` | Description | 4000 |
-| `keywords.txt` | Keywords | 100 |
-| `promotional_text.txt` | Promotional text | 170 |
-| `marketing_url.txt` / `support_url.txt` | Marketing / support URL | URL |
-| `whats_new.txt` | What's New: update it for every release; plain text, no Markdown, and different from the live version's | 4000 |
-| `screenshots.json` | Screenshot sets: display type → ordered image paths | 10 per set |
+Screenshots are uploaded in file name order, and a set is replaced only when it differs
+from App Store Connect's. All of them are RGB PNGs without alpha, made on December 26,
+2026 from real app screens; past chats shown are made up.
 
-An empty or missing text file leaves that field unchanged. `screenshots.json` points
-at the approved cartoon App Store images in the repository:
-[`metadata/screenshots/ios/iphone-6.9/`](metadata/screenshots/ios/iphone-6.9) (iPhone
-6.9", 1320×2868, `APP_IPHONE_67`) and
-[`metadata/screenshots/ios/ipad-13/`](metadata/screenshots/ios/ipad-13) (iPad 13",
-2064×2752, `APP_IPAD_PRO_3GEN_129`), plus
-[`metadata/screenshots/ios/iphone-duo/`](metadata/screenshots/ios/iphone-duo) (Duo
-outer display, 1398×2034, `APP_IPHONE_DUO`). There are five iPhone, two iPad and two
-Duo images, approved on November 4, 2026. Duo's outer-display chat and settings
-were checked in the simulator; inner-display and unfolding continuity remain
-unverified. A screenshot set does not prove those transitions work.
-A set is replaced only when its ordered images
-differ from App Store Connect's. Screenshots are uploaded from RGB copies, never from
-the committed files: an RGB PNG without alpha (every committed screenshot today) is
-copied byte for byte, and a PNG that stores alpha is laid over black first.
-Apple Watch (`"watch"`) sets are supported but none exists for Scowld.
+| Set | Display type | File | Pixels | Shows |
+|-----|--------------|------|--------|-------|
+| [`screenshots/iphone/`](screenshots/iphone) (6) | `APP_IPHONE_67` | `01-bella.png` | 1290×2796 | Bella in her room, by day |
+| | | `02-ciel.png` | 1290×2796 | Ciel on her rooftop, at night |
+| | | `03-just-tap.png` | 1290×2796 | Premium plans |
+| | | `04-make-them-yours.png` | 1290×2796 | Choosing the character |
+| | | `05-your-ai.png` | 1290×2796 | The voice providers |
+| | | `06-pick-up.png` | 1290×2796 | Past chats |
+| [`screenshots/ipad/`](screenshots/ipad) (4) | `APP_IPAD_PRO_3GEN_129` | `01-bella.png` | 2064×2752 | Bella in her room, by day |
+| | | `02-ciel.png` | 2064×2752 | Ciel on her rooftop, at night |
+| | | `03-make-them-yours.png` | 2064×2752 | Choosing the character |
+| | | `04-your-ai.png` | 2064×2752 | The voice providers |
+| [`screenshots/iphone-duo/`](screenshots/iphone-duo) (5) | `APP_IPHONE_DUO` | `01-outer-bella.png` | 1398×2034 | Outer screen: Bella |
+| | | `02-inner-ciel.png` | 2007×2853 | Inner screen: Ciel |
+| | | `03-outer-make-them-yours.png` | 1398×2034 | Outer screen: choosing the character |
+| | | `04-inner-bella.png` | 2007×2853 | Inner screen: Bella |
+| | | `05-outer-your-ai.png` | 1398×2034 | Outer screen: the voice providers |
 
-`APPSTORE.md` is reference copy; the pipeline reads only `store/metadata/ios/`. After
-editing the listing directly in App Store Connect, re-export it (GET requests only;
-needs the three `APP_STORE_CONNECT_*` values in the environment and PyJWT):
-
-```bash
-python3 -I -u path/to/store-release/run.py --app-root . ios export-listing                   # newest live version
-python3 -I -u path/to/store-release/run.py --app-root . ios export-listing --version 2.0.1   # another one
-```
+Apple scales the 6.9" and 13" sets for smaller iPhones and iPads.
 
 ## Header and search results images (iOS)
 
 With `IOS_UPLOAD_CREATIVE_ASSETS` on, the images in `store/creative/ios/` go to the App
 Store product page: `header/` takes one PNG of exactly 3840×1646, and
 `search-results/` one PNG or JPEG in 3:2, from 1920×1280 to 3840×2560. Neither may
-store alpha. A new image is uploaded to the Asset Library once and sent to App Review
-in a submission of its own, never the version's draft; once Apple approves it, a later
-run places it on the version's en-US page while the version can be edited. To change
-an image, commit it under a new file name. The approved cartoon images are
-`header/scowld-cartoon-v1.png` (3840×1646) and
-`search-results/scowld-cartoon-v1.png` (1920×1280), both RGB without alpha.
-Approval of the artwork does not mean Apple has approved its creative-asset review.
+store alpha. A new image is uploaded to the Asset Library once and goes to App Review in
+the version's own submission (`review_mode = "with-version"`). To change an image, commit
+it under a new file name. Today: `header/scowld-header-2026-12.png` (3840×1646) and
+`search-results/scowld-search-2026-12.png` (3840×2560).
 
 ## Secrets
 
@@ -208,9 +188,9 @@ The CI Apple Development identity is certificate "Apple Development: Created via
 ID `NVNGDQGCKK`, **expiring 2027-10-14**. The same identity signs the archives of Fud
 AI, Verceltics, Abysm, iitjee, Quit All and Sesslet, because Apple allows one
 API-created development certificate per API key. Renewing it:
-[the shared CI signing identity](https://github.com/apoorvdarshan/store-release/blob/v0.3.0/docs/provenance.md#facts-that-only-concern-the-six-apps);
+[the shared CI signing identity](https://github.com/apoorvdarshan/store-release/blob/v0.7.0/docs/provenance.md#facts-that-only-concern-the-six-apps);
 copying it to another repository:
-[sharing one development identity](https://github.com/apoorvdarshan/store-release/blob/v0.3.0/docs/secrets.md#sharing-one-development-identity-across-your-apps).
+[sharing one development identity](https://github.com/apoorvdarshan/store-release/blob/v0.7.0/docs/secrets.md#sharing-one-development-identity-across-your-apps).
 When it is replaced, update both `IOS_DEV_SIGNING_*` secrets here and in every
 repository listed above.
 
@@ -239,7 +219,7 @@ in place of the two `--certificate-*` identity lines above.
 
 1. Bump `MARKETING_VERSION` (and, if you like, `CURRENT_PROJECT_VERSION`; the pipeline
    uses the higher of it and the last App Store Connect build + 1).
-2. Update `store/metadata/ios/<locale>/whats_new.txt` (plain text), and add one
+2. Update What's New in `APPSTORE.md` (heading and text), and add one
    `## vX.Y.Z` section to `RELEASE_NOTES.md` for the GitHub Release (optional; a tag
    without one gets GitHub's generated notes; a `## ` heading used twice fails Store
    checks, and two sections for one tag fail the release).
@@ -251,7 +231,7 @@ in place of the two `--certificate-*` identity lines above.
    that would stop it.
 4. Turn on only the switches you want, then push the tag `vX.Y.Z`.
 5. If a later step fails, fix the cause and use **Re-run failed jobs**
-   ([re-runs](https://github.com/apoorvdarshan/store-release/blob/v0.3.0/docs/rerun.md)):
+   ([re-runs](https://github.com/apoorvdarshan/store-release/blob/v0.7.0/docs/rerun.md)):
    waiting for the build is its own job, so a re-run reuses the processed build.
 
 ## Checking locally
@@ -264,5 +244,6 @@ SR=path/to/store-release
 python3 -I -u $SR/run.py --app-root . config check --files
 python3 -I -u $SR/run.py --app-root . print-switches --platform ios
 python3 -I -u $SR/run.py --app-root . release-notes --check-headings
-python3 -I -u $SR/run.py --app-root . ios pr-checks   # the listing, screenshots and images with every switch on
+python3 -I -u $SR/run.py --app-root . listing prepare --out /tmp/listing
+python3 -I -u $SR/run.py --app-root . screenshots stage --out /tmp/screenshots
 ```

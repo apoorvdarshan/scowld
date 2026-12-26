@@ -166,10 +166,8 @@ final class ServiceSettingsTests: XCTestCase {
             (.gemini, "gemini-2.5-flash-native-audio-latest", "gemini-live-1"),
             (.gemini, "gemini-3.1-flash-live-preview", "gemini-live-1"),
             (.openai, "gpt-realtime-mini", "gpt-realtime-2.1-mini"),
-            (.openaiLive, "gpt-live-1", "gpt-live-1.1"),
             (.qwen, "qwen3-omni-flash-realtime", "qwen3.8-omni-flash-realtime"),
             (.nova, "amazon.nova-sonic-v1:0", "amazon.nova-2-5-sonic"),
-            (.xai, "grok-voice-2.0", "grok-voice-3.0"),
         ]
         for (provider, retired, replacement) in migrations {
             XCTAssertFalse(provider.availableModels.contains(retired))
@@ -186,6 +184,7 @@ final class ServiceSettingsTests: XCTestCase {
         let running: [(AIProvider, String)] = [
             (.gemini, "gemini-3.8-live"), (.gemini, "gemini-3.8-live-extended-thinking"),
             (.openai, "gpt-realtime-2"), (.qwen, "qwen3-omni-flash-realtime-2025-09-15"),
+            (.openaiLive, "gpt-live-1"), (.xai, "grok-voice-2.0"),
         ]
         for (provider, model) in running {
             UserDefaults.standard.set(model, forKey: provider.modelDefaultsKey)

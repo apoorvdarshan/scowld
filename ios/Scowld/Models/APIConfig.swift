@@ -54,12 +54,12 @@ nonisolated enum AIProvider: String, CaseIterable, Codable, Sendable {
         case .lfm: ["LFM3-Audio-2B"]
         case .qwen: ["qwen3.8-omni-flash-realtime"]
         case .nova: ["amazon.nova-2-5-sonic", "amazon.nova-2-sonic-v1:0"]
-        case .openaiLive: ["gpt-live-1.2", "gpt-live-1.1"]
+        case .openaiLive: ["gpt-live-1.2", "gpt-live-1.1", "gpt-live-1"]
         case .meta: ["muse-realtime-voice-1.0"]
         case .elevenlabs:
             ["eleven_realtime_v1_mini", "eleven_realtime_v1_max"]
         case .xai:
-            ["grok-voice-latest", "grok-voice-3.0"]
+            ["grok-voice-latest", "grok-voice-3.0", "grok-voice-2.0"]
         }
     }
 
@@ -294,11 +294,7 @@ nonisolated enum AIProvider: String, CaseIterable, Codable, Sendable {
                 "qwen-omni-turbo-realtime-2025-05-08": "qwen3.8-omni-flash-realtime",
             ]
         case .nova: ["amazon.nova-sonic-v1:0": "amazon.nova-2-5-sonic"]
-        case .openaiLive: ["gpt-live-1": "gpt-live-1.1"]
-        case .meta: [:]
-        case .elevenlabs: [:]
-        case .xai:
-            ["grok-voice-2.0": "grok-voice-3.0"]
+        case .openaiLive, .meta, .elevenlabs, .xai: [:]
         }
     }
 }

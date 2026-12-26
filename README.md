@@ -50,12 +50,12 @@ This is the open-source repository for the Scowld iOS app and the marketing webs
 |----------|------------------------|--------|--------|
 | Google Gemini Live | `gemini-live-1`, `gemini-4-live`, `gemini-3.8-live`, `gemini-3.8-live-extended-thinking`; the first two can think longer about harder questions when you turn it on | 14, Leda by default | A frame about every 2 seconds while the eye is on |
 | OpenAI Realtime | `gpt-realtime-2.1-mini`, `gpt-realtime-2.1` | Marin (default), Shimmer, Coral, Sage | The latest frame with each thing you say |
-| OpenAI GPT-Live | `gpt-live-1.2`, `gpt-live-1.1`, with optional Responses delegation for harder questions (billed separately by OpenAI) | 21, Marin by default | Not supported |
+| OpenAI GPT-Live | `gpt-live-1.2`, `gpt-live-1.1`, `gpt-live-1` (until June 1, 2027), with optional Responses delegation for harder questions (billed separately by OpenAI) | 21, Marin by default | Not supported |
 | Alibaba Qwen Realtime | `qwen3.8-omni-flash-realtime` (Singapore workspace ID and corresponding key) | 21, Tina by default | A frame about every 2 seconds while the eye is on |
 | Amazon Bedrock | `amazon.nova-2-5-sonic`, `amazon.nova-2-sonic-v1:0` (temporary AWS credentials, `us-east-1`, `bedrock:InvokeModel`) | 9, Tiffany by default | Not supported |
 | Meta Muse Realtime Voice | `muse-realtime-voice-1.0` | 20, Jade by default | Not supported |
 | ElevenLabs Realtime | `eleven_realtime_v1_mini` for quick replies, `eleven_realtime_v1_max` for reasoning before answering | Talia (default), Jade, Maisie | Not supported |
-| xAI Grok Voice | `grok-voice-latest`, `grok-voice-3.0` | Ara (default), Eve | Not supported |
+| xAI Grok Voice | `grok-voice-latest`, `grok-voice-3.0`, `grok-voice-2.0` | Ara (default), Eve | Not supported |
 | On Device | `LFM3-Audio-2B`, Q4_K_M, running locally with llama.cpp | Model voice | Not supported |
 
 The voices are the providers' own. The characters are women, so Scowld offers female voices. Where a provider doesn't state a voice's gender, as with OpenAI Realtime, Scowld goes by how it sounds.
@@ -77,7 +77,7 @@ Scowld Premium is an optional way to talk without an API key. It uses Google Gem
 
 Both plans are auto-renewing subscriptions; other countries get local equivalent prices. Plan minutes reset each week (weekly) or each month of the subscription year (yearly) and don't roll over. Minute packs are one-time consumable purchases that anyone can buy, with or without a plan: 20 minutes for $6.99, 60 minutes for $16.99, and 150 minutes for $34.99. They never expire and are used after a plan's minutes run out. Minutes count the time a Premium conversation is connected.
 
-In version 2.1.5, onboarding saves your character and connection choice; only selecting Premium opens the plans after acceptance if you are not subscribed. People who already saved an API key keep using their key. Users switch in Settings > Live Voice (Scowld Premium / Own API Key / On Device), which also shows the minutes left, See Premium Plans, Buy More Minutes, Restore Purchases, and Manage Subscription.
+Onboarding saves your character and connection choice; only selecting Premium opens the plans after acceptance if you are not subscribed. People who already saved an API key keep using their key. Users switch in Settings > Live Voice (Scowld Premium / Own API Key / On Device), which also shows the minutes left, See Premium Plans, Buy More Minutes, Restore Purchases, and Manage Subscription.
 
 **How it works.** The app opens a WebSocket to `wss://scowld.xyz/api/live` and identifies itself with its anonymous RevenueCat app user ID (the `X-Scowld-User` header). The Worker in `web/` checks that user's purchases with RevenueCat and relays the live conversation to Gemini Live in real time with Scowld's key, metering the connected time:
 
@@ -101,7 +101,7 @@ web/             - scowld.xyz: static HTML/CSS/JS pages and a Cloudflare Worker
 assets/          - README assets
 store/           - App Store listing (source of truth) and release switches
 scripts/         - Test scripts
-APPSTORE.md      - App Store Connect reference copy
+APPSTORE.md      - App Store listing
 ```
 
 ## Architecture

@@ -223,7 +223,7 @@ struct SettingsView: View {
             icon: "waveform.and.mic",
             footer: liveMode == .premium
                 ? "Scowld Premium relays your conversation to Google Gemini Live with Scowld's own key, so you don't need one. Nothing is stored on the way."
-                : liveMode == .onDevice ? "Voice runs on this iPhone. No API key is required." : "Scowld streams your voice to the provider you choose and plays the reply back. Your API key stays in the iOS Keychain and is sent only to that provider."
+                : liveMode == .onDevice ? "\(namingThisDevice(String(localized: "Voice runs on this iPhone. No API key is required.")))" : "Scowld streams your voice to the provider you choose and plays the reply back. Your API key stays in the iOS Keychain and is sent only to that provider."
         ) {
             settingRow {
                 VStack(spacing: 8) {
@@ -300,7 +300,7 @@ struct SettingsView: View {
             settingsActionRow(title: String(localized: "Delete downloaded model"), systemImage: "trash", tint: .red) {
                 confirmModelDeletion = true
             }
-            .confirmationDialog("Delete LFM3 from this iPhone?", isPresented: $confirmModelDeletion) {
+            .confirmationDialog(namingThisDevice(String(localized: "Delete LFM3 from this iPhone?")), isPresented: $confirmModelDeletion) {
                 Button("Delete model", role: .destructive) { download.remove() }
             }
         }

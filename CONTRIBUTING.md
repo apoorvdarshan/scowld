@@ -21,7 +21,7 @@ web/             - scowld.xyz: static HTML/CSS/JS pages and a Cloudflare Worker
 assets/          - README assets
 store/           - App Store listing and release switches (see store/README.md)
 scripts/         - Test scripts
-APPSTORE.md      - App Store Connect reference copy
+APPSTORE.md      - App Store listing
 ```
 
 ## Getting set up
@@ -87,7 +87,7 @@ The **Website** workflow runs the same steps on demand.
 
 ## Releases (maintainers)
 
-Releases are built, signed, and uploaded by GitHub Actions from a `v<version>` tag that matches `MARKETING_VERSION`. Versions follow `MAJOR.MINOR[.PATCH]`, each release gets human-readable notes from `RELEASE_NOTES.md` (or GitHub's generated notes), and the GitHub Release attaches a Sigstore-signed source archive. Each App Store step has its own repository-variable switch, all off by default; a manual run of **iOS Release** only validates. The App Store listing lives in `store/metadata/ios/`. See [store/README.md](store/README.md). Xcode Cloud was removed for Scowld on 2026-10-14; do not re-create it.
+Releases are built, signed, and uploaded by GitHub Actions from a `v<version>` tag that matches `MARKETING_VERSION`. Versions follow `MAJOR.MINOR[.PATCH]`, each release gets human-readable notes from `RELEASE_NOTES.md` (or GitHub's generated notes), and the GitHub Release attaches a Sigstore-signed source archive. Each App Store step has its own repository-variable switch, all off by default; a manual run of **iOS Release** only validates. The App Store listing lives in `APPSTORE.md`. See [store/README.md](store/README.md). Xcode Cloud was removed for Scowld on 2026-10-14; do not re-create it.
 
 ## Coding guidelines
 
