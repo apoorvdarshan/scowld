@@ -1,7 +1,7 @@
 // What places are furnished with: books, plants, trees and the view from a window.
 import * as THREE from 'three';
-import {Build, drawn} from '../scenery.js';
-import {hash} from '../maths.js';
+import {Build, drawn, twinkles} from '../scenery.js';
+import {hash, noise} from '../maths.js';
 
 /** The surface of everything the place's own light falls on. */
 export const lambert = (options = {}) => new THREE.MeshLambertMaterial({vertexColors: true, ...options});
@@ -209,4 +209,100 @@ export function trailing(build, x, y, z, {strands = 7, long = 0.6, leaf = '#6fae
       if (flower && hash(j * 11 + i * 5 + seed) > 0.78) blossom(build, px, py, pz + 0.02, 0.02, flower, {seed: j});
     }
   }
+}
+
+/** Small lights that twinkle, equally big on every screen. */
+export function glints(lights) {
+  const points = twinkles(lights);
+  points.onBeforeRender = renderer => { points.uniforms.tall.value = renderer.getRenderTarget()?.height ?? renderer.domElement.height; };
+  return points;
+}
+
+/**
+ * Lets lamps light the things around them. How much reaches each corner of the mesh is worked
+ * out once, so a lit room costs a phone no more than a dark one. `lamps` is a list of
+ * [x, y, z, reach, color]. Returns how bright they are, to change with the time of day.
+ */
+export function lamplight(mesh, lamps) {
+  const {position, normal} = mesh.geometry.attributes, glow = new Float32Array(position.count * 3), power = {value: 1};
+  const at = new THREE.Vector3(), facing = new THREE.Vector3(), way = new THREE.Vector3(), list = lamps.map(([x, y, z, reach, color]) => [new THREE.Vector3(x, y, z), reach, new THREE.Color(color)]);
+  for (let i = 0; i < position.count; i++) {
+    at.fromBufferAttribute(position, i);
+    facing.fromBufferAttribute(normal, i);
+    for (const [from, reach, {r, g, b}] of list) {
+      const far = way.copy(from).sub(at).length(), near = Math.max(0, 1 - far / reach);
+      if (!near) continue;
+      const light = near * near * (0.3 + 0.7 * Math.max(0, facing.dot(way) / Math.max(far, 0.001)));
+      glow[i * 3] += r * light;
+      glow[i * 3 + 1] += g * light;
+      glow[i * 3 + 2] += b * light;
+    }
+  }
+  mesh.geometry.setAttribute('glow', new THREE.BufferAttribute(glow, 3));
+  mesh.material.onBeforeCompile = shader => {
+    shader.uniforms.power = power;
+    shader.vertexShader = 'attribute vec3 glow;varying vec3 lamp;\n' + shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nlamp=glow;');
+    shader.fragmentShader = 'uniform float power;varying vec3 lamp;\n' + shader.fragmentShader.replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance+=diffuseColor.rgb*lamp*power;');
+  };
+  return power;
+}
+
+/** A wall or floor with enough corners for lamps to shade it. */
+export const surface = (build, w, h, color, at, turned, cells = 6) => build.add(new THREE.PlaneGeometry(w, h, Math.ceil(w * cells), Math.ceil(h * cells)), color, at, turned);
+
+/** Soft patches of light on walls, floors and in the air, as one draw call. `patches` is a list of [x, y, z, width, height, color, turned]. */
+export function washes(patches) {
+  const build = new Build();
+  for (const [x, y, z, w, h, color, turned] of patches) build.sheet(w, h, color, [x, y, z], turned);
+  return build.mesh(new THREE.MeshBasicMaterial({vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, map: drawn(128, 128, (g, w) => {
+    const shade = g.createRadialGradient(w / 2, w / 2, 0, w / 2, w / 2, w / 2);
+    for (let i = 0; i <= 8; i++) shade.addColorStop(i / 8, `rgba(255,255,255,${(0.5 + 0.5 * Math.cos(i / 8 * Math.PI)) ** 1.4})`);
+    g.fillStyle = shade;
+    g.fillRect(0, 0, w, w);
+  })}), {receive: false});
+}
+
+/** Steam or smoke that rises and fades, as one draw call. `from` is a list of [x, y, z, height, size]. */
+export function rising(from, {puffs = 7, color = '#ffffff', speed = 0.22, strength = 0.3} = {}) {
+  const geometry = new THREE.BufferGeometry(), list = from.flatMap((source, i) => Array.from({length: puffs}, (_, j) => [...source, j / puffs, hash(i * 13 + j * 7)]));
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(list.flatMap(puff => puff.slice(0, 3)), 3));
+  geometry.setAttribute('own', new THREE.Float32BufferAttribute(list.flatMap(puff => puff.slice(3)), 4));
+  const uniforms = {time: {value: 0}, speed: {value: speed}, tall: {value: 896}, color: {value: new THREE.Color(color)}, strength: {value: strength}};
+  const points = new THREE.Points(geometry, new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms,
+    vertexShader: `attribute vec4 own;uniform float time,speed,tall;varying float fade;
+      void main(){float k=fract(time*speed*(.85+.3*own.w)+own.z);vec3 p=position;p.y+=k*own.x;p.x+=sin(k*5.+own.w*20.+time*.5)*own.x*.14*k;
+      fade=smoothstep(0.,.2,k)*(1.-k);vec4 q=modelViewMatrix*vec4(p,1.);gl_Position=projectionMatrix*q;gl_PointSize=own.y*(.5+k*1.4)*tall*projectionMatrix[1][1]*.5/-q.z;}`,
+    fragmentShader: 'uniform vec3 color;uniform float strength;varying float fade;void main(){float d=max(0.,1.-2.*length(gl_PointCoord-.5));gl_FragColor=vec4(color*strength*fade*d*d,1.);\n#include <colorspace_fragment>\n}',
+  }));
+  points.frustumCulled = false;
+  points.onBeforeRender = renderer => { uniforms.tall.value = renderer.getRenderTarget()?.height ?? renderer.domElement.height; };
+  points.step = t => { uniforms.time.value = t; };
+  points.uniforms = uniforms;
+  return points;
+}
+
+/** Mist that gathers low between things far away. */
+export function mist(w, h, at) {
+  const sheet = new THREE.Mesh(new THREE.PlaneGeometry(w, h).translate(...at), new THREE.MeshBasicMaterial({transparent: true, depthWrite: false, map: drawn(8, 128, (g, wide, tall) => {
+    const shade = g.createLinearGradient(0, 0, 0, tall);
+    for (const [k, alpha] of [[0, 0], [0.45, 0.55], [0.75, 0.95], [1, 1]]) shade.addColorStop(k, `rgba(255,255,255,${alpha})`);
+    g.fillStyle = shade;
+    g.fillRect(0, 0, wide, tall);
+  })}));
+  return sheet;
+}
+
+/** Mountains far away, as flat as paper. `peaks` is a list of [x, height, width], `rough` how uneven they are. */
+export function ridge(build, z, color, peaks, {base = 0, rough = 0.35, parts = 90, wide = 300} = {}) {
+  const shape = new THREE.Shape();
+  shape.moveTo(-wide / 2, -40);
+  for (let i = 0; i <= parts; i++) {
+    const x = (i / parts - 0.5) * wide;
+    let y = base + (noise(x * 0.11 + z) + noise(x * 0.37 + z * 2) * 0.5 + noise(x * 0.9 + z * 3) * 0.25) * rough;
+    for (const [at, tall, spread] of peaks) y += tall * Math.exp(-Math.abs(x - at) / spread) * (1 - 0.25 * Math.exp(-(((x - at) / (spread * 0.22)) ** 2)));
+    shape.lineTo(x, y);
+  }
+  shape.lineTo(wide / 2, -40);
+  return build.add(new THREE.ShapeGeometry(shape), color, [0, 0, z]);
 }
