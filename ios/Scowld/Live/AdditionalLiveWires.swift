@@ -25,7 +25,7 @@ nonisolated struct QwenWire: LiveWire {
     }
 
     func setupMessages(for config: LiveSessionConfig, resumptionHandle: String?) -> [String] {
-        [LiveJSON.string(["type": "session.update", "session": ["modalities": ["text", "audio"], "voice": config.voice,
+        [LiveJSON.string(["type": "session.update", "session": ["modalities": ["text", "audio"], "audio": ["output": ["voice": config.voice]],
             "instructions": config.instructions, "input_audio_transcription": ["model": "qwen3-asr-flash-realtime"],
             "turn_detection": ["type": "server_vad"]]])]
     }

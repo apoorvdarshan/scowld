@@ -49,6 +49,15 @@ final class LiveWireTests: XCTestCase {
         XCTAssertEqual(live.parse(#"{"type":"session.output_audio.delta","delta":"AQI="}"#), [.audio(Data([1, 2]), itemID: nil)])
     }
 
+    // MARK: Qwen and GPT-Live
+
+    func testQwenGetsTheVoiceWhereAlibabaDocumentsIt() throws {
+        let message = try XCTUnwrap(QwenWire(workspace: "w").setupMessages(for: config(.qwen, voice: "Aiden"), resumptionHandle: nil).first)
+        let session = try XCTUnwrap(try json(message)["session"] as? [String: Any])
+        XCTAssertEqual(((session["audio"] as? [String: Any])?["output"] as? [String: Any])?["voice"] as? String, "Aiden")
+        XCTAssertNil(session["voice"], "The field of earlier versions")
+    }
+
     // MARK: Nova Sonic
 
     /// The events have the shape Amazon documents: `contentId` ties a block together.
