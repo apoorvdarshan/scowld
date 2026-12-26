@@ -76,6 +76,7 @@
 "Add your %@ API key in Settings to talk to %@." = "Lägg till din %1$@-API-nyckel i Inställningar för att prata med %2$@.";
 "The microphone isn't available. Check microphone access in Settings." = "Mikrofonen är inte tillgänglig. Kontrollera mikrofonåtkomsten i Inställningar.";
 "Couldn't connect to %@. Check your connection and try again." = "Det gick inte att ansluta till %@. Kontrollera anslutningen och försök igen.";
+"%@ blocked part of the conversation for safety reasons." = "%@ blockerade en del av samtalet av säkerhetsskäl.";
 "The live connection ended." = "Liveanslutningen avslutades.";
 "Connecting to %@..." = "Ansluter till %@...";
 "%@ is talking. Speak to interrupt." = "%@ pratar. Prata för att avbryta.";

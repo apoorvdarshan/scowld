@@ -76,6 +76,7 @@
 "Add your %@ API key in Settings to talk to %@." = "Aggiungi la tua chiave API di %1$@ in Impostazioni per parlare con %2$@.";
 "The microphone isn't available. Check microphone access in Settings." = "Il microfono non è disponibile. Controlla l’accesso al microfono in Impostazioni.";
 "Couldn't connect to %@. Check your connection and try again." = "Impossibile connettersi a %@. Controlla la connessione e riprova.";
+"%@ blocked part of the conversation for safety reasons." = "%@ ha bloccato parte della conversazione per motivi di sicurezza.";
 "The live connection ended." = "La connessione dal vivo è terminata.";
 "Connecting to %@..." = "Connessione a %@...";
 "%@ is talking. Speak to interrupt." = "%@ sta parlando. Parla per interromperla.";

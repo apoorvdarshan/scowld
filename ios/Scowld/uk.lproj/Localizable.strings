@@ -76,6 +76,7 @@
 "Add your %@ API key in Settings to talk to %@." = "Додайте ключ API %1$@ у Параметрах, щоб говорити з %2$@.";
 "The microphone isn't available. Check microphone access in Settings." = "Мікрофон недоступний. Перевірте доступ до мікрофона в Параметрах.";
 "Couldn't connect to %@. Check your connection and try again." = "Не вдалося підключитися до %@. Перевірте з’єднання та спробуйте ще раз.";
+"%@ blocked part of the conversation for safety reasons." = "Сервіс %@ заблокував частину розмови з міркувань безпеки.";
 "The live connection ended." = "Живе з’єднання завершено.";
 "Connecting to %@..." = "Підключення до %@...";
 "%@ is talking. Speak to interrupt." = "%@ говорить. Почніть говорити, щоб перебити.";

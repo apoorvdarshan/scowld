@@ -76,6 +76,7 @@
 "Add your %@ API key in Settings to talk to %@." = "Idagdag ang iyong %1$@ API key sa Settings para makausap si %2$@.";
 "The microphone isn't available. Check microphone access in Settings." = "Hindi available ang mikropono. Tingnan ang access sa mikropono sa Settings.";
 "Couldn't connect to %@. Check your connection and try again." = "Hindi makakonekta sa %@. Tingnan ang iyong koneksyon at subukang muli.";
+"%@ blocked part of the conversation for safety reasons." = "Hinarangan ng %@ ang bahagi ng usapan para sa kaligtasan.";
 "The live connection ended." = "Natapos ang live na koneksyon.";
 "Connecting to %@..." = "Kumokonekta sa %@...";
 "%@ is talking. Speak to interrupt." = "Nagsasalita si %@. Magsalita para sumingit.";

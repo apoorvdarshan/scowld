@@ -58,6 +58,23 @@ final class LiveWireTests: XCTestCase {
         XCTAssertNil(session["voice"], "The field of earlier versions")
     }
 
+    func testGPTLiveDelegatesOnlyWhenAskedAndExplainsASafetyStop() throws {
+        func delegation(_ wire: GPTLiveWire) throws -> [String: Any]? {
+            let message = try XCTUnwrap(wire.setupMessages(for: config(.openaiLive), resumptionHandle: nil).first)
+            return (try json(message)["session"] as? [String: Any])?["delegation"] as? [String: Any]
+        }
+        XCTAssertNil(try delegation(GPTLiveWire()))
+        let responses = try delegation(GPTLiveWire(delegatesReasoning: true))?["responses"] as? [String: Any]
+        XCTAssertEqual(responses?["model"] as? String, "gpt-6-luna")
+
+        let wire = GPTLiveWire()
+        XCTAssertEqual(wire.parse(#"{"type":"session.closed","reason":"expired"}"#), [.closed(nil)])
+        XCTAssertEqual(
+            wire.parse(#"{"type":"session.closed","reason":"content"}"#),
+            [.closed("OpenAI Live blocked part of the conversation for safety reasons.")]
+        )
+    }
+
     // MARK: Nova Sonic
 
     /// The events have the shape Amazon documents: `contentId` ties a block together.

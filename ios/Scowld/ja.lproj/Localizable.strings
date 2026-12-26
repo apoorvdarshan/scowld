@@ -76,6 +76,7 @@
 "Add your %@ API key in Settings to talk to %@." = "%2$@と話すには、設定で%1$@ APIキーを追加してください。";
 "The microphone isn't available. Check microphone access in Settings." = "マイクを使用できません。設定でマイクへのアクセスを確認してください。";
 "Couldn't connect to %@. Check your connection and try again." = "%@に接続できませんでした。接続を確認して、もう一度お試しください。";
+"%@ blocked part of the conversation for safety reasons." = "安全上の理由により、%@が会話の一部をブロックしました。";
 "The live connection ended." = "ライブ接続が終了しました。";
 "Connecting to %@..." = "%@に接続中...";
 "%@ is talking. Speak to interrupt." = "%@が話しています。話しかけると割り込めます。";

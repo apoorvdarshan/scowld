@@ -44,6 +44,16 @@ nonisolated struct QwenWire: LiveWire {
     }
 }
 
+nonisolated private extension AIProvider {
+    /// Shown when the provider's safety checks step in.
+    var safetyNote: String {
+        String.localizedStringWithFormat(
+            NSLocalizedString("%@ blocked part of the conversation for safety reasons.", comment: "A provider's safety checks stepped in"),
+            shortName
+        )
+    }
+}
+
 nonisolated struct GPTLiveWire: LiveWire {
     static let delegationKey = "scowld.gptLive.responsesDelegation"
     var delegatesReasoning = false
@@ -62,7 +72,7 @@ nonisolated struct GPTLiveWire: LiveWire {
             "audio": ["format": ["type": "audio/pcm", "rate": 24000], "output": ["voice": config.voice]]
         ]
         if delegatesReasoning {
-            session["delegation"] = ["type": "responses", "responses": ["model": "gpt-5.6-luna", "tools": []]]
+            session["delegation"] = ["type": "responses", "responses": ["model": "gpt-6-luna", "tools": []]]
         }
         return [LiveJSON.string(["type": "session.start", "event_id": UUID().uuidString, "session": session])]
 
@@ -86,7 +96,7 @@ nonisolated struct GPTLiveWire: LiveWire {
         case "session.input_transcript.delta": return [.userText(delta, replacing: false)]
         case "session.output_transcript.delta": return [.assistantText(delta)]
         case "error": return OpenAIRealtimeWire.parseRealtimeEvent(message)
-        case "session.closed": return [.closed(nil)]
+        case "session.closed": return [.closed(json["reason"] as? String == "content" ? AIProvider.openaiLive.safetyNote : nil)]
         default: return []
         }
     }

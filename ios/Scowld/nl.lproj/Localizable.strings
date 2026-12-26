@@ -76,6 +76,7 @@
 "Add your %@ API key in Settings to talk to %@." = "Voeg je %1$@-API-sleutel toe in Instellingen om met %2$@ te praten.";
 "The microphone isn't available. Check microphone access in Settings." = "De microfoon is niet beschikbaar. Controleer de microfoontoegang in Instellingen.";
 "Couldn't connect to %@. Check your connection and try again." = "Kan geen verbinding maken met %@. Controleer je verbinding en probeer het opnieuw.";
+"%@ blocked part of the conversation for safety reasons." = "%@ heeft een deel van het gesprek om veiligheidsredenen geblokkeerd.";
 "The live connection ended." = "De liveverbinding is beëindigd.";
 "Connecting to %@..." = "Verbinden met %@...";
 "%@ is talking. Speak to interrupt." = "%@ praat. Spreek om haar te onderbreken.";
