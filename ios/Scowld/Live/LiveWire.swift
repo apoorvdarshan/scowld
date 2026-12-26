@@ -8,6 +8,9 @@ nonisolated struct LiveSessionConfig: Sendable, Equatable {
     let voice: String
     let apiKey: String
     let instructions: String
+    /// The app's code for the language of the replies, if one is set. The instructions name
+    /// it too; this is for providers that have to know it to hear the user right.
+    var language: String?
     var allowsInterruption = true
 }
 
@@ -418,12 +421,20 @@ nonisolated struct ElevenRealtimeWire: LiveWire {
         request.httpMethod = "POST"
         request.setValue(config.apiKey, forHTTPHeaderField: "xi-api-key")
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        var input: [String: Any] = [
+            "format": ["type": "audio/pcm", "rate": 24000],
+            "turn_detection": ["type": "semantic_vad", "eagerness": "medium", "interrupt_response": config.allowsInterruption],
+        ]
+        if let language = config.language {
+            // Without it ElevenLabs expects English.
+            input["transcription"] = ["language": ["zh-TW": "zh", "tl": "fil"][language] ?? language]
+        }
         request.httpBody = Data(LiveJSON.string(["session": [
             "type": "realtime", "model": config.model, "instructions": config.instructions,
             "output_modalities": ["audio"],
-            "audio": ["input": ["format": ["type": "audio/pcm", "rate": 24000],
-                                "turn_detection": ["type": "semantic_vad", "eagerness": "medium"]],
-                      "output": ["format": ["type": "audio/pcm"], "voice": config.voice]],
+            "audio": ["input": input, "output": ["format": ["type": "audio/pcm"], "voice": config.voice]],
+            // Without it ElevenLabs hangs up after ten minutes.
+            "max_duration_seconds": 3600,
         ]]).utf8)
         return request
     }
@@ -433,15 +444,45 @@ nonisolated struct ElevenRealtimeWire: LiveWire {
     }
 
     func authorizedRequest(for config: LiveSessionConfig, session: URLSession = .shared) async throws -> URLRequest {
-        let (data, response) = try await session.data(for: credentialRequest(for: config))
+        var (data, response) = try await session.data(for: credentialRequest(for: config))
+        if config.language != nil, [400, 422].contains((response as? HTTPURLResponse)?.statusCode) {
+            // ElevenLabs doesn't say which language codes it takes. One it refuses is left
+            // out, since the instructions name the language as well.
+            var config = config
+            config.language = nil
+            (data, response) = try await session.data(for: credentialRequest(for: config))
+        }
         guard let http = response as? HTTPURLResponse else { throw LiveSocketError.unexpectedMessage }
-        guard (200..<300).contains(http.statusCode) else { throw LiveSocketError.refused(statusCode: http.statusCode) }
+        guard (200..<300).contains(http.statusCode) else { throw Self.refusal(statusCode: http.statusCode, body: data) }
         struct Secret: Decodable { let value: String }
         let secret = try JSONDecoder().decode(Secret.self, from: data)
         guard !secret.value.isEmpty else { throw LiveSocketError.unexpectedMessage }
         var request = request(for: config)
         request.setValue("realtime, openai-insecure-api-key.\(secret.value)", forHTTPHeaderField: "Sec-WebSocket-Protocol")
         return request
+    }
+
+    /// The voices come from ElevenLabs' Voice Library, which its API only opens to paid accounts.
+    static var paidPlanNote: String {
+        NSLocalizedString("ElevenLabs voices need a paid ElevenLabs plan. Free accounts can't use them in other apps.", comment: "ElevenLabs plan requirement")
+    }
+
+    /// How ElevenLabs may say that an account can't use a voice.
+    private static let paidPlanCodes: Set = [
+        "payment_required", "subscription_required", "feature_not_available", "voice_access_denied", "voice_not_found",
+    ]
+
+    /// Why ElevenLabs refused a session, from the explanation in its answer.
+    static func refusal(statusCode: Int, body: Data) -> LiveSocketError {
+        let detail = LiveJSON.object(String(decoding: body, as: UTF8.self))?["detail"] as? [String: Any]
+        let code = detail?["code"] as? String ?? ""
+        if paidPlanCodes.contains(code) || (statusCode == 402 && code != "insufficient_credits") {
+            return .closed(paidPlanNote)
+        }
+        guard code != "invalid_api_key", let message = detail?["message"] as? String, !message.isEmpty else {
+            return .refused(statusCode: statusCode)
+        }
+        return .closed(message)
     }
 
     func setupMessages(for config: LiveSessionConfig, resumptionHandle: String?) -> [String] { [] }
@@ -452,7 +493,11 @@ nonisolated struct ElevenRealtimeWire: LiveWire {
         realtime.truncateMessage(itemID: itemID, audioEndMs: audioEndMs)
     }
     func parse(_ message: String) -> [LiveEvent] {
-        if LiveJSON.object(message)?["type"] as? String == "session.created" { return [.ready] }
+        let json = LiveJSON.object(message)
+        if json?["type"] as? String == "session.created" { return [.ready] }
+        if let code = (json?["error"] as? [String: Any])?["code"] as? String, Self.paidPlanCodes.contains(code) {
+            return [.closed(Self.paidPlanNote)]
+        }
         return realtime.parse(message)
     }
 }

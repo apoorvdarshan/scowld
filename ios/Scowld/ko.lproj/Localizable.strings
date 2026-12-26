@@ -76,6 +76,7 @@
 "Add your %@ API key in Settings to talk to %@." = "%2$@와(과) 대화하려면 설정에서 %1$@ API 키를 추가하세요.";
 "The microphone isn't available. Check microphone access in Settings." = "마이크를 사용할 수 없습니다. 설정에서 마이크 접근 권한을 확인하세요.";
 "Couldn't connect to %@. Check your connection and try again." = "%@에 연결할 수 없습니다. 연결을 확인하고 다시 시도하세요.";
+"ElevenLabs voices need a paid ElevenLabs plan. Free accounts can't use them in other apps." = "ElevenLabs 음성을 사용하려면 ElevenLabs 유료 요금제가 필요합니다. 무료 계정은 다른 앱에서 이 음성을 사용할 수 없습니다.";
 "%@ blocked part of the conversation for safety reasons." = "%@에서 안전상의 이유로 대화의 일부를 차단했습니다.";
 "The live connection ended." = "실시간 연결이 종료되었습니다.";
 "Connecting to %@..." = "%@에 연결하는 중...";

@@ -527,6 +527,9 @@ struct SettingsView: View {
             settingsInfoRow(title: message, systemImage: "exclamationmark.triangle.fill", color: .red)
         }
 
+        if selectedAIProvider == .elevenlabs {
+            settingsInfoRow(title: ElevenRealtimeWire.paidPlanNote, systemImage: "creditcard")
+        }
         if selectedAIProvider == .qwen {
             TextField("Model Studio Workspace ID (Singapore)", text: $qwenWorkspace)
                 .textInputAutocapitalization(.never)

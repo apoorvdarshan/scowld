@@ -76,6 +76,7 @@
 "Add your %@ API key in Settings to talk to %@." = "Ajoutez votre clé API %1$@ dans Réglages pour parler à %2$@.";
 "The microphone isn't available. Check microphone access in Settings." = "Le micro n’est pas disponible. Vérifiez l’accès au micro dans Réglages.";
 "Couldn't connect to %@. Check your connection and try again." = "Impossible de se connecter à %@. Vérifiez votre connexion et réessayez.";
+"ElevenLabs voices need a paid ElevenLabs plan. Free accounts can't use them in other apps." = "Les voix ElevenLabs nécessitent un abonnement ElevenLabs payant. Les comptes gratuits ne peuvent pas les utiliser dans d’autres apps.";
 "%@ blocked part of the conversation for safety reasons." = "%@ a bloqué une partie de la conversation pour des raisons de sécurité.";
 "The live connection ended." = "La connexion en direct s’est terminée.";
 "Connecting to %@..." = "Connexion à %@...";

@@ -76,6 +76,7 @@
 "Add your %@ API key in Settings to talk to %@." = "เพิ่มคีย์ API ของ %1$@ ในการตั้งค่าเพื่อคุยกับ %2$@";
 "The microphone isn't available. Check microphone access in Settings." = "ไมโครโฟนไม่พร้อมใช้งาน ตรวจสอบการเข้าถึงไมโครโฟนในการตั้งค่า";
 "Couldn't connect to %@. Check your connection and try again." = "เชื่อมต่อกับ %@ ไม่ได้ ตรวจสอบการเชื่อมต่อแล้วลองอีกครั้ง";
+"ElevenLabs voices need a paid ElevenLabs plan. Free accounts can't use them in other apps." = "เสียงของ ElevenLabs ต้องใช้แพ็กเกจแบบชำระเงินของ ElevenLabs บัญชีฟรีใช้เสียงเหล่านี้ในแอปอื่นไม่ได้";
 "%@ blocked part of the conversation for safety reasons." = "%@ บล็อกบางส่วนของการสนทนาด้วยเหตุผลด้านความปลอดภัย";
 "The live connection ended." = "การเชื่อมต่อแบบสดสิ้นสุดแล้ว";
 "Connecting to %@..." = "กำลังเชื่อมต่อกับ %@...";

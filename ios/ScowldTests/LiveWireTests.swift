@@ -40,13 +40,88 @@ final class LiveWireTests: XCTestCase {
         XCTAssertThrowsError(try QwenWire(workspace: "example.com/").request(for: config(.qwen)))
         XCTAssertEqual(qwen.parse(#"{"type":"session.updated"}"#), [.ready])
         XCTAssertEqual(qwen.imageMessages(Data([1])).count, 1)
-        for provider: AIProvider in [.nova, .lfm, .openaiLive] {
+        for provider: AIProvider in [.nova, .lfm, .openaiLive, .elevenlabs] {
             XCTAssertEqual(provider.cameraSupport, .unsupported)
             XCTAssertTrue(provider.wire.imageMessages(Data([1])).isEmpty)
         }
         let live = GPTLiveWire()
         XCTAssertEqual(live.request(for: config(.openaiLive)).url?.path, "/v1/live/sessions")
         XCTAssertEqual(live.parse(#"{"type":"session.output_audio.delta","delta":"AQI="}"#), [.audio(Data([1, 2]), itemID: nil)])
+    }
+
+    // MARK: ElevenLabs
+
+    func testElevenLabsExpectsTheChosenLanguageAndLongConversations() throws {
+        func session(language: String? = nil, allowsInterruption: Bool = true) throws -> [String: Any] {
+            var config = config(.elevenlabs)
+            config.language = language
+            config.allowsInterruption = allowsInterruption
+            let body = try XCTUnwrap(ElevenRealtimeWire().credentialRequest(for: config).httpBody)
+            return try XCTUnwrap(try json(String(decoding: body, as: UTF8.self))["session"] as? [String: Any])
+        }
+        func interrupts(_ session: [String: Any]) -> Bool? {
+            let input = (session["audio"] as? [String: Any])?["input"] as? [String: Any]
+            return (input?["turn_detection"] as? [String: Any])?["interrupt_response"] as? Bool
+        }
+        XCTAssertEqual(try session()["max_duration_seconds"] as? Int, 3600, "ElevenLabs' own limit is ten minutes")
+        XCTAssertEqual(try interrupts(session()), true)
+        XCTAssertEqual(try interrupts(session(allowsInterruption: false)), false)
+
+        XCTAssertNil(elevenLanguage(in: try session()))
+        XCTAssertEqual(elevenLanguage(in: try session(language: "de")), "de")
+        // ElevenLabs has its own codes for these two.
+        XCTAssertEqual(elevenLanguage(in: try session(language: "zh-TW")), "zh")
+        XCTAssertEqual(elevenLanguage(in: try session(language: "tl")), "fil")
+    }
+
+    func testElevenLabsConnectsWithoutALanguageItRefuses() async throws {
+        StubURLProtocol.install { _ in
+            StubURLProtocol.requests.count == 1
+                ? .json(["detail": ["code": "invalid_parameters", "message": "Unknown language"]], status: 422)
+                : .json(["value": "secret"])
+        }
+        addTeardownBlock { StubURLProtocol.uninstall() }
+        var config = config(.elevenlabs)
+        config.language = "th"
+        let request = try await ElevenRealtimeWire().authorizedRequest(for: config)
+
+        XCTAssertEqual(request.url?.absoluteString, "wss://api.elevenlabs.io/v1/convai/realtime")
+        XCTAssertEqual(request.value(forHTTPHeaderField: "Sec-WebSocket-Protocol"), "realtime, openai-insecure-api-key.secret")
+        let sessions = StubURLProtocol.requests.compactMap { $0.json["session"] as? [String: Any] }
+        XCTAssertEqual(sessions.map(elevenLanguage), ["th", nil])
+    }
+
+    /// ElevenLabs only opens its Voice Library, where the voices come from, to paid accounts.
+    func testElevenLabsSaysWhenAPaidPlanIsNeeded() async throws {
+        func refusal(_ status: Int, _ body: String) -> String? {
+            ElevenRealtimeWire.refusal(statusCode: status, body: Data(body.utf8)).errorDescription
+        }
+        let paidPlan = "ElevenLabs voices need a paid ElevenLabs plan. Free accounts can't use them in other apps."
+        XCTAssertEqual(refusal(402, "{}"), paidPlan)
+        for code in ["payment_required", "subscription_required", "feature_not_available", "voice_access_denied", "voice_not_found"] {
+            XCTAssertEqual(refusal(403, #"{"detail":{"code":"\#(code)","message":"No"}}"#), paidPlan, code)
+        }
+        XCTAssertEqual(ElevenRealtimeWire().parse(#"{"type":"error","error":{"code":"voice_access_denied","message":"No"}}"#), [.closed(paidPlan)])
+
+        // Anything else keeps its own explanation.
+        XCTAssertEqual(refusal(402, #"{"detail":{"code":"insufficient_credits","message":"You are out of credits."}}"#), "You are out of credits.")
+        XCTAssertEqual(refusal(401, #"{"detail":{"code":"invalid_api_key","message":"Invalid API key"}}"#), "The provider rejected the API key (HTTP 401). Check it in Settings.")
+        XCTAssertEqual(refusal(500, "Oops"), "The provider refused the connection (HTTP 500).")
+        XCTAssertEqual(ElevenRealtimeWire().parse(#"{"type":"error","error":{"message":"Busy"}}"#), [.error("Busy")])
+
+        StubURLProtocol.install { _ in .json(["detail": ["code": "subscription_required", "message": "No"]], status: 403) }
+        addTeardownBlock { StubURLProtocol.uninstall() }
+        do {
+            _ = try await ElevenRealtimeWire().authorizedRequest(for: config(.elevenlabs))
+            XCTFail("A refused session doesn't connect")
+        } catch {
+            XCTAssertEqual(error.localizedDescription, paidPlan)
+        }
+    }
+
+    private func elevenLanguage(in session: [String: Any]) -> String? {
+        let input = (session["audio"] as? [String: Any])?["input"] as? [String: Any]
+        return (input?["transcription"] as? [String: Any])?["language"] as? String
     }
 
     // MARK: Qwen and GPT-Live

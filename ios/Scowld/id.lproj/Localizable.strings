@@ -76,6 +76,7 @@
 "Add your %@ API key in Settings to talk to %@." = "Tambahkan kunci API %1$@ Anda di Pengaturan untuk berbicara dengan %2$@.";
 "The microphone isn't available. Check microphone access in Settings." = "Mikrofon tidak tersedia. Periksa akses mikrofon di Pengaturan.";
 "Couldn't connect to %@. Check your connection and try again." = "Tidak dapat terhubung ke %@. Periksa koneksi Anda dan coba lagi.";
+"ElevenLabs voices need a paid ElevenLabs plan. Free accounts can't use them in other apps." = "Suara ElevenLabs memerlukan paket ElevenLabs berbayar. Akun gratis tidak dapat menggunakannya di aplikasi lain.";
 "%@ blocked part of the conversation for safety reasons." = "%@ memblokir sebagian percakapan karena alasan keamanan.";
 "The live connection ended." = "Koneksi langsung berakhir.";
 "Connecting to %@..." = "Menghubungkan ke %@...";

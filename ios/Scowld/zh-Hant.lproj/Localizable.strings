@@ -76,6 +76,7 @@
 "Add your %@ API key in Settings to talk to %@." = "在「設定」中加入你的 %1$@ API 金鑰，即可與%2$@對話。";
 "The microphone isn't available. Check microphone access in Settings." = "麥克風無法使用。請在「設定」中檢查麥克風權限。";
 "Couldn't connect to %@. Check your connection and try again." = "無法連線至 %@。請檢查網路連線後再試一次。";
+"ElevenLabs voices need a paid ElevenLabs plan. Free accounts can't use them in other apps." = "ElevenLabs 語音需要 ElevenLabs 付費方案。免費帳號無法在其他 App 中使用這些語音。";
 "%@ blocked part of the conversation for safety reasons." = "%@ 基於安全考量封鎖了部分對話。";
 "The live connection ended." = "即時連線已結束。";
 "Connecting to %@..." = "正在連線至 %@...";

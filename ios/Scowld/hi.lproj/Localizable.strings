@@ -76,6 +76,7 @@
 "Add your %@ API key in Settings to talk to %@." = "%2$@ से बात करने के लिए सेटिंग्स में अपनी %1$@ API key जोड़ें।";
 "The microphone isn't available. Check microphone access in Settings." = "माइक्रोफ़ोन उपलब्ध नहीं है। सेटिंग्स में माइक्रोफ़ोन एक्सेस जाँचें।";
 "Couldn't connect to %@. Check your connection and try again." = "%@ से कनेक्ट नहीं हो सका। अपना कनेक्शन जाँचें और फिर से कोशिश करें।";
+"ElevenLabs voices need a paid ElevenLabs plan. Free accounts can't use them in other apps." = "ElevenLabs की आवाज़ों के लिए ElevenLabs का पेड प्लान चाहिए। मुफ़्त अकाउंट इन्हें दूसरे ऐप में इस्तेमाल नहीं कर सकते।";
 "%@ blocked part of the conversation for safety reasons." = "%@ ने सुरक्षा कारणों से बातचीत का एक हिस्सा रोक दिया।";
 "The live connection ended." = "लाइव कनेक्शन समाप्त हो गया।";
 "Connecting to %@..." = "%@ से कनेक्ट हो रहा है...";

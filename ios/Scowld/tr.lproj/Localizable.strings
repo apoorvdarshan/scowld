@@ -76,6 +76,7 @@
 "Add your %@ API key in Settings to talk to %@." = "%2$@ ile konuşmak için Ayarlar’a %1$@ API anahtarınızı ekleyin.";
 "The microphone isn't available. Check microphone access in Settings." = "Mikrofon kullanılamıyor. Ayarlar’da mikrofon erişimini kontrol edin.";
 "Couldn't connect to %@. Check your connection and try again." = "%@ ile bağlantı kurulamadı. Bağlantınızı kontrol edip tekrar deneyin.";
+"ElevenLabs voices need a paid ElevenLabs plan. Free accounts can't use them in other apps." = "ElevenLabs sesleri için ücretli bir ElevenLabs planı gerekir. Ücretsiz hesaplar bu sesleri başka uygulamalarda kullanamaz.";
 "%@ blocked part of the conversation for safety reasons." = "%@, güvenlik nedeniyle konuşmanın bir bölümünü engelledi.";
 "The live connection ended." = "Canlı bağlantı sona erdi.";
 "Connecting to %@..." = "%@ ile bağlanılıyor...";
