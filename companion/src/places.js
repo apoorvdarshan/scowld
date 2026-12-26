@@ -5,7 +5,8 @@ import {court} from './places/court.js';
 import {deck} from './places/deck.js';
 import {den} from './places/den.js';
 import {greenhouse} from './places/greenhouse.js';
+import {office} from './places/office.js';
 import {rooftop} from './places/rooftop.js';
 import {room} from './places/room.js';
 
-export const PLACES = {room, rooftop, greenhouse, deck, den, court};
+export const PLACES = {room, rooftop, greenhouse, deck, den, court, office};
