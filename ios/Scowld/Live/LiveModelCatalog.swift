@@ -25,6 +25,10 @@ nonisolated enum LiveModelCatalog {
             var request = URLRequest(url: URL(string: "https://api.x.ai/v1/models")!)
             request.setValue("Bearer \(apiKey)", forHTTPHeaderField: "Authorization")
             return request
+        case .meta:
+            var request = URLRequest(url: URL(string: "https://api.meta.ai/v1/models")!)
+            request.setValue("Bearer \(apiKey)", forHTTPHeaderField: "Authorization")
+            return request
         }
     }
 
@@ -44,7 +48,8 @@ nonisolated enum LiveModelCatalog {
                       (model["supportedGenerationMethods"] as? [String])?.contains("bidiGenerateContent") == true else { return nil }
                 return name.hasPrefix("models/") ? String(name.dropFirst("models/".count)) : name
             }
-            .filter { $0.hasPrefix("gemini-") && ($0.contains("-live") || $0.contains("-native-audio")) }
+            // The duplex model only runs on another endpoint.
+            .filter { $0.hasPrefix("gemini-") && ($0.contains("-live") || $0.contains("-native-audio")) && !$0.contains("-duplex") }
         case .openai:
             let models = json["data"] as? [[String: Any]] ?? []
             ids = models.compactMap { model in
@@ -62,6 +67,9 @@ nonisolated enum LiveModelCatalog {
         case .xai:
             let models = (json["data"] ?? json["models"]) as? [[String: Any]] ?? []
             ids = models.compactMap { $0["id"] as? String }.filter { $0.hasPrefix("grok-voice") }
+        case .meta:
+            let models = json["data"] as? [[String: Any]] ?? []
+            ids = models.compactMap { $0["id"] as? String }.filter { $0.hasPrefix("muse-realtime-voice") }
         }
         let retired = provider.retiredModels
         return Set(ids).filter { id in

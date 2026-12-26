@@ -81,9 +81,10 @@ meanwhile. A cache saved on `main` is visible to every run.
   provider/model/voice/language preferences and their defaults (a removed
   provider falls back to Gemini), the one-time cleanup of removed providers'
   keys and settings, the provider catalog (models, voices, camera support,
-  Keychain keys that match earlier versions), each provider's live protocol
-  (Gemini Live, OpenAI Realtime and xAI Grok Voice: connection request, session
-  setup, audio, text and image input, server events) and the Scowld Premium wire
+  Keychain keys that match earlier versions, voices of both genders, retired models
+  that lead to current ones), each provider's live protocol
+  (connection request, session setup, audio, text and image input, server events,
+  and what ElevenLabs and Meta say when they refuse a session) and the Scowld Premium wire
   (`LiveWireTests`: Gemini Live through Scowld's relay, and its notices), the
   live session (setup before input, message order, only the latest seconds of
   speech wait for the connection, Gemini's resumption handle, a dropped

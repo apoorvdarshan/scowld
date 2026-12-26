@@ -14,7 +14,7 @@ body:
       label: Area
       multiple: true
       options:
-        - Live conversation and providers (Gemini Live, OpenAI Realtime, xAI Grok Voice)
+        - Live conversation and providers
         - Voices and hands-free wake mode
         - Avatar and character
         - Vision (camera)

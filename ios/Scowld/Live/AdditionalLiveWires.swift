@@ -25,7 +25,7 @@ nonisolated struct QwenWire: LiveWire {
     }
 
     func setupMessages(for config: LiveSessionConfig, resumptionHandle: String?) -> [String] {
-        [LiveJSON.string(["type": "session.update", "session": ["modalities": ["text", "audio"], "voice": config.voice,
+        [LiveJSON.string(["type": "session.update", "session": ["modalities": ["text", "audio"], "audio": ["output": ["voice": config.voice]],
             "instructions": config.instructions, "input_audio_transcription": ["model": "qwen3-asr-flash-realtime"],
             "turn_detection": ["type": "server_vad"]]])]
     }
@@ -44,12 +44,23 @@ nonisolated struct QwenWire: LiveWire {
     }
 }
 
+nonisolated private extension AIProvider {
+    /// Shown when the provider's safety checks step in.
+    var safetyNote: String {
+        String.localizedStringWithFormat(
+            NSLocalizedString("%@ blocked part of the conversation for safety reasons.", comment: "A provider's safety checks stepped in"),
+            shortName
+        )
+    }
+}
+
 nonisolated struct GPTLiveWire: LiveWire {
     static let delegationKey = "scowld.gptLive.responsesDelegation"
     var delegatesReasoning = false
     let inputSampleRate = 24_000.0
     let outputSampleRate = 24_000.0
     let waitsForSetupAcknowledgement = true
+    let needsContinuousAudio = true
     func request(for config: LiveSessionConfig) -> URLRequest {
         var request = URLRequest(url: URL(string: "wss://api.openai.com/v1/live/sessions")!)
         request.setValue("Bearer \(config.apiKey)", forHTTPHeaderField: "Authorization")
@@ -61,7 +72,7 @@ nonisolated struct GPTLiveWire: LiveWire {
             "audio": ["format": ["type": "audio/pcm", "rate": 24000], "output": ["voice": config.voice]]
         ]
         if delegatesReasoning {
-            session["delegation"] = ["type": "responses", "responses": ["model": "gpt-5.6-luna", "tools": []]]
+            session["delegation"] = ["type": "responses", "responses": ["model": "gpt-6-luna", "tools": []]]
         }
         return [LiveJSON.string(["type": "session.start", "event_id": UUID().uuidString, "session": session])]
 
@@ -85,8 +96,90 @@ nonisolated struct GPTLiveWire: LiveWire {
         case "session.input_transcript.delta": return [.userText(delta, replacing: false)]
         case "session.output_transcript.delta": return [.assistantText(delta)]
         case "error": return OpenAIRealtimeWire.parseRealtimeEvent(message)
-        case "session.closed": return [.closed(nil)]
+        case "session.closed": return [.closed(json["reason"] as? String == "content" ? AIProvider.openaiLive.safetyNote : nil)]
         default: return []
         }
+    }
+}
+
+/// Meta's Muse Realtime Voice. The events carry OpenAI's names, each in an envelope, and
+/// the first message holds the key and all settings, which can't change afterwards.
+nonisolated final class MetaVoiceWire: LiveWire, @unchecked Sendable {
+    let inputSampleRate = 24_000.0
+    let outputSampleRate = 24_000.0
+    let waitsForSetupAcknowledgement = true
+    let needsContinuousAudio = true
+    // Only the serial receive loop accesses the following state.
+    private var isCreated = false
+    private var isReplyCutOff = false
+
+    private func event(_ type: String, _ fields: [String: Any] = [:]) -> String {
+        LiveJSON.string(["event_id": UUID().uuidString, "type": type, "message": fields.merging(["type": type]) { _, type in type }])
+    }
+
+    func request(for config: LiveSessionConfig) -> URLRequest {
+        URLRequest(url: URL(string: "wss://api.meta.ai/v1/voice/realtime")!)
+    }
+
+    func setupMessages(for config: LiveSessionConfig, resumptionHandle: String?) -> [String] {
+        let format: [String: Any] = ["type": "audio/pcm", "rate": 24_000]
+        return [LiveJSON.string([
+            "model": config.model,
+            "authorization": ["access_token": config.apiKey],
+            "session": [
+                "instructions": config.instructions,
+                "audio": [
+                    "input": [
+                        "format": format,
+                        "turn_detection": ["create_response": true, "vad_settings": ["type": "native_vad", "endpointing_delay_ms": 600]],
+                    ],
+                    "output": ["format": format, "voice": config.voice],
+                ],
+            ],
+        ])]
+    }
+
+    func audioMessage(_ pcm16: Data) -> String {
+        event("input_audio_buffer.append", ["audio": pcm16.base64EncodedString()])
+    }
+
+    /// Meta takes no text from the user, only instructions on what to say next.
+    func textMessages(_ text: String, image: Data?) -> [String] {
+        let item: [String: Any] = ["type": "instruction", "role": "developer", "content": [["type": "input_text", "text": text]]]
+        return [event("conversation.item.create", ["item": item]), event("response.create")]
+    }
+
+    func imageMessages(_ jpeg: Data) -> [String] { [] }
+
+    /// Meta works out by itself how much of a reply was heard.
+    func truncateMessage(itemID: String, audioEndMs: Int) -> String? { nil }
+
+    func parse(_ message: String) -> [LiveEvent] {
+        guard let envelope = LiveJSON.object(message), let type = envelope["type"] as? String else { return [] }
+        let event = envelope["message"] as? [String: Any] ?? [:]
+        switch type {
+        case "session.created":
+            isCreated = true
+            return [.ready]
+        case "response.created":
+            isReplyCutOff = false
+            return []
+        case "input_audio_buffer.speech_started":
+            isReplyCutOff = true
+        case "response.output_audio.delta", "response.output_audio_transcript.delta":
+            // The rest of a reply that the user spoke over is still on its way.
+            if isReplyCutOff { return [] }
+        case "safety_violation":
+            return [.error(AIProvider.meta.safetyNote)]
+        case "error":
+            let error = event["error"] as? [String: Any]
+            if let reason = error?["message"] as? String, !isCreated || error?["type"] as? String == "rate_limit_error" {
+                // Meta hangs up after these, without repeating the reason.
+                return [.closed(reason)]
+            }
+        default:
+            break
+        }
+        return OpenAIRealtimeWire.realtimeEvents(event)
     }
 }

@@ -1,6 +1,6 @@
 # Contributing to Scowld
 
-Thanks for your interest in contributing! Scowld is an open-source iOS AI companion with an animated VRM character, hands-free wake mode, and bring-your-own-key (BYOK) live voice providers (Google Gemini Live, OpenAI Realtime, xAI Grok Voice).
+Thanks for your interest in contributing! Scowld is an open-source iOS AI companion with an animated VRM character, hands-free wake mode, and bring-your-own-key (BYOK) live voice providers (see the [table in the README](README.md#live-voice-providers)).
 
 This guide covers how to report issues, propose changes, and get the project running locally.
 

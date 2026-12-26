@@ -75,6 +75,10 @@
 "Add your %@ API key in Settings to talk to %@." = "Thêm khóa API %1$@ của bạn trong Cài đặt để trò chuyện với %2$@.";
 "The microphone isn't available. Check microphone access in Settings." = "Micrô không khả dụng. Kiểm tra quyền truy cập micrô trong Cài đặt.";
 "Couldn't connect to %@. Check your connection and try again." = "Không thể kết nối với %@. Kiểm tra kết nối của bạn và thử lại.";
+"ElevenLabs voices need a paid ElevenLabs plan. Free accounts can't use them in other apps." = "Giọng nói của ElevenLabs cần gói ElevenLabs trả phí. Tài khoản miễn phí không thể dùng các giọng này trong ứng dụng khác.";
+"%@ blocked part of the conversation for safety reasons." = "%@ đã chặn một phần cuộc trò chuyện vì lý do an toàn.";
+"Think longer about harder questions" = "Suy nghĩ lâu hơn với câu hỏi khó";
+"Those answers take longer, and Google may charge for the extra thinking." = "Những câu trả lời đó mất nhiều thời gian hơn và Google có thể tính phí cho phần suy nghĩ thêm.";
 "The live connection ended." = "Kết nối trực tiếp đã kết thúc.";
 "Connecting to %@..." = "Đang kết nối với %@...";
 "%@ is talking. Speak to interrupt." = "%@ đang nói. Hãy nói để ngắt lời.";

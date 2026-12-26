@@ -75,6 +75,10 @@
 "Add your %@ API key in Settings to talk to %@." = "أضف مفتاح %1$@ API في الإعدادات للتحدث إلى %2$@.";
 "The microphone isn't available. Check microphone access in Settings." = "الميكروفون غير متاح. تحقق من إذن الوصول إلى الميكروفون في الإعدادات.";
 "Couldn't connect to %@. Check your connection and try again." = "تعذّر الاتصال بـ %@. تحقق من اتصالك وحاول مرة أخرى.";
+"ElevenLabs voices need a paid ElevenLabs plan. Free accounts can't use them in other apps." = "تتطلب أصوات ElevenLabs خطة مدفوعة من ElevenLabs. لا يمكن للحسابات المجانية استخدامها في تطبيقات أخرى.";
+"%@ blocked part of the conversation for safety reasons." = "حظر %@ جزءًا من المحادثة لأسباب تتعلق بالسلامة.";
+"Think longer about harder questions" = "التفكير لوقت أطول في الأسئلة الصعبة";
+"Those answers take longer, and Google may charge for the extra thinking." = "تستغرق هذه الإجابات وقتًا أطول، وقد تحتسب Google رسومًا على التفكير الإضافي.";
 "The live connection ended." = "انتهى الاتصال المباشر.";
 "Connecting to %@..." = "جارٍ الاتصال بـ %@...";
 "%@ is talking. Speak to interrupt." = "الكلام الآن لـ %@. تحدّث للمقاطعة.";

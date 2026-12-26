@@ -8,6 +8,9 @@ nonisolated struct LiveSessionConfig: Sendable, Equatable {
     let voice: String
     let apiKey: String
     let instructions: String
+    /// The app's code for the language of the replies, if one is set. The instructions name
+    /// it too; this is for providers that have to know it to hear the user right.
+    var language: String?
     var allowsInterruption = true
 }
 
@@ -52,6 +55,9 @@ nonisolated protocol LiveWire: Sendable {
     var outputSampleRate: Double { get }
     /// Whether the session is ready only after the provider acknowledges the setup.
     var waitsForSetupAcknowledgement: Bool { get }
+    /// Whether the provider expects audio all the time, so that even a preview without a
+    /// microphone has to send silence.
+    var needsContinuousAudio: Bool { get }
 
     func request(for config: LiveSessionConfig) throws -> URLRequest
     func setupMessages(for config: LiveSessionConfig, resumptionHandle: String?) -> [String]
@@ -67,6 +73,8 @@ nonisolated protocol LiveWire: Sendable {
 }
 
 nonisolated extension LiveWire {
+    var needsContinuousAudio: Bool { false }
+
     /// Native transports (Bedrock and on-device inference) do not open WebSockets.
     func request(for config: LiveSessionConfig) throws -> URLRequest { throw LiveSocketError.unexpectedMessage }
 }
@@ -115,13 +123,14 @@ nonisolated struct ScowldPremiumWire: LiveWire {
 nonisolated extension AIProvider {
     var wire: any LiveWire {
         switch self {
-        case .gemini: GeminiLiveWire()
+        case .gemini: GeminiLiveWire(thinks: UserDefaults.standard.bool(forKey: GeminiLiveWire.thinkingKey))
         case .openai: OpenAIRealtimeWire()
         case .xai: XAIVoiceWire()
         case .qwen: QwenWire(workspace: UserDefaults.standard.string(forKey: QwenWire.workspaceKey) ?? "")
         case .lfm: LocalAudioWire()
         case .nova: NovaWire()
         case .openaiLive: GPTLiveWire(delegatesReasoning: UserDefaults.standard.bool(forKey: GPTLiveWire.delegationKey))
+        case .meta: MetaVoiceWire()
         case .elevenlabs: ElevenRealtimeWire()
         }
     }
@@ -131,11 +140,19 @@ nonisolated extension AIProvider {
 
 /// Gemini Live API over a raw WebSocket (BidiGenerateContent).
 nonisolated struct GeminiLiveWire: LiveWire {
+    static let thinkingKey = "scowld.gemini.thinking"
+    /// Reason about harder questions before answering.
+    var thinks = false
     let inputSampleRate = 16_000.0
     let outputSampleRate = 24_000.0
     let waitsForSetupAcknowledgement = true
 
     static let endpoint = "wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent"
+
+    /// Whether a model takes a thinking level. Earlier Live models refuse the setting.
+    static func canThink(model: String) -> Bool {
+        ["gemini-live-1", "gemini-4-live"].contains { model == $0 || model == "models/\($0)" }
+    }
 
     func request(for config: LiveSessionConfig) -> URLRequest {
         var request = URLRequest(url: URL(string: Self.endpoint)!)
@@ -148,12 +165,16 @@ nonisolated struct GeminiLiveWire: LiveWire {
         let model = config.model.hasPrefix("models/") ? config.model : "models/\(config.model)"
         var resumption: [String: Any] = [:]
         if let resumptionHandle { resumption["handle"] = resumptionHandle }
+        var generation: [String: Any] = [
+            "responseModalities": ["AUDIO"],
+            "speechConfig": ["voiceConfig": ["prebuiltVoiceConfig": ["voiceName": config.voice]]],
+        ]
+        if thinks, Self.canThink(model: model) {
+            generation["thinkingConfig"] = ["thinkingLevel": "MEDIUM"]
+        }
         var setup: [String: Any] = [
             "model": model,
-            "generationConfig": [
-                "responseModalities": ["AUDIO"],
-                "speechConfig": ["voiceConfig": ["prebuiltVoiceConfig": ["voiceName": config.voice]]],
-            ],
+            "generationConfig": generation,
             "systemInstruction": ["parts": [["text": config.instructions]]],
             "inputAudioTranscription": [String: Any](),
             "outputAudioTranscription": [String: Any](),
@@ -214,7 +235,9 @@ nonisolated struct GeminiLiveWire: LiveWire {
             if content["interrupted"] as? Bool == true {
                 events.append(.interrupted)
             }
-            if content["turnComplete"] as? Bool == true {
+            // A thinking model may speak before its answer is ready. Such a remark ends
+            // with IN_PROGRESS, the answer itself with IDLE.
+            if content["turnComplete"] as? Bool == true, content["interactionStatus"] as? String != "IN_PROGRESS" {
                 events.append(.turnComplete)
             }
         }
@@ -310,15 +333,18 @@ nonisolated struct OpenAIRealtimeWire: LiveWire {
         ])
     }
 
-
     func parse(_ message: String) -> [LiveEvent] {
         Self.parseRealtimeEvent(message)
     }
 
-    /// Server events shared by OpenAI and xAI, which follows the same Realtime shape.
-    /// Alternative names that either provider uses are accepted too.
     static func parseRealtimeEvent(_ message: String) -> [LiveEvent] {
-        guard let json = LiveJSON.object(message), let type = json["type"] as? String else { return [] }
+        LiveJSON.object(message).map(realtimeEvents) ?? []
+    }
+
+    /// Server events shared by OpenAI and the providers that follow its Realtime shape.
+    /// Alternative names that any of them uses are accepted too.
+    static func realtimeEvents(_ json: [String: Any]) -> [LiveEvent] {
+        guard let type = json["type"] as? String else { return [] }
         switch type {
         case "response.output_audio.delta", "response.audio.delta":
             guard let base64 = json["delta"] as? String, let audio = Data(base64Encoded: base64) else { return [] }
@@ -392,9 +418,8 @@ nonisolated struct XAIVoiceWire: LiveWire {
     }
 
     func truncateMessage(itemID: String, audioEndMs: Int) -> String? {
-        nil
+        OpenAIRealtimeWire().truncateMessage(itemID: itemID, audioEndMs: audioEndMs)
     }
-
 
     func parse(_ message: String) -> [LiveEvent] {
         OpenAIRealtimeWire.parseRealtimeEvent(message)
@@ -413,12 +438,20 @@ nonisolated struct ElevenRealtimeWire: LiveWire {
         request.httpMethod = "POST"
         request.setValue(config.apiKey, forHTTPHeaderField: "xi-api-key")
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        var input: [String: Any] = [
+            "format": ["type": "audio/pcm", "rate": 24000],
+            "turn_detection": ["type": "semantic_vad", "eagerness": "medium", "interrupt_response": config.allowsInterruption],
+        ]
+        if let language = config.language {
+            // Without it ElevenLabs expects English.
+            input["transcription"] = ["language": ["zh-TW": "zh", "tl": "fil"][language] ?? language]
+        }
         request.httpBody = Data(LiveJSON.string(["session": [
             "type": "realtime", "model": config.model, "instructions": config.instructions,
             "output_modalities": ["audio"],
-            "audio": ["input": ["format": ["type": "audio/pcm", "rate": 24000],
-                                "turn_detection": ["type": "semantic_vad", "eagerness": "medium"]],
-                      "output": ["format": ["type": "audio/pcm"], "voice": config.voice]],
+            "audio": ["input": input, "output": ["format": ["type": "audio/pcm"], "voice": config.voice]],
+            // Without it ElevenLabs hangs up after ten minutes.
+            "max_duration_seconds": 3600,
         ]]).utf8)
         return request
     }
@@ -428,15 +461,45 @@ nonisolated struct ElevenRealtimeWire: LiveWire {
     }
 
     func authorizedRequest(for config: LiveSessionConfig, session: URLSession = .shared) async throws -> URLRequest {
-        let (data, response) = try await session.data(for: credentialRequest(for: config))
+        var (data, response) = try await session.data(for: credentialRequest(for: config))
+        if config.language != nil, [400, 422].contains((response as? HTTPURLResponse)?.statusCode) {
+            // ElevenLabs doesn't say which language codes it takes. One it refuses is left
+            // out, since the instructions name the language as well.
+            var config = config
+            config.language = nil
+            (data, response) = try await session.data(for: credentialRequest(for: config))
+        }
         guard let http = response as? HTTPURLResponse else { throw LiveSocketError.unexpectedMessage }
-        guard (200..<300).contains(http.statusCode) else { throw LiveSocketError.refused(statusCode: http.statusCode) }
+        guard (200..<300).contains(http.statusCode) else { throw Self.refusal(statusCode: http.statusCode, body: data) }
         struct Secret: Decodable { let value: String }
         let secret = try JSONDecoder().decode(Secret.self, from: data)
         guard !secret.value.isEmpty else { throw LiveSocketError.unexpectedMessage }
         var request = request(for: config)
         request.setValue("realtime, openai-insecure-api-key.\(secret.value)", forHTTPHeaderField: "Sec-WebSocket-Protocol")
         return request
+    }
+
+    /// The voices come from ElevenLabs' Voice Library, which its API only opens to paid accounts.
+    static var paidPlanNote: String {
+        NSLocalizedString("ElevenLabs voices need a paid ElevenLabs plan. Free accounts can't use them in other apps.", comment: "ElevenLabs plan requirement")
+    }
+
+    /// How ElevenLabs may say that an account can't use a voice.
+    private static let paidPlanCodes: Set = [
+        "payment_required", "subscription_required", "feature_not_available", "voice_access_denied", "voice_not_found",
+    ]
+
+    /// Why ElevenLabs refused a session, from the explanation in its answer.
+    static func refusal(statusCode: Int, body: Data) -> LiveSocketError {
+        let detail = LiveJSON.object(String(decoding: body, as: UTF8.self))?["detail"] as? [String: Any]
+        let code = detail?["code"] as? String ?? ""
+        if paidPlanCodes.contains(code) || (statusCode == 402 && code != "insufficient_credits") {
+            return .closed(paidPlanNote)
+        }
+        guard code != "invalid_api_key", let message = detail?["message"] as? String, !message.isEmpty else {
+            return .refused(statusCode: statusCode)
+        }
+        return .closed(message)
     }
 
     func setupMessages(for config: LiveSessionConfig, resumptionHandle: String?) -> [String] { [] }
@@ -447,7 +510,11 @@ nonisolated struct ElevenRealtimeWire: LiveWire {
         realtime.truncateMessage(itemID: itemID, audioEndMs: audioEndMs)
     }
     func parse(_ message: String) -> [LiveEvent] {
-        if LiveJSON.object(message)?["type"] as? String == "session.created" { return [.ready] }
+        let json = LiveJSON.object(message)
+        if json?["type"] as? String == "session.created" { return [.ready] }
+        if let code = (json?["error"] as? [String: Any])?["code"] as? String, Self.paidPlanCodes.contains(code) {
+            return [.closed(Self.paidPlanNote)]
+        }
         return realtime.parse(message)
     }
 }

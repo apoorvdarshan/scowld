@@ -50,13 +50,20 @@ body:
       options:
         - Google Gemini Live
         - OpenAI Realtime
+        - OpenAI GPT-Live
+        - Alibaba Qwen Realtime
+        - Amazon Nova Sonic
+        - Meta Muse Realtime Voice
+        - ElevenLabs Realtime
         - xAI Grok Voice
+        - Scowld Premium
+        - On Device
   - type: input
     id: model-voice
     attributes:
       label: Model and voice (if relevant)
       description: As shown in Settings > Live Voice. Names only, never keys.
-      placeholder: e.g. gemini-3.8-live · Leda
+      placeholder: e.g. gemini-live-1 · Leda
   - type: textarea
     id: steps
     attributes:

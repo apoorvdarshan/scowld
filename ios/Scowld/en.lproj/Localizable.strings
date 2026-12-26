@@ -75,6 +75,10 @@
 "Add your %@ API key in Settings to talk to %@." = "Add your %@ API key in Settings to talk to %@.";
 "The microphone isn't available. Check microphone access in Settings." = "The microphone isn't available. Check microphone access in Settings.";
 "Couldn't connect to %@. Check your connection and try again." = "Couldn't connect to %@. Check your connection and try again.";
+"ElevenLabs voices need a paid ElevenLabs plan. Free accounts can't use them in other apps." = "ElevenLabs voices need a paid ElevenLabs plan. Free accounts can't use them in other apps.";
+"%@ blocked part of the conversation for safety reasons." = "%@ blocked part of the conversation for safety reasons.";
+"Think longer about harder questions" = "Think longer about harder questions";
+"Those answers take longer, and Google may charge for the extra thinking." = "Those answers take longer, and Google may charge for the extra thinking.";
 "The live connection ended." = "The live connection ended.";
 "Connecting to %@..." = "Connecting to %@...";
 "%@ is talking. Speak to interrupt." = "%@ is talking. Speak to interrupt.";

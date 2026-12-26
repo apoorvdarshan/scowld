@@ -21,11 +21,18 @@ final class LiveModelCatalogTests: XCTestCase {
         let xai = LiveModelCatalog.request(for: .xai, apiKey: "x-key")!
         XCTAssertEqual(xai.url?.absoluteString, "https://api.x.ai/v1/models")
         XCTAssertEqual(xai.value(forHTTPHeaderField: "Authorization"), "Bearer x-key")
+
+        let meta = LiveModelCatalog.request(for: .meta, apiKey: "m-key")!
+        XCTAssertEqual(meta.url?.absoluteString, "https://api.meta.ai/v1/models")
+        XCTAssertEqual(meta.value(forHTTPHeaderField: "Authorization"), "Bearer m-key")
     }
 
     func testOnlyLiveModelsAreKept() {
         let gemini = data(["models": [
-            ["name": "models/gemini-3.8-live", "supportedGenerationMethods": ["bidiGenerateContent", "countTokens"]],
+            ["name": "models/gemini-live-1", "supportedGenerationMethods": ["bidiGenerateContent", "countTokens"]],
+            ["name": "models/gemini-4-live", "supportedGenerationMethods": ["bidiGenerateContent"]],
+            ["name": "models/gemini-3.8-live", "supportedGenerationMethods": ["bidiGenerateContent"]],
+            ["name": "models/gemini-live-duplex-1", "supportedGenerationMethods": ["bidiGenerateContent"]],
             ["name": "models/gemini-3.5-flash-lite", "supportedGenerationMethods": ["generateContent"]],
             ["name": "models/genie-4", "supportedGenerationMethods": ["bidiGenerateContent"]],
             ["name": "models/gemini-robotics-er-2-streaming-preview", "supportedGenerationMethods": ["bidiGenerateContent"]],
@@ -34,9 +41,11 @@ final class LiveModelCatalogTests: XCTestCase {
             ["name": "models/gemini-live-new", "supportedGenerationMethods": ["bidiGenerateContent"]],
             ["name": "models/gemini-3.1-flash-live-preview", "supportedGenerationMethods": ["bidiGenerateContent"]],
             ["name": "models/gemini-3.5-live-translate-preview", "supportedGenerationMethods": ["bidiGenerateContent"]],
+            ["name": "models/gemini-4-live-translate", "supportedGenerationMethods": ["bidiGenerateContent"]],
+            ["name": "models/gemini-transcribe-live-1", "supportedGenerationMethods": ["bidiGenerateContent"]],
             ["name": "models/gemini-3.5-transcribe-live", "supportedGenerationMethods": ["bidiGenerateContent"]],
         ]])
-        XCTAssertEqual(LiveModelCatalog.liveModels(in: gemini, for: .gemini), ["gemini-3.8-live", "gemini-live-new"])
+        XCTAssertEqual(LiveModelCatalog.liveModels(in: gemini, for: .gemini), ["gemini-4-live", "gemini-live-1", "gemini-live-new"])
 
         let openAI = data(["data": [
             ["id": "gpt-realtime-2.1"], ["id": "gpt-6-luna"], ["id": "gpt-realtime-transcribe"], ["id": "gpt-realtime-2.1-mini"],
@@ -50,6 +59,9 @@ final class LiveModelCatalogTests: XCTestCase {
             ["id": "grok-voice-transcribe-2.0"], ["id": "grok-voice-tts-1.0"],
         ]])
         XCTAssertEqual(LiveModelCatalog.liveModels(in: xai, for: .xai), ["grok-voice-3.0"])
+
+        let meta = data(["data": [["id": "muse-ember-1.1"], ["id": "muse-realtime-voice-1.0"]]])
+        XCTAssertEqual(LiveModelCatalog.liveModels(in: meta, for: .meta), ["muse-realtime-voice-1.0"])
 
         XCTAssertEqual(LiveModelCatalog.liveModels(in: Data("nope".utf8), for: .gemini), [])
     }
@@ -79,7 +91,7 @@ final class VoicePreviewerTests: XCTestCase {
 
     func testAPreviewReadsALineInTheVoiceAndCloses() async throws {
         let (previewer, sockets, audio) = makePreviewer()
-        previewer.play(provider: .gemini, model: "gemini-3.8-live", voice: "Aoede", apiKey: " key ", name: "Iris")
+        previewer.play(provider: .gemini, model: "gemini-live-1", voice: "Aoede", apiKey: " key ", name: "Iris")
         XCTAssertEqual(previewer.state, .loading)
         XCTAssertEqual(previewer.voice, "Aoede")
         XCTAssertEqual(audio()?.startedWith?.microphone, false, "A preview never opens the microphone")
@@ -105,6 +117,34 @@ final class VoicePreviewerTests: XCTestCase {
         audio()?.finishPlayback()
         XCTAssertEqual(previewer.state, .idle)
         XCTAssertTrue(audio()?.isStopped == true)
+    }
+
+    func testAPreviewNeverThinks() async throws {
+        let defaults = DefaultsSnapshot()
+        addTeardownBlock { defaults.restore() }
+        UserDefaults.standard.set(true, forKey: GeminiLiveWire.thinkingKey)
+
+        let (previewer, sockets, _) = makePreviewer()
+        previewer.play(provider: .gemini, model: "gemini-live-1", voice: "Leda", apiKey: "k", name: "Bella")
+        let socket = try XCTUnwrap(sockets.last)
+        await waitUntil { socket.sent.count == 1 }
+        let generation = (socket.sentJSON[0]["setup"] as? [String: Any])?["generationConfig"] as? [String: Any]
+        XCTAssertNotNil(generation?["speechConfig"])
+        XCTAssertNil(generation?["thinkingConfig"])
+    }
+
+    func testAPreviewSendsSilenceToAProviderThatExpectsAudio() async throws {
+        let (previewer, sockets, _) = makePreviewer()
+        previewer.play(provider: .meta, model: "muse-realtime-voice-1.0", voice: "jade", apiKey: "k", name: "Bella")
+        let socket = try XCTUnwrap(sockets.last)
+        await waitUntil { socket.sent.count == 1 }
+        XCTAssertNotNil(socket.sentJSON[0]["authorization"])
+
+        socket.deliver(["type": "session.created", "message": ["type": "session.created"]])
+        let isAudio = { (event: [String: Any]) in event["type"] as? String == "input_audio_buffer.append" }
+        await waitUntil { socket.sentJSON.contains { $0["type"] as? String == "response.create" } && socket.sentJSON.contains(where: isAudio) }
+        let audio = socket.sentJSON.filter(isAudio).compactMap { ($0["message"] as? [String: Any])?["audio"] as? String }
+        XCTAssertEqual(Set(audio), [Data(count: 960).base64EncodedString()], "20 ms of silence at 24 kHz")
     }
 
     func testARejectedKeyIsReported() async throws {

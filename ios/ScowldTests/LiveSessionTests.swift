@@ -75,6 +75,25 @@ final class LiveSessionTests: XCTestCase {
         XCTAssertEqual(firstKept?.first, UInt8((chunks - audio.count) % 250))
     }
 
+    /// Meta hangs up on a client that sends far more audio at once than one can speak.
+    func testMetaGetsOnlyTheLatestTwoSecondsOfWaitingSpeech() async throws {
+        let (session, factory, _) = makeSession(.meta)
+        session.connect()
+        for index in 0..<10 {
+            session.send(audio: pcm(24_000, value: UInt8(index))) // half a second at 24 kHz
+        }
+        session.send(text: "kept")
+
+        let socket = try XCTUnwrap(factory.last)
+        socket.deliver(["type": "session.created", "message": ["type": "session.created"]])
+        await waitUntil { socket.sentJSON.last?["type"] as? String == "response.create" }
+        let audio = socket.sentJSON
+            .filter { $0["type"] as? String == "input_audio_buffer.append" }
+            .compactMap { ($0["message"] as? [String: Any])?["audio"] as? String }
+            .compactMap { Data(base64Encoded: $0)?.first }
+        XCTAssertEqual(audio, [6, 7, 8, 9])
+    }
+
     func testEventsAreForwardedAndTheResumptionHandleIsKept() async throws {
         let (session, factory, log) = makeSession(.gemini)
         session.connect()

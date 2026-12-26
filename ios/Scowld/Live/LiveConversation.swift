@@ -144,6 +144,7 @@ final class LiveConversation {
             apiKey: credential,
             instructions: ContextBuilder(memoryStore: memoryStore)
                 .buildSystemPrompt(cameraAvailable: provider.cameraSupport != .unsupported),
+            language: HostedServiceConfig.selectedServiceLanguageCode(),
             allowsInterruption: UserDefaults.standard.object(forKey: Self.interruptionKey) as? Bool ?? true
         )
 

@@ -61,7 +61,8 @@ final class VoicePreviewer {
 
         number += 1
         let current = number
-        let wire = wire ?? provider.wire
+        // Reading a line aloud takes no thinking.
+        let wire = wire ?? (provider == .gemini ? GeminiLiveWire() : provider.wire)
         let config = LiveSessionConfig(provider: provider, model: model, voice: voice, apiKey: key, instructions: Self.instructions)
         let session = LiveSession(config: config, wire: wire, makeSocket: makeSocket) { [weak self] event in
             DispatchQueue.main.async {
@@ -93,10 +94,9 @@ final class VoicePreviewer {
         state = .loading
         session.connect()
         session.send(text: Self.line(name: name))
-        if wire is GPTLiveWire {
-            // GPT-Live advances the voice timeline from continuous input, even for a preview.
+        if wire.needsContinuousAudio {
+            let silence = Data(repeating: 0, count: Int(wire.inputSampleRate / 50) * 2) // 20 ms
             silenceTask = Task { [weak session] in
-                let silence = Data(repeating: 0, count: 960)
                 while !Task.isCancelled {
                     session?.send(audio: silence)
                     try? await Task.sleep(for: .milliseconds(20))

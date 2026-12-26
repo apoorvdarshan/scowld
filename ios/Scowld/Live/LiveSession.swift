@@ -59,8 +59,8 @@ nonisolated final class LiveSession: @unchecked Sendable {
             }
         } else {
             do {
-                if wire is NovaWire {
-                    let socket = try NovaSocket(config: config)
+                if let nova = wire as? NovaWire {
+                    let socket = try NovaSocket(config: config, closingMessages: nova.closingMessages)
                     open { socket }
                 } else if wire is LocalAudioWire {
                     let socket = try LocalAudioSocket(config: config)
@@ -243,8 +243,10 @@ nonisolated final class LiveSession: @unchecked Sendable {
     /// Keeps only the latest few seconds of speech while waiting; other messages
     /// stay. Called with the lock held.
     private func dropOldestQueuedAudio() {
+        // Meta hangs up on a client that sends far more audio at once than one can speak.
+        let limit = wire is MetaVoiceWire ? Self.maximumQueuedAudioBytes / 3 : Self.maximumQueuedAudioBytes
         var index = 0
-        while queuedAudioBytes > Self.maximumQueuedAudioBytes, index < queued.count {
+        while queuedAudioBytes > limit, index < queued.count {
             if queued[index].audioBytes > 0 {
                 queuedAudioBytes -= queued[index].audioBytes
                 queued.remove(at: index)

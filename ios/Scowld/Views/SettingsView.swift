@@ -18,6 +18,7 @@ struct SettingsView: View {
     @State private var hasSavedAIAPIKey = false
     @State private var aiSettingsMessage: String?
     @AppStorage(GPTLiveWire.delegationKey) private var delegatesReasoning = false
+    @AppStorage(GeminiLiveWire.thinkingKey) private var geminiThinks = false
     @State private var confirmModelDeletion = false
     @AppStorage(QwenWire.workspaceKey) private var qwenWorkspace = ""
     @State private var fetchedModels: [String] = []
@@ -528,6 +529,23 @@ struct SettingsView: View {
             settingsInfoRow(title: message, systemImage: "exclamationmark.triangle.fill", color: .red)
         }
 
+        if selectedAIProvider == .gemini, GeminiLiveWire.canThink(model: selectedAIModel) {
+            settingRow {
+                Toggle(isOn: $geminiThinks) {
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text("Think longer about harder questions")
+                        Text("Those answers take longer, and Google may charge for the extra thinking.")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                }
+                .tint(.scowldBlue)
+                .accessibilityIdentifier("settings.ai.geminiThinking")
+            }
+        }
+        if selectedAIProvider == .elevenlabs {
+            settingsInfoRow(title: ElevenRealtimeWire.paidPlanNote, systemImage: "creditcard")
+        }
         if selectedAIProvider == .qwen {
             TextField("Model Studio Workspace ID (Singapore)", text: $qwenWorkspace)
                 .textInputAutocapitalization(.never)
