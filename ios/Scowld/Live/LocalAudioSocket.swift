@@ -91,12 +91,17 @@ nonisolated final class LocalAudioSocket: LiveSocket, @unchecked Sendable {
         }
         queue.async { [self] in respond(to: utterance, generation: id) }
     }
+    /// What precedes the user's spoken words. Liquid asks to keep the system prompt exactly
+    /// like this, and to give any further instructions in the user turn.
+    static func prompt(instructions: String, history: String) -> String {
+        "<|im_start|>system\nRespond with interleaved text and audio.<|im_end|>\n\(history)<|im_start|>user\n\(instructions.suffix(5000))\n\n"
+    }
     private func respond(to pcm: Data, generation id: Int) {
         defer { lock.withLock { if generation == id { generatingReply = false } } }
         let cancelled = { [self] in lock.withLock { closed || generation != id } }
         guard !cancelled(), let engine else { return }
         var transcript = Data()
-        let prompt = "<|im_start|>system\nRespond with interleaved text and audio. \(instructions.suffix(5000))<|im_end|>\n\(history)<|im_start|>user\n"
+        let prompt = Self.prompt(instructions: instructions, history: history)
         let ok = engine.reply(to: pcm, prompt: prompt, cancelled: cancelled) { [self] audio, text in
             guard !cancelled() else { return }
             transcript.append(text)

@@ -550,6 +550,22 @@ final class LiveWireTests: XCTestCase {
         XCTAssertEqual(wire.parse(#"{"type":"response.text.delta","delta":"Yo"}"#), [.assistantText("Yo")])
     }
 
+    // MARK: LFM3
+
+    func testLFMGetsTheInstructionsInTheUserTurn() {
+        let prompt = LocalAudioSocket.prompt(instructions: "You are Bella.", history: "<|im_start|>assistant\nHi!<|im_end|>\n")
+        XCTAssertEqual(prompt, """
+        <|im_start|>system
+        Respond with interleaved text and audio.<|im_end|>
+        <|im_start|>assistant
+        Hi!<|im_end|>
+        <|im_start|>user
+        You are Bella.
+
+
+        """)
+    }
+
     func testEveryProviderHasAWire() {
         XCTAssertTrue(AIProvider.gemini.wire is GeminiLiveWire)
         XCTAssertTrue(AIProvider.openai.wire is OpenAIRealtimeWire)
