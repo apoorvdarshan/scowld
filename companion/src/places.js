@@ -6,9 +6,10 @@ import {deck} from './places/deck.js';
 import {den} from './places/den.js';
 import {greenhouse} from './places/greenhouse.js';
 import {office} from './places/office.js';
+import {platform} from './places/platform.js';
 import {rooftop} from './places/rooftop.js';
 import {room} from './places/room.js';
 import {tower} from './places/tower.js';
 import {track} from './places/track.js';
 
-export const PLACES = {room, rooftop, greenhouse, deck, den, court, office, tower, track};
+export const PLACES = {room, rooftop, greenhouse, deck, den, court, office, tower, track, platform};
