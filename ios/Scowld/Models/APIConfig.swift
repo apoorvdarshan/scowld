@@ -48,7 +48,7 @@ nonisolated enum AIProvider: String, CaseIterable, Codable, Sendable {
     var availableModels: [String] {
         switch self {
         case .gemini:
-            ["gemini-live-1", "gemini-4-live"]
+            ["gemini-live-1", "gemini-4-live", "gemini-3.8-live", "gemini-3.8-live-extended-thinking"]
         case .openai:
             ["gpt-realtime-2.1-mini", "gpt-realtime-2.1"]
         case .lfm: ["LFM3-Audio-2B"]
@@ -259,8 +259,6 @@ nonisolated enum AIProvider: String, CaseIterable, Codable, Sendable {
             [
                 "genie-4": "gemini-live-1",
                 "gemini-robotics-er-2-streaming-preview": "gemini-live-1",
-                "gemini-3.8-live": "gemini-live-1",
-                "gemini-3.8-live-extended-thinking": "gemini-live-1",
                 "gemini-3.1-flash-live-preview": "gemini-live-1",
                 "gemini-2.5-flash-native-audio-latest": "gemini-live-1",
                 "gemini-2.5-flash-native-audio-preview-12-2025": "gemini-live-1",
@@ -272,7 +270,6 @@ nonisolated enum AIProvider: String, CaseIterable, Codable, Sendable {
             ]
         case .openai:
             [
-                "gpt-realtime-2": "gpt-realtime-2.1",
                 "gpt-realtime": "gpt-realtime-2.1",
                 "gpt-realtime-2025-08-28": "gpt-realtime-2.1",
                 "gpt-4o-realtime": "gpt-realtime-2.1",
@@ -292,7 +289,6 @@ nonisolated enum AIProvider: String, CaseIterable, Codable, Sendable {
             [
                 "qwen3-omni-flash-realtime": "qwen3.8-omni-flash-realtime",
                 "qwen3-omni-flash-realtime-2025-12-01": "qwen3.8-omni-flash-realtime",
-                "qwen3-omni-flash-realtime-2025-09-15": "qwen3.8-omni-flash-realtime",
                 "qwen-omni-turbo-realtime": "qwen3.8-omni-flash-realtime",
                 "qwen-omni-turbo-realtime-latest": "qwen3.8-omni-flash-realtime",
                 "qwen-omni-turbo-realtime-2025-05-08": "qwen3.8-omni-flash-realtime",

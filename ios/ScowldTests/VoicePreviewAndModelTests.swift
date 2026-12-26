@@ -45,7 +45,7 @@ final class LiveModelCatalogTests: XCTestCase {
             ["name": "models/gemini-transcribe-live-1", "supportedGenerationMethods": ["bidiGenerateContent"]],
             ["name": "models/gemini-3.5-transcribe-live", "supportedGenerationMethods": ["bidiGenerateContent"]],
         ]])
-        XCTAssertEqual(LiveModelCatalog.liveModels(in: gemini, for: .gemini), ["gemini-4-live", "gemini-live-1", "gemini-live-new"])
+        XCTAssertEqual(LiveModelCatalog.liveModels(in: gemini, for: .gemini), ["gemini-3.8-live", "gemini-4-live", "gemini-live-1", "gemini-live-new"])
 
         let openAI = data(["data": [
             ["id": "gpt-realtime-2.1"], ["id": "gpt-6-luna"], ["id": "gpt-realtime-transcribe"], ["id": "gpt-realtime-2.1-mini"],

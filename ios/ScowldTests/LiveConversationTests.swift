@@ -128,7 +128,7 @@ final class LiveConversationTests: XCTestCase {
         await waitUntil { socket.sent.count == 1 }
         let setup = String(data: try JSONSerialization.data(withJSONObject: socket.sentJSON[0]), encoding: .utf8) ?? ""
         XCTAssertTrue(setup.contains(other.personality))
-        XCTAssertTrue(setup.contains(HostedServiceConfig.selectedVoice(for: .gemini, character: other)))
+        XCTAssertTrue(setup.contains(HostedServiceConfig.selectedVoice(for: .gemini)))
     }
 
     // MARK: Scowld Premium

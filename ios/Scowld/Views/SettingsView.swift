@@ -368,8 +368,7 @@ struct SettingsView: View {
         .onChange(of: premiumVoice) {
             voicePreviewer.stop()
             guard !isLoadingSettings else { return }
-            HostedServiceConfig.pickVoice(premiumVoice, for: .gemini)
-            showVoices()
+            UserDefaults.standard.set(premiumVoice, forKey: AIProvider.gemini.voiceDefaultsKey)
             NotificationCenter.default.post(name: .scowldSettingsChanged, object: nil)
         }
 
@@ -1064,7 +1063,7 @@ struct SettingsView: View {
         }
     }
 
-    /// Shows the voices the chosen character speaks with.
+    /// Shows the saved voices.
     private func showVoices() {
         selectedVoice = HostedServiceConfig.selectedVoice(for: selectedAIProvider)
         premiumVoice = HostedServiceConfig.selectedVoice(for: .gemini)
@@ -1077,8 +1076,7 @@ struct SettingsView: View {
         let model = selectedAIModel.trimmingCharacters(in: .whitespacesAndNewlines)
         defaults.set(provider.rawValue, forKey: HostedServiceConfig.providerDefaultsKey)
         defaults.set(model.isEmpty ? provider.defaultModel : model, forKey: provider.modelDefaultsKey)
-        HostedServiceConfig.pickVoice(selectedVoice, for: provider)
-        showVoices()
+        defaults.set(selectedVoice, forKey: provider.voiceDefaultsKey)
         saveKeyIfNeeded(aiAPIKey, key: provider.keychainKey)
 
         hasSavedAIAPIKey = KeychainManager.exists(key: provider.keychainKey)
@@ -1138,7 +1136,6 @@ struct SettingsView: View {
 
     private func saveAvatarSettings() {
         character.select()
-        showVoices()
         NotificationCenter.default.post(name: .scowldSettingsChanged, object: nil)
     }
 

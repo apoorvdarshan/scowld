@@ -165,9 +165,7 @@ final class ServiceSettingsTests: XCTestCase {
             (.gemini, "gemini-robotics-er-2-streaming-preview", "gemini-live-1"),
             (.gemini, "gemini-2.5-flash-native-audio-latest", "gemini-live-1"),
             (.gemini, "gemini-3.1-flash-live-preview", "gemini-live-1"),
-            (.gemini, "gemini-3.8-live", "gemini-live-1"),
             (.openai, "gpt-realtime-mini", "gpt-realtime-2.1-mini"),
-            (.openai, "gpt-realtime-2", "gpt-realtime-2.1"),
             (.openaiLive, "gpt-live-1", "gpt-live-1.1"),
             (.qwen, "qwen3-omni-flash-realtime", "qwen3.8-omni-flash-realtime"),
             (.nova, "amazon.nova-sonic-v1:0", "amazon.nova-2-5-sonic"),
@@ -182,22 +180,17 @@ final class ServiceSettingsTests: XCTestCase {
         }
     }
 
-    /// Gemini 3.8 thought longer as a model of its own. For its successor that's a setting.
-    func testTheGeminiModelThatThoughtLongerBecomesASetting() {
+    /// Being replaced is no reason to take a model away while its provider still runs it.
+    func testModelsThatStillRunAreKept() {
         cleanDefaults()
-        let defaults = UserDefaults.standard
-        defaults.set("gemini-3.8-live", forKey: AIProvider.gemini.modelDefaultsKey)
-        XCTAssertEqual(HostedServiceConfig.selectedModel(for: .gemini), "gemini-live-1")
-        XCTAssertEqual((AIProvider.gemini.wire as? GeminiLiveWire)?.thinks, false)
-
-        defaults.set("gemini-3.8-live-extended-thinking", forKey: AIProvider.gemini.modelDefaultsKey)
-        XCTAssertEqual(HostedServiceConfig.selectedModel(for: .gemini), "gemini-live-1")
-        XCTAssertEqual((AIProvider.gemini.wire as? GeminiLiveWire)?.thinks, true)
-
-        // Only once: turned off, it stays off.
-        defaults.set(false, forKey: GeminiLiveWire.thinkingKey)
-        XCTAssertEqual(HostedServiceConfig.selectedModel(for: .gemini), "gemini-live-1")
-        XCTAssertEqual((AIProvider.gemini.wire as? GeminiLiveWire)?.thinks, false)
+        let running: [(AIProvider, String)] = [
+            (.gemini, "gemini-3.8-live"), (.gemini, "gemini-3.8-live-extended-thinking"),
+            (.openai, "gpt-realtime-2"), (.qwen, "qwen3-omni-flash-realtime-2025-09-15"),
+        ]
+        for (provider, model) in running {
+            UserDefaults.standard.set(model, forKey: provider.modelDefaultsKey)
+            XCTAssertEqual(HostedServiceConfig.selectedModel(for: provider), model)
+        }
     }
 
     func testServiceLanguageSelection() {

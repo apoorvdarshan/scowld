@@ -48,7 +48,7 @@ This is the open-source repository for the Scowld iOS app and the marketing webs
 
 | Provider | Models (default first) | Voices | Camera |
 |----------|------------------------|--------|--------|
-| Google Gemini Live | `gemini-live-1`, `gemini-4-live`, with optional longer thinking for harder questions | 14, Leda by default | A frame about every 2 seconds while the eye is on |
+| Google Gemini Live | `gemini-live-1`, `gemini-4-live`, `gemini-3.8-live`, `gemini-3.8-live-extended-thinking`; the first two can think longer about harder questions when you turn it on | 14, Leda by default | A frame about every 2 seconds while the eye is on |
 | OpenAI Realtime | `gpt-realtime-2.1-mini`, `gpt-realtime-2.1` | Marin (default), Shimmer, Coral, Sage | The latest frame with each thing you say |
 | OpenAI GPT-Live | `gpt-live-1.2`, `gpt-live-1.1`, with optional Responses delegation for harder questions (billed separately by OpenAI) | 21, Marin by default | Not supported |
 | Alibaba Qwen Realtime | `qwen3.8-omni-flash-realtime` (Singapore workspace ID and corresponding key) | 21, Tina by default | A frame about every 2 seconds while the eye is on |
@@ -64,11 +64,11 @@ ElevenLabs voices need a paid ElevenLabs plan: they come from its Voice Library,
 
 **Offline voice:** Choose Settings → Live Voice → On Device and tap Download LFM3. The two files total 1.27 GB and are verified before use. Downloads are optional, can be cancelled, are excluded from backups, and can be deleted in the same screen without deleting chats. Conversations run on the iPhone after download. LFM3's voice chat currently supports English only, according to its maker Liquid AI.
 
-With OpenAI Realtime, what you say is transcribed inside the session (`gpt-transcribe`) so it can be saved to the chat. With your own key, the app connects straight to the provider you pick and no Scowld server is involved. Scowld Premium uses Gemini Live (`gemini-live-1`) with the same 14 voices and the camera, through Scowld's server.
+With OpenAI Realtime, what you say is transcribed inside the session (`gpt-transcribe`) so it can be saved to the chat. With your own key, the app connects straight to the provider you pick and no Scowld server is involved. Scowld Premium uses Gemini Live (`gemini-3.8-live`) with the same 14 voices and the camera, through Scowld's server.
 
 ## Scowld Premium
 
-Scowld Premium is an optional way to talk without an API key. It uses Google Gemini Live (`gemini-live-1`) with Scowld's own key, offers the same 14 female Gemini voices, and works with the camera. Bringing your own key works exactly as before and stays free and unlimited.
+Scowld Premium is an optional way to talk without an API key. It uses Google Gemini Live (`gemini-3.8-live`) with Scowld's own key, offers the same 14 female Gemini voices, and works with the camera. Bringing your own key works exactly as before and stays free and unlimited.
 
 | Plan | Price (US) | Minutes |
 |------|------------|---------|

@@ -24,6 +24,7 @@ enum HostedServiceConfig {
         let provider = selectedProvider()
         defaults.set(provider.rawValue, forKey: providerDefaultsKey)
         defaults.set(selectedModel(for: provider), forKey: provider.modelDefaultsKey)
+        defaults.set(selectedVoice(for: provider), forKey: provider.voiceDefaultsKey)
     }
 
     /// The saved live provider. A provider this version no longer offers (Claude,
@@ -38,41 +39,16 @@ enum HostedServiceConfig {
         if let replacement = provider.retiredModels[saved] {
             // A model the provider has retired or deprecated moves to its successor.
             UserDefaults.standard.set(replacement, forKey: provider.modelDefaultsKey)
-            if saved == "gemini-3.8-live-extended-thinking" {
-                // What was a model of its own is a setting of its successor.
-                UserDefaults.standard.set(true, forKey: GeminiLiveWire.thinkingKey)
-            }
             return replacement
         }
         return saved.isEmpty ? provider.defaultModel : saved
     }
 
-    /// The voice a character speaks with: the user's own pick, else the one that suits the
-    /// character, else the provider's first one.
-    static func selectedVoice(for provider: AIProvider, character: CharacterPack = .selected) -> String {
-        let wanted = [pickedVoice(for: provider), character.voices[provider]]
-        return wanted.compactMap { $0 }.first { id in provider.voices.contains { $0.id == id } }
-            ?? provider.defaultVoice
-    }
-
-    /// Remembers a voice the user picked, for every character. The voice the character has
-    /// anyway isn't a pick: other characters keep their own.
-    static func pickVoice(_ voice: String, for provider: AIProvider, character: CharacterPack = .selected) {
-        guard voice != selectedVoice(for: provider, character: character) else { return }
-        UserDefaults.standard.set(voice, forKey: pickedVoiceKey(for: provider))
-    }
-
-    private static func pickedVoiceKey(for provider: AIProvider) -> String {
-        "\(provider.voiceDefaultsKey).picked"
-    }
-
-    private static func pickedVoice(for provider: AIProvider) -> String? {
-        let defaults = UserDefaults.standard
-        if let picked = defaults.string(forKey: pickedVoiceKey(for: provider)) { return picked }
-        // Up to 2.1.5 there was one voice per provider, and the default was saved at every
-        // launch. So only a voice other than the default is known to be the user's pick.
-        let earlier = defaults.string(forKey: provider.voiceDefaultsKey)
-        return earlier == provider.defaultVoice ? nil : earlier
+    /// The saved voice, if the provider offers it; otherwise its default voice.
+    static func selectedVoice(for provider: AIProvider) -> String {
+        let saved = UserDefaults.standard.string(forKey: provider.voiceDefaultsKey)?
+            .trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        return provider.voices.contains { $0.id == saved } ? saved : provider.defaultVoice
     }
 
     static func selectedServiceLanguageID() -> String {

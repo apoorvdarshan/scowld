@@ -12,7 +12,7 @@ final class CastTests: XCTestCase {
 
     func testTheWholeCastIsDefinedWithTextsOfTheirOwn() {
         let cast = CharacterPack.cast
-        XCTAssertEqual(cast.map(\.id), ["bella", "ciel", "hana"])
+        XCTAssertEqual(cast.map(\.id), ["bella", "ciel"])
         for texts in [cast.map(\.name), cast.map(\.tagline), cast.map(\.personality)] {
             XCTAssertEqual(Set(texts).count, cast.count, "Two characters share a text")
             XCTAssertFalse(texts.contains(""))
@@ -33,7 +33,7 @@ final class CastTests: XCTestCase {
     }
 
     func testACharacterIsOfferedOnceTheirModelIsInTheApp() throws {
-        XCTAssertEqual(CharacterPack.offered(in: try folder(with: ["hana", "bella", "somebody"])).map(\.id), ["bella", "hana"])
+        XCTAssertEqual(CharacterPack.offered(in: try folder(with: ["ciel", "somebody"])).map(\.id), ["ciel"])
         let everyone = CharacterPack.cast.map(\.id)
         XCTAssertEqual(CharacterPack.offered(in: try folder(with: everyone)).map(\.id), everyone)
         // There is always someone to talk to.
@@ -94,82 +94,6 @@ final class CastTests: XCTestCase {
         for pack in CharacterPack.cast {
             XCTAssertTrue(HandsFreeWakeListener.nameCandidates(for: pack.name).contains(pack.id), pack.name)
         }
-        XCTAssertTrue(HandsFreeWakeListener.nameCandidates(for: "Hana").contains("hannah"))
-    }
-}
-
-/// Which voice a character speaks with.
-@MainActor
-final class CharacterVoiceTests: XCTestCase {
-    private let defaults = UserDefaults.standard
-
-    override func setUp() async throws {
-        let snapshot = DefaultsSnapshot()
-        snapshot.clear()
-        addTeardownBlock { snapshot.restore() }
-    }
-
-    private func character(_ id: String) throws -> CharacterPack {
-        try XCTUnwrap(CharacterPack.cast.first { $0.id == id })
-    }
-
-    private func voice(_ id: String, _ provider: AIProvider = .gemini) throws -> String {
-        HostedServiceConfig.selectedVoice(for: provider, character: try character(id))
-    }
-
-    func testEveryoneSpeaksWithAVoiceThatSuitsThem() {
-        for provider in AIProvider.allCases {
-            for pack in CharacterPack.cast {
-                let id = HostedServiceConfig.selectedVoice(for: provider, character: pack)
-                XCTAssertTrue(provider.voices.contains { $0.id == id }, "\(pack.name), \(provider)")
-            }
-        }
-    }
-
-    func testTheVoicesChosenForCharactersSuitThem() {
-        for pack in CharacterPack.cast {
-            for (provider, id) in pack.voices {
-                XCTAssertTrue(provider.voices.contains { $0.id == id }, "\(provider) has no \(id) for \(pack.name)")
-            }
-        }
-    }
-
-    func testPeopleWhoUpdateHearNoChange() throws {
-        // Earlier versions saved the default voice at every launch.
-        defaults.set("Leda", forKey: AIProvider.gemini.voiceDefaultsKey)
-        XCTAssertEqual(try voice("bella"), "Leda")
-        XCTAssertEqual(try voice("ciel"), "Leda")
-        XCTAssertEqual(try voice("hana"), "Vindemiatrix", "A saved default is not a pick")
-
-        defaults.set("Kore", forKey: AIProvider.gemini.voiceDefaultsKey)
-        for id in ["bella", "ciel", "hana"] {
-            XCTAssertEqual(try voice(id), "Kore", "A picked voice stays")
-        }
-    }
-
-    func testAPickedVoiceStaysForEveryCharacter() throws {
-        HostedServiceConfig.pickVoice("Kore", for: .gemini, character: try character("bella"))
-        for id in ["ciel", "hana", "bella"] { XCTAssertEqual(try voice(id), "Kore") }
-        XCTAssertEqual(try voice("bella", .openai), "marin", "Each provider has its own pick")
-    }
-
-    func testOnlyAChangeCountsAsAPick() throws {
-        let bella = try character("bella")
-        // Saving Settings without touching the voice.
-        HostedServiceConfig.pickVoice("Leda", for: .gemini, character: bella)
-        XCTAssertEqual(try voice("hana"), "Vindemiatrix")
-        // Going back to the default on purpose.
-        HostedServiceConfig.pickVoice("Kore", for: .gemini, character: bella)
-        HostedServiceConfig.pickVoice("Leda", for: .gemini, character: bella)
-        XCTAssertEqual(try voice("hana"), "Leda")
-    }
-
-    func testAVoiceTheProviderDoesNotListFallsBack() throws {
-        HostedServiceConfig.pickVoice("Gone", for: .gemini, character: try character("hana"))
-        XCTAssertEqual(try voice("bella"), "Leda")
-        XCTAssertEqual(try voice("hana"), "Vindemiatrix")
-        let guest = CharacterPack(id: "guest", name: "Guest", tagline: "", personality: "", voices: [.gemini: "Gone"])
-        XCTAssertEqual(HostedServiceConfig.selectedVoice(for: .gemini, character: guest), "Leda")
     }
 }
 

@@ -249,8 +249,6 @@ final class HandsFreeWakeListener: NSObject {
             candidates.insert("seal")
             candidates.insert("seel")
             candidates.insert("see l")
-        case "hana":
-            candidates.formUnion(["hannah", "hanna"])
         default:
             break
         }
