@@ -229,7 +229,7 @@ final class LiveWireTests: XCTestCase {
 
     func testPremiumGoesThroughScowldAndReadsItsNotices() throws {
         let wire = ScowldPremiumWire()
-        let premium = LiveSessionConfig(provider: .gemini, model: "gemini-3.8-live", voice: "Leda", apiKey: "$RCAnonymousID:abc", instructions: "Hi")
+        let premium = LiveSessionConfig(provider: .gemini, model: "gemini-live-1", voice: "Leda", apiKey: "$RCAnonymousID:abc", instructions: "Hi")
         let request = wire.request(for: premium)
         XCTAssertEqual(request.url?.absoluteString, "wss://scowld.xyz/api/live")
         XCTAssertEqual(request.value(forHTTPHeaderField: "X-Scowld-User"), "$RCAnonymousID:abc")
@@ -261,7 +261,7 @@ final class LiveWireTests: XCTestCase {
         let messages = wire.setupMessages(for: config(.gemini, voice: "Aoede"), resumptionHandle: nil)
         XCTAssertEqual(messages.count, 1)
         let setup = try XCTUnwrap(try json(messages[0])["setup"] as? [String: Any])
-        XCTAssertEqual(setup["model"] as? String, "models/gemini-3.8-live")
+        XCTAssertEqual(setup["model"] as? String, "models/gemini-live-1")
         let generation = try XCTUnwrap(setup["generationConfig"] as? [String: Any])
         XCTAssertEqual(generation["responseModalities"] as? [String], ["AUDIO"])
         let voice = ((generation["speechConfig"] as? [String: Any])?["voiceConfig"] as? [String: Any])?["prebuiltVoiceConfig"] as? [String: Any]
@@ -277,6 +277,26 @@ final class LiveWireTests: XCTestCase {
         let resumedSetup = try XCTUnwrap(resumed["setup"] as? [String: Any])
         XCTAssertEqual(resumedSetup["model"] as? String, "models/custom-live")
         XCTAssertEqual((resumedSetup["sessionResumption"] as? [String: Any])?["handle"] as? String, "handle-1")
+    }
+
+    func testGeminiThinksOnlyWhenAskedAndWhereTheModelCan() throws {
+        func thinking(_ thinks: Bool, _ model: String) throws -> [String: Any]? {
+            let message = GeminiLiveWire(thinks: thinks).setupMessages(for: config(.gemini, model: model), resumptionHandle: nil)[0]
+            let setup = try XCTUnwrap(try json(message)["setup"] as? [String: Any])
+            return try XCTUnwrap(setup["generationConfig"] as? [String: Any])["thinkingConfig"] as? [String: Any]
+        }
+        for model in ["gemini-live-1", "models/gemini-live-1", "gemini-4-live"] {
+            XCTAssertNil(try thinking(false, model), model)
+            XCTAssertEqual(try thinking(true, model)?["thinkingLevel"] as? String, "MEDIUM", model)
+        }
+        // Other Live models refuse the setting.
+        XCTAssertNil(try thinking(true, "gemini-3.8-live"))
+        XCTAssertNil(try thinking(true, "gemini-live-custom"))
+
+        // While it thinks, it may already say something. Only the answer ends the turn.
+        let wire = GeminiLiveWire(thinks: true)
+        XCTAssertEqual(wire.parse(#"{"serverContent":{"turnComplete":true,"interactionStatus":"IN_PROGRESS"}}"#), [])
+        XCTAssertEqual(wire.parse(#"{"serverContent":{"turnComplete":true,"interactionStatus":"IDLE"}}"#), [.turnComplete])
     }
 
     func testGeminiAudioTextAndImage() throws {
@@ -436,5 +456,10 @@ final class LiveWireTests: XCTestCase {
         XCTAssertTrue(AIProvider.gemini.wire is GeminiLiveWire)
         XCTAssertTrue(AIProvider.openai.wire is OpenAIRealtimeWire)
         XCTAssertTrue(AIProvider.xai.wire is XAIVoiceWire)
+        XCTAssertTrue(AIProvider.qwen.wire is QwenWire)
+        XCTAssertTrue(AIProvider.nova.wire is NovaWire)
+        XCTAssertTrue(AIProvider.openaiLive.wire is GPTLiveWire)
+        XCTAssertTrue(AIProvider.elevenlabs.wire is ElevenRealtimeWire)
+        XCTAssertTrue(AIProvider.lfm.wire is LocalAudioWire)
     }
 }

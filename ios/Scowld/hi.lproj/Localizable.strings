@@ -78,6 +78,8 @@
 "Couldn't connect to %@. Check your connection and try again." = "%@ से कनेक्ट नहीं हो सका। अपना कनेक्शन जाँचें और फिर से कोशिश करें।";
 "ElevenLabs voices need a paid ElevenLabs plan. Free accounts can't use them in other apps." = "ElevenLabs की आवाज़ों के लिए ElevenLabs का पेड प्लान चाहिए। मुफ़्त अकाउंट इन्हें दूसरे ऐप में इस्तेमाल नहीं कर सकते।";
 "%@ blocked part of the conversation for safety reasons." = "%@ ने सुरक्षा कारणों से बातचीत का एक हिस्सा रोक दिया।";
+"Think longer about harder questions" = "मुश्किल सवालों पर ज़्यादा देर सोचें";
+"Those answers take longer, and Google may charge for the extra thinking." = "ऐसे जवाबों में ज़्यादा समय लगता है, और Google अतिरिक्त सोच के लिए शुल्क ले सकता है।";
 "The live connection ended." = "लाइव कनेक्शन समाप्त हो गया।";
 "Connecting to %@..." = "%@ से कनेक्ट हो रहा है...";
 "%@ is talking. Speak to interrupt." = "%@ बोल रही है। बीच में बोलकर उसे रोकें।";

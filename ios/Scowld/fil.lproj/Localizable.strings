@@ -78,6 +78,8 @@
 "Couldn't connect to %@. Check your connection and try again." = "Hindi makakonekta sa %@. Tingnan ang iyong koneksyon at subukang muli.";
 "ElevenLabs voices need a paid ElevenLabs plan. Free accounts can't use them in other apps." = "Kailangan ng bayad na plan ng ElevenLabs ang mga boses ng ElevenLabs. Hindi magagamit ng mga libreng account ang mga ito sa ibang app.";
 "%@ blocked part of the conversation for safety reasons." = "Hinarangan ng %@ ang bahagi ng usapan para sa kaligtasan.";
+"Think longer about harder questions" = "Mag-isip nang mas matagal sa mahihirap na tanong";
+"Those answers take longer, and Google may charge for the extra thinking." = "Mas matagal dumating ang mga sagot na iyon, at maaaring maningil ang Google para sa dagdag na pag-iisip.";
 "The live connection ended." = "Natapos ang live na koneksyon.";
 "Connecting to %@..." = "Kumokonekta sa %@...";
 "%@ is talking. Speak to interrupt." = "Nagsasalita si %@. Magsalita para sumingit.";

@@ -78,6 +78,8 @@
 "Couldn't connect to %@. Check your connection and try again." = "Не удалось подключиться к %@. Проверьте подключение и попробуйте снова.";
 "ElevenLabs voices need a paid ElevenLabs plan. Free accounts can't use them in other apps." = "Для голосов ElevenLabs нужен платный тариф ElevenLabs. С бесплатным аккаунтом их нельзя использовать в других приложениях.";
 "%@ blocked part of the conversation for safety reasons." = "Сервис %@ заблокировал часть разговора из соображений безопасности.";
+"Think longer about harder questions" = "Дольше думать над сложными вопросами";
+"Those answers take longer, and Google may charge for the extra thinking." = "Такие ответы занимают больше времени, и Google может взимать плату за дополнительные размышления.";
 "The live connection ended." = "Живое соединение завершено.";
 "Connecting to %@..." = "Подключение к %@...";
 "%@ is talking. Speak to interrupt." = "%@ говорит. Начните говорить, чтобы перебить.";

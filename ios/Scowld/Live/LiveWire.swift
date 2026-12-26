@@ -123,7 +123,7 @@ nonisolated struct ScowldPremiumWire: LiveWire {
 nonisolated extension AIProvider {
     var wire: any LiveWire {
         switch self {
-        case .gemini: GeminiLiveWire()
+        case .gemini: GeminiLiveWire(thinks: UserDefaults.standard.bool(forKey: GeminiLiveWire.thinkingKey))
         case .openai: OpenAIRealtimeWire()
         case .xai: XAIVoiceWire()
         case .qwen: QwenWire(workspace: UserDefaults.standard.string(forKey: QwenWire.workspaceKey) ?? "")
@@ -139,11 +139,19 @@ nonisolated extension AIProvider {
 
 /// Gemini Live API over a raw WebSocket (BidiGenerateContent).
 nonisolated struct GeminiLiveWire: LiveWire {
+    static let thinkingKey = "scowld.gemini.thinking"
+    /// Reason about harder questions before answering.
+    var thinks = false
     let inputSampleRate = 16_000.0
     let outputSampleRate = 24_000.0
     let waitsForSetupAcknowledgement = true
 
     static let endpoint = "wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent"
+
+    /// Whether a model takes a thinking level. Earlier Live models refuse the setting.
+    static func canThink(model: String) -> Bool {
+        ["gemini-live-1", "gemini-4-live"].contains { model == $0 || model == "models/\($0)" }
+    }
 
     func request(for config: LiveSessionConfig) -> URLRequest {
         var request = URLRequest(url: URL(string: Self.endpoint)!)
@@ -156,12 +164,16 @@ nonisolated struct GeminiLiveWire: LiveWire {
         let model = config.model.hasPrefix("models/") ? config.model : "models/\(config.model)"
         var resumption: [String: Any] = [:]
         if let resumptionHandle { resumption["handle"] = resumptionHandle }
+        var generation: [String: Any] = [
+            "responseModalities": ["AUDIO"],
+            "speechConfig": ["voiceConfig": ["prebuiltVoiceConfig": ["voiceName": config.voice]]],
+        ]
+        if thinks, Self.canThink(model: model) {
+            generation["thinkingConfig"] = ["thinkingLevel": "MEDIUM"]
+        }
         var setup: [String: Any] = [
             "model": model,
-            "generationConfig": [
-                "responseModalities": ["AUDIO"],
-                "speechConfig": ["voiceConfig": ["prebuiltVoiceConfig": ["voiceName": config.voice]]],
-            ],
+            "generationConfig": generation,
             "systemInstruction": ["parts": [["text": config.instructions]]],
             "inputAudioTranscription": [String: Any](),
             "outputAudioTranscription": [String: Any](),
@@ -222,7 +234,9 @@ nonisolated struct GeminiLiveWire: LiveWire {
             if content["interrupted"] as? Bool == true {
                 events.append(.interrupted)
             }
-            if content["turnComplete"] as? Bool == true {
+            // A thinking model may speak before its answer is ready. Such a remark ends
+            // with IN_PROGRESS, the answer itself with IDLE.
+            if content["turnComplete"] as? Bool == true, content["interactionStatus"] as? String != "IN_PROGRESS" {
                 events.append(.turnComplete)
             }
         }
@@ -318,13 +332,10 @@ nonisolated struct OpenAIRealtimeWire: LiveWire {
         ])
     }
 
-
     func parse(_ message: String) -> [LiveEvent] {
         Self.parseRealtimeEvent(message)
     }
 
-    /// Server events shared by OpenAI and xAI, which follows the same Realtime shape.
-    /// Alternative names that either provider uses are accepted too.
     static func parseRealtimeEvent(_ message: String) -> [LiveEvent] {
         guard let json = LiveJSON.object(message), let type = json["type"] as? String else { return [] }
         switch type {
@@ -402,7 +413,6 @@ nonisolated struct XAIVoiceWire: LiveWire {
     func truncateMessage(itemID: String, audioEndMs: Int) -> String? {
         OpenAIRealtimeWire().truncateMessage(itemID: itemID, audioEndMs: audioEndMs)
     }
-
 
     func parse(_ message: String) -> [LiveEvent] {
         OpenAIRealtimeWire.parseRealtimeEvent(message)

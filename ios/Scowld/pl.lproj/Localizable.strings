@@ -78,6 +78,8 @@
 "Couldn't connect to %@. Check your connection and try again." = "Nie udało się połączyć z %@. Sprawdź połączenie i spróbuj ponownie.";
 "ElevenLabs voices need a paid ElevenLabs plan. Free accounts can't use them in other apps." = "Głosy ElevenLabs wymagają płatnego planu ElevenLabs. Darmowe konta nie mogą ich używać w innych aplikacjach.";
 "%@ blocked part of the conversation for safety reasons." = "Część rozmowy została zablokowana przez %@ ze względów bezpieczeństwa.";
+"Think longer about harder questions" = "Myśl dłużej nad trudniejszymi pytaniami";
+"Those answers take longer, and Google may charge for the extra thinking." = "Takie odpowiedzi trwają dłużej, a Google może naliczyć opłatę za dodatkowe myślenie.";
 "The live connection ended." = "Połączenie na żywo zostało zakończone.";
 "Connecting to %@..." = "Łączenie z %@...";
 "%@ is talking. Speak to interrupt." = "%@ mówi. Zacznij mówić, aby jej przerwać.";

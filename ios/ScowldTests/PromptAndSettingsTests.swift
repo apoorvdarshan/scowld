@@ -94,7 +94,7 @@ final class ServiceSettingsTests: XCTestCase {
         let defaults = UserDefaults.standard
 
         XCTAssertEqual(defaults.string(forKey: HostedServiceConfig.providerDefaultsKey), AIProvider.gemini.rawValue)
-        XCTAssertEqual(defaults.string(forKey: AIProvider.gemini.modelDefaultsKey), "gemini-3.8-live")
+        XCTAssertEqual(defaults.string(forKey: AIProvider.gemini.modelDefaultsKey), "gemini-live-1")
         XCTAssertEqual(defaults.string(forKey: AIProvider.gemini.voiceDefaultsKey), "Leda")
     }
 
@@ -114,13 +114,13 @@ final class ServiceSettingsTests: XCTestCase {
 
     func testARemovedVoiceFallsBackToTheDefault() {
         cleanDefaults()
-        // Male voices were removed; a saved one falls back to the provider's default.
-        UserDefaults.standard.set("cedar", forKey: AIProvider.openai.voiceDefaultsKey)
-        UserDefaults.standard.set("Puck", forKey: AIProvider.gemini.voiceDefaultsKey)
-        UserDefaults.standard.set("rex", forKey: AIProvider.xai.voiceDefaultsKey)
+        // Gender-neutral voices were removed, and ElevenLabs is retiring Sarah.
+        UserDefaults.standard.set("alloy", forKey: AIProvider.openai.voiceDefaultsKey)
+        UserDefaults.standard.set("sal", forKey: AIProvider.xai.voiceDefaultsKey)
+        UserDefaults.standard.set("EXAVITQu4vr4xnSDxMaL", forKey: AIProvider.elevenlabs.voiceDefaultsKey)
         XCTAssertEqual(HostedServiceConfig.selectedVoice(for: .openai), "marin")
-        XCTAssertEqual(HostedServiceConfig.selectedVoice(for: .gemini), "Leda")
         XCTAssertEqual(HostedServiceConfig.selectedVoice(for: .xai), "ara")
+        XCTAssertEqual(HostedServiceConfig.selectedVoice(for: .elevenlabs), "OZ0L6eISlOejga3XjDFt", "Talia, who replaces her")
     }
 
     func testARemovedProviderFallsBackToGemini() {
@@ -151,11 +151,16 @@ final class ServiceSettingsTests: XCTestCase {
     func testRetiredModelSelectionsAreReplacedAndPersisted() {
         cleanDefaults()
         let migrations: [(AIProvider, String, String)] = [
-            (.gemini, "genie-4", "gemini-3.8-live"),
-            (.gemini, "gemini-robotics-er-2-streaming-preview", "gemini-3.8-live"),
-            (.gemini, "gemini-2.5-flash-native-audio-latest", "gemini-3.8-live"),
-            (.gemini, "gemini-3.1-flash-live-preview", "gemini-3.8-live"),
+            (.gemini, "genie-4", "gemini-live-1"),
+            (.gemini, "gemini-robotics-er-2-streaming-preview", "gemini-live-1"),
+            (.gemini, "gemini-2.5-flash-native-audio-latest", "gemini-live-1"),
+            (.gemini, "gemini-3.1-flash-live-preview", "gemini-live-1"),
+            (.gemini, "gemini-3.8-live", "gemini-live-1"),
             (.openai, "gpt-realtime-mini", "gpt-realtime-2.1-mini"),
+            (.openai, "gpt-realtime-2", "gpt-realtime-2.1"),
+            (.openaiLive, "gpt-live-1", "gpt-live-1.1"),
+            (.qwen, "qwen3-omni-flash-realtime", "qwen3.8-omni-flash-realtime"),
+            (.nova, "amazon.nova-sonic-v1:0", "amazon.nova-2-5-sonic"),
             (.xai, "grok-voice-2.0", "grok-voice-3.0"),
         ]
         for (provider, retired, replacement) in migrations {
@@ -165,6 +170,24 @@ final class ServiceSettingsTests: XCTestCase {
             XCTAssertEqual(HostedServiceConfig.selectedModel(for: provider), replacement)
             XCTAssertEqual(UserDefaults.standard.string(forKey: provider.modelDefaultsKey), replacement)
         }
+    }
+
+    /// Gemini 3.8 thought longer as a model of its own. For its successor that's a setting.
+    func testTheGeminiModelThatThoughtLongerBecomesASetting() {
+        cleanDefaults()
+        let defaults = UserDefaults.standard
+        defaults.set("gemini-3.8-live", forKey: AIProvider.gemini.modelDefaultsKey)
+        XCTAssertEqual(HostedServiceConfig.selectedModel(for: .gemini), "gemini-live-1")
+        XCTAssertEqual((AIProvider.gemini.wire as? GeminiLiveWire)?.thinks, false)
+
+        defaults.set("gemini-3.8-live-extended-thinking", forKey: AIProvider.gemini.modelDefaultsKey)
+        XCTAssertEqual(HostedServiceConfig.selectedModel(for: .gemini), "gemini-live-1")
+        XCTAssertEqual((AIProvider.gemini.wire as? GeminiLiveWire)?.thinks, true)
+
+        // Only once: turned off, it stays off.
+        defaults.set(false, forKey: GeminiLiveWire.thinkingKey)
+        XCTAssertEqual(HostedServiceConfig.selectedModel(for: .gemini), "gemini-live-1")
+        XCTAssertEqual((AIProvider.gemini.wire as? GeminiLiveWire)?.thinks, false)
     }
 
     func testServiceLanguageSelection() {
@@ -308,12 +331,12 @@ final class ProviderCatalogTests: XCTestCase {
         XCTAssertEqual(LiveVoice(id: "Leda", style: "").name, "Leda")
     }
 
-    func testOnlyFemaleVoicesAreOffered() {
-        XCTAssertEqual(AIProvider.gemini.voices.map(\.id), [
+    func testTheFemaleVoicesStayTheSame() {
+        XCTAssertEqual(AIProvider.gemini.voices(for: .female).map(\.id), [
             "Leda", "Aoede", "Zephyr", "Achernar", "Vindemiatrix", "Sulafat", "Laomedeia",
             "Kore", "Callirrhoe", "Despina", "Autonoe", "Erinome", "Pulcherrima", "Gacrux",
         ])
-        XCTAssertEqual(AIProvider.openai.voices.map(\.id), ["marin", "shimmer", "coral", "sage"])
-        XCTAssertEqual(AIProvider.xai.voices.map(\.id), ["ara", "eve"])
+        XCTAssertEqual(AIProvider.openai.voices(for: .female).map(\.id), ["marin", "shimmer", "coral", "sage"])
+        XCTAssertEqual(AIProvider.xai.voices(for: .female).map(\.id), ["ara", "eve"])
     }
 }

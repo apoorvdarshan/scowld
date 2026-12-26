@@ -78,6 +78,8 @@
 "Couldn't connect to %@. Check your connection and try again." = "%@に接続できませんでした。接続を確認して、もう一度お試しください。";
 "ElevenLabs voices need a paid ElevenLabs plan. Free accounts can't use them in other apps." = "ElevenLabsの音声には、ElevenLabsの有料プランが必要です。無料アカウントでは他のアプリで使えません。";
 "%@ blocked part of the conversation for safety reasons." = "安全上の理由により、%@が会話の一部をブロックしました。";
+"Think longer about harder questions" = "難しい質問はじっくり考える";
+"Those answers take longer, and Google may charge for the extra thinking." = "その場合は返答に時間がかかり、追加の思考に対してGoogleから料金が請求されることがあります。";
 "The live connection ended." = "ライブ接続が終了しました。";
 "Connecting to %@..." = "%@に接続中...";
 "%@ is talking. Speak to interrupt." = "%@が話しています。話しかけると割り込めます。";

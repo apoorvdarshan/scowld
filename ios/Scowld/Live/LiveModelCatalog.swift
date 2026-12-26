@@ -44,7 +44,8 @@ nonisolated enum LiveModelCatalog {
                       (model["supportedGenerationMethods"] as? [String])?.contains("bidiGenerateContent") == true else { return nil }
                 return name.hasPrefix("models/") ? String(name.dropFirst("models/".count)) : name
             }
-            .filter { $0.hasPrefix("gemini-") && ($0.contains("-live") || $0.contains("-native-audio")) }
+            // The duplex model only runs on another endpoint.
+            .filter { $0.hasPrefix("gemini-") && ($0.contains("-live") || $0.contains("-native-audio")) && !$0.contains("-duplex") }
         case .openai:
             let models = json["data"] as? [[String: Any]] ?? []
             ids = models.compactMap { model in

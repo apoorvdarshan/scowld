@@ -78,6 +78,8 @@
 "Couldn't connect to %@. Check your connection and try again." = "%@ ile bağlantı kurulamadı. Bağlantınızı kontrol edip tekrar deneyin.";
 "ElevenLabs voices need a paid ElevenLabs plan. Free accounts can't use them in other apps." = "ElevenLabs sesleri için ücretli bir ElevenLabs planı gerekir. Ücretsiz hesaplar bu sesleri başka uygulamalarda kullanamaz.";
 "%@ blocked part of the conversation for safety reasons." = "%@, güvenlik nedeniyle konuşmanın bir bölümünü engelledi.";
+"Think longer about harder questions" = "Zor soruları daha uzun düşün";
+"Those answers take longer, and Google may charge for the extra thinking." = "Bu yanıtlar daha uzun sürer ve Google ek düşünme için ücret alabilir.";
 "The live connection ended." = "Canlı bağlantı sona erdi.";
 "Connecting to %@..." = "%@ ile bağlanılıyor...";
 "%@ is talking. Speak to interrupt." = "%@ konuşuyor. Sözünü kesmek için konuşun.";

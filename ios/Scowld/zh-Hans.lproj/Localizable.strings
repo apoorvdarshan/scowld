@@ -78,6 +78,8 @@
 "Couldn't connect to %@. Check your connection and try again." = "无法连接到 %@。请检查网络连接后重试。";
 "ElevenLabs voices need a paid ElevenLabs plan. Free accounts can't use them in other apps." = "ElevenLabs 语音需要 ElevenLabs 付费套餐。免费账户无法在其他 App 中使用这些语音。";
 "%@ blocked part of the conversation for safety reasons." = "%@ 出于安全原因屏蔽了部分对话。";
+"Think longer about harder questions" = "对较难的问题思考更久";
+"Those answers take longer, and Google may charge for the extra thinking." = "这类回答需要更长时间，Google 可能会对额外的思考收费。";
 "The live connection ended." = "实时连接已结束。";
 "Connecting to %@..." = "正在连接 %@...";
 "%@ is talking. Speak to interrupt." = "%@正在说话。开口说话即可打断。";

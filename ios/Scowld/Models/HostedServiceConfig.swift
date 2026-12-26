@@ -39,6 +39,10 @@ enum HostedServiceConfig {
         if let replacement = provider.retiredModels[saved] {
             // A model the provider has retired or deprecated moves to its successor.
             UserDefaults.standard.set(replacement, forKey: provider.modelDefaultsKey)
+            if saved == "gemini-3.8-live-extended-thinking" {
+                // What was a model of its own is a setting of its successor.
+                UserDefaults.standard.set(true, forKey: GeminiLiveWire.thinkingKey)
+            }
             return replacement
         }
         return saved.isEmpty ? provider.defaultModel : saved
