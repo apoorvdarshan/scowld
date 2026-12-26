@@ -15,7 +15,7 @@ final class SystemPromptTests: XCTestCase {
         cleanDefaults()
         let prompt = SystemPromptTemplate.build(conversationContext: [], characterName: "Nova", cameraAvailable: false)
 
-        XCTAssertTrue(prompt.hasPrefix("You are Nova, a friendly and expressive AI companion"))
+        XCTAssertTrue(prompt.hasPrefix("You are Nova, a friend and AI companion"))
         XCTAssertTrue(prompt.contains("real-time voice conversation"))
         XCTAssertTrue(prompt.contains("- Your name is Nova. Never call yourself anything else."))
         XCTAssertTrue(prompt.contains("everything you say is spoken aloud"))
@@ -32,7 +32,7 @@ final class SystemPromptTests: XCTestCase {
         UserDefaults.standard.set("Speak like a pirate.", forKey: "system_prompt")
         let prompt = SystemPromptTemplate.build(conversationContext: [], characterName: "Nova", cameraAvailable: false)
         XCTAssertTrue(prompt.hasPrefix("You are Nova. Speak like a pirate."))
-        XCTAssertFalse(prompt.contains("friendly and expressive AI companion"))
+        XCTAssertFalse(prompt.contains("a friend and AI companion"))
     }
 
     func testSavedChatAndCameraNoteAreIncludedWhenPresent() {
@@ -95,7 +95,7 @@ final class ServiceSettingsTests: XCTestCase {
 
         XCTAssertEqual(defaults.string(forKey: HostedServiceConfig.providerDefaultsKey), AIProvider.gemini.rawValue)
         XCTAssertEqual(defaults.string(forKey: AIProvider.gemini.modelDefaultsKey), "gemini-live-1")
-        XCTAssertEqual(defaults.string(forKey: AIProvider.gemini.voiceDefaultsKey), "Leda")
+        XCTAssertEqual(HostedServiceConfig.selectedVoice(for: .gemini), "Leda")
     }
 
     func testDefaultsKeepTheUsersChoices() {
@@ -121,6 +121,17 @@ final class ServiceSettingsTests: XCTestCase {
         XCTAssertEqual(HostedServiceConfig.selectedVoice(for: .openai), "marin")
         XCTAssertEqual(HostedServiceConfig.selectedVoice(for: .xai), "ara")
         XCTAssertEqual(HostedServiceConfig.selectedVoice(for: .elevenlabs), "OZ0L6eISlOejga3XjDFt", "Talia, who replaces her")
+    }
+
+    func testASavedMaleVoiceFallsBackToTheDefault() {
+        cleanDefaults()
+        // A male voice doesn't suit Bella, whether or not the provider offers it.
+        UserDefaults.standard.set("cedar", forKey: AIProvider.openai.voiceDefaultsKey)
+        UserDefaults.standard.set("Puck", forKey: AIProvider.gemini.voiceDefaultsKey)
+        UserDefaults.standard.set("rex", forKey: AIProvider.xai.voiceDefaultsKey)
+        XCTAssertEqual(HostedServiceConfig.selectedVoice(for: .openai), "marin")
+        XCTAssertEqual(HostedServiceConfig.selectedVoice(for: .gemini), "Leda")
+        XCTAssertEqual(HostedServiceConfig.selectedVoice(for: .xai), "ara")
     }
 
     func testARemovedProviderFallsBackToGemini() {
@@ -248,15 +259,12 @@ final class ServiceSettingsTests: XCTestCase {
         XCTAssertEqual(CharacterPack.resolveCharacterName(), "Bella")
     }
 
-    func testEveryCharacterShipsItsImagesAndPreview() throws {
-        for pack in CharacterPack.defaultPacks {
+    /// Later characters may get theirs after their model (see CharacterPicture).
+    func testBellaAndCielShipTheirPicturesAndRecording() throws {
+        for pack in CharacterPack.cast.prefix(2) {
             XCTAssertNotNil(UIImage(named: "preview-" + pack.id), pack.name)
             XCTAssertNotNil(UIImage(named: "screen-" + pack.id), pack.name)
-            XCTAssertNotNil(
-                Bundle.main.url(forResource: pack.id, withExtension: "mp4")
-                    ?? Bundle.main.url(forResource: pack.id, withExtension: "mp4", subdirectory: "OnboardingVideos"),
-                pack.name
-            )
+            XCTAssertNotNil(pack.recording, pack.name)
         }
     }
 }

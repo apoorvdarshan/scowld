@@ -5,7 +5,7 @@ import os
 private let logger = Logger(subsystem: "com.apoorvdarshan.Scowld", category: "LiveConversation")
 
 /// A live voice conversation with the companion: the microphone streams to the
-/// selected provider, her voice plays back with lip sync, and each turn is saved
+/// selected provider, the reply plays back with lip sync, and each turn is saved
 /// to the active chat. One conversation runs at a time.
 @MainActor
 @Observable
@@ -64,6 +64,8 @@ final class LiveConversation {
     @ObservationIgnored private var session: LiveSession?
     @ObservationIgnored private var audio: (any LiveAudioIO)?
     @ObservationIgnored private var sessionNumber = 0
+    /// Who the running conversation is with.
+    @ObservationIgnored private var characterID = ""
     @ObservationIgnored private var pendingUserText = ""
     @ObservationIgnored private var replyText = ""
     @ObservationIgnored private var replyItem: (id: String, start: TimeInterval)?
@@ -100,8 +102,7 @@ final class LiveConversation {
 
         HostedServiceConfig.applyBYOKDefaults()
         let mode = loadMode()
-        // Premium conversations are Gemini Live through Scowld's relay.
-        let provider: AIProvider = mode == .onDevice ? .lfm : (mode == .premium ? .gemini : HostedServiceConfig.selectedProvider())
+        let provider = mode.provider(ownKey: HostedServiceConfig.selectedProvider())
         self.mode = mode
         self.provider = provider
         ranOutOfMinutes = false
@@ -147,6 +148,7 @@ final class LiveConversation {
             allowsInterruption: UserDefaults.standard.object(forKey: Self.interruptionKey) as? Bool ?? true
         )
 
+        characterID = CharacterPack.selected.id
         sessionNumber += 1
         let number = sessionNumber
         let session = LiveSession(config: config, wire: wire, makeSocket: makeSocket) { [weak self] event in
@@ -214,6 +216,12 @@ final class LiveConversation {
             showError(error)
         }
         onEnded?()
+    }
+
+    /// Ends the conversation when another character was chosen. A session keeps the voice
+    /// and the instructions it started with, so the new character starts with the next one.
+    func endIfCharacterChanged() {
+        if isActive, characterID != CharacterPack.selected.id { end() }
     }
 
     /// Ends the conversation when nothing has been said either way for a while, or
@@ -307,7 +315,7 @@ final class LiveConversation {
         }
     }
 
-    /// Stops her reply because the user spoke over it. OpenAI is told how
+    /// Stops the reply because the user spoke over it. OpenAI is told how
     /// much was heard, so the conversation history matches what the user heard.
     private func interruptReply(tellProvider: Bool) {
         guard let audio, audio.isPlaying || isAssistantSpeaking else { return }
@@ -322,7 +330,7 @@ final class LiveConversation {
 
     // MARK: - Saved chat
 
-    /// Saves what the user said, then her reply, to the active chat.
+    /// Saves what the user said, then the reply, to the active chat.
     private func saveTurn() {
         savePendingUserText()
         let reply = replyText.trimmingCharacters(in: .whitespacesAndNewlines)

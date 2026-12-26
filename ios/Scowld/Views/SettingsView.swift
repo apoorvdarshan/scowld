@@ -40,8 +40,6 @@ struct SettingsView: View {
 
     var showsDismissControls = true
 
-    private static let defaultSystemPrompt = "You are a warm, cheerful, and expressive AI companion. You're friendly, playful, and genuinely care about the person you're talking to. You speak naturally and conversationally — like a close friend. Keep responses concise (1-3 sentences). Be expressive and show personality."
-
     var body: some View {
         NavigationStack {
             ScrollView {
@@ -49,7 +47,7 @@ struct SettingsView: View {
                     settingsSection(
                         "Conversation",
                         icon: "bubble.left.and.bubble.right",
-                        footer: "Language sets the language she answers in. Captions show what she says while she talks."
+                        footer: "Choose the language of the replies. Captions show each reply as it's spoken."
                     ) {
                         menuRow("Language", value: selectedLanguageName, identifier: "settings.language") {
                             Picker("Language", selection: $selectedLanguageID) {
@@ -95,10 +93,12 @@ struct SettingsView: View {
                         icon: "person.fill",
                         footer: "Avatar saves immediately. Use Save Character after changing the custom name or system prompt."
                     ) {
-                        menuRow("Avatar", value: selectedAvatarName, identifier: "settings.avatar") {
-                            Picker("Avatar", selection: $selectedAvatar) {
-                                ForEach(CharacterPack.defaultPacks) { pack in
-                                    Text(verbatim: pack.name).tag(pack.id)
+                        menuRow("Avatar", value: character.name, identifier: "settings.avatar") {
+                            // A picker's choices have one line; a toggle's second text goes below the first.
+                            ForEach(CharacterPack.defaultPacks) { pack in
+                                Toggle(isOn: Binding { selectedAvatar == pack.id } set: { _ in selectedAvatar = pack.id }) {
+                                    Text(verbatim: pack.name)
+                                    Text(verbatim: pack.localizedTagline)
                                 }
                             }
                         }
@@ -111,7 +111,7 @@ struct SettingsView: View {
                             Text("Name")
                                 .layoutPriority(1)
                             HStack(spacing: 8) {
-                                TextField("Bella", text: $characterName)
+                                TextField("Name", text: $characterName, prompt: Text(verbatim: character.name))
                                     .multilineTextAlignment(.trailing)
                                     .autocorrectionDisabled()
                                     .accessibilityIdentifier("settings.character.name")
@@ -137,7 +137,7 @@ struct SettingsView: View {
                                     .foregroundStyle(.secondary)
                                 ZStack(alignment: .topLeading) {
                                     if systemPrompt.isEmpty {
-                                        Text(Self.defaultSystemPrompt)
+                                        Text(verbatim: character.personality)
                                             .font(.body)
                                             .foregroundStyle(.secondary)
                                             .padding(.horizontal, 5)
@@ -223,7 +223,7 @@ struct SettingsView: View {
             icon: "waveform.and.mic",
             footer: liveMode == .premium
                 ? "Scowld Premium relays your conversation to Google Gemini Live with Scowld's own key, so you don't need one. Nothing is stored on the way."
-                : liveMode == .onDevice ? "Voice runs on this iPhone. No API key is required." : "Scowld streams your voice to the provider you choose and plays her voice back. Your API key stays in the iOS Keychain and is sent only to that provider."
+                : liveMode == .onDevice ? "Voice runs on this iPhone. No API key is required." : "Scowld streams your voice to the provider you choose and plays the reply back. Your API key stays in the iOS Keychain and is sent only to that provider."
         ) {
             settingRow {
                 VStack(spacing: 8) {
@@ -358,7 +358,7 @@ struct SettingsView: View {
             Spacer(minLength: 8)
             choiceMenu("Voice", value: premiumVoiceTitle, identifier: "settings.premium.voice") {
                 Picker("Voice", selection: $premiumVoice) {
-                    ForEach(AIProvider.gemini.voices) { voice in
+                    ForEach(AIProvider.gemini.voices(for: character.gender)) { voice in
                         Text(Self.voiceTitle(voice)).tag(voice.id)
                     }
                 }
@@ -368,7 +368,8 @@ struct SettingsView: View {
         .onChange(of: premiumVoice) {
             voicePreviewer.stop()
             guard !isLoadingSettings else { return }
-            UserDefaults.standard.set(premiumVoice, forKey: AIProvider.gemini.voiceDefaultsKey)
+            HostedServiceConfig.pickVoice(premiumVoice, for: .gemini)
+            showVoices()
             NotificationCenter.default.post(name: .scowldSettingsChanged, object: nil)
         }
 
@@ -513,7 +514,7 @@ struct SettingsView: View {
             Spacer(minLength: 8)
             choiceMenu("Voice", value: selectedVoiceTitle, identifier: "settings.ai.voice") {
                 Picker("Voice", selection: $selectedVoice) {
-                    ForEach(selectedAIProvider.voices) { voice in
+                    ForEach(selectedAIProvider.voices(for: character.gender)) { voice in
                         Text(Self.voiceTitle(voice)).tag(voice.id)
                     }
                 }
@@ -799,9 +800,9 @@ struct SettingsView: View {
     }
 
     private func settingsSection<Content: View>(
-        _ title: String,
+        _ title: LocalizedStringKey,
         icon: String,
-        footer: String? = nil,
+        footer: LocalizedStringKey? = nil,
         @ViewBuilder content: () -> Content
     ) -> some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -878,8 +879,8 @@ struct SettingsView: View {
         return NSLocalizedString(language.name, comment: "Language name")
     }
 
-    private var selectedAvatarName: String {
-        CharacterPack.defaultPacks.first { $0.id == selectedAvatar }?.name ?? selectedAvatar
+    private var character: CharacterPack {
+        CharacterPack.defaultPacks.first { $0.id == selectedAvatar } ?? .selected
     }
 
     private static func voiceTitle(_ voice: LiveVoice) -> String {
@@ -990,13 +991,13 @@ struct SettingsView: View {
                 )
             }
             return NSLocalizedString(
-                "This iPhone language isn't in the list, so she answers in the language you speak.",
+                "This iPhone language isn't in the list, so replies are in the language you speak.",
                 comment: "Unsupported device language description"
             )
         default:
             return ScowldLanguageLibrary.option(for: selectedLanguageID).map {
                 String.localizedStringWithFormat(
-                    NSLocalizedString("She answers in %@.", comment: "Selected service language description"),
+                    NSLocalizedString("Replies are in %@.", comment: "Selected service language description"),
                     NSLocalizedString($0.name, comment: "Language name")
                 )
             }
@@ -1033,14 +1034,12 @@ struct SettingsView: View {
         selectedAIProviderID = HostedServiceConfig.selectedProvider().rawValue
         loadAIProviderSettings(resetMessage: false)
         liveMode = HostedServiceConfig.liveMode()
-        premiumVoice = HostedServiceConfig.selectedVoice(for: .gemini)
         selectedLanguageID = HostedServiceConfig.selectedServiceLanguageID()
         let storedCharacterName = defaults.string(forKey: "character_name")?
             .trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         characterName = storedCharacterName
         selectedAvatar = CharacterPack.selected.id
-        let storedSystemPrompt = defaults.string(forKey: "system_prompt") ?? ""
-        systemPrompt = storedSystemPrompt == Self.defaultSystemPrompt ? "" : storedSystemPrompt
+        systemPrompt = SystemPromptTemplate.customPrompt
         savedCharacterName = characterName
         savedSystemPrompt = systemPrompt
         showAICaption = defaults.bool(forKey: "show_ai_caption")
@@ -1055,7 +1054,7 @@ struct SettingsView: View {
         let provider = selectedAIProvider
         selectedAIModel = HostedServiceConfig.selectedModel(for: provider)
         aiModelIsCustom = !provider.availableModels.contains(selectedAIModel)
-        selectedVoice = HostedServiceConfig.selectedVoice(for: provider)
+        showVoices()
         aiAPIKey = ""
         hasSavedAIAPIKey = KeychainManager.exists(key: provider.keychainKey)
         voicePreviewer.stop()
@@ -1065,6 +1064,12 @@ struct SettingsView: View {
         }
     }
 
+    /// Shows the voices the chosen character speaks with.
+    private func showVoices() {
+        selectedVoice = HostedServiceConfig.selectedVoice(for: selectedAIProvider)
+        premiumVoice = HostedServiceConfig.selectedVoice(for: .gemini)
+    }
+
     private func saveAISettings() {
         dismissKeyboard()
         let defaults = UserDefaults.standard
@@ -1072,7 +1077,8 @@ struct SettingsView: View {
         let model = selectedAIModel.trimmingCharacters(in: .whitespacesAndNewlines)
         defaults.set(provider.rawValue, forKey: HostedServiceConfig.providerDefaultsKey)
         defaults.set(model.isEmpty ? provider.defaultModel : model, forKey: provider.modelDefaultsKey)
-        defaults.set(selectedVoice, forKey: provider.voiceDefaultsKey)
+        HostedServiceConfig.pickVoice(selectedVoice, for: provider)
+        showVoices()
         saveKeyIfNeeded(aiAPIKey, key: provider.keychainKey)
 
         hasSavedAIAPIKey = KeychainManager.exists(key: provider.keychainKey)
@@ -1122,7 +1128,7 @@ struct SettingsView: View {
     }
 
     /// Reset the custom name and system prompt back to their placeholder defaults.
-    /// Persisted on the next Save (empty name resolves to Bella; empty prompt to the default).
+    /// Persisted on the next Save (empty ones mean the character's own name and personality).
     private func clearCharacterDefaults() {
         dismissKeyboard()
         characterName = ""
@@ -1131,7 +1137,8 @@ struct SettingsView: View {
     }
 
     private func saveAvatarSettings() {
-        CharacterPack.defaultPacks.first { $0.id == selectedAvatar }?.select()
+        character.select()
+        showVoices()
         NotificationCenter.default.post(name: .scowldSettingsChanged, object: nil)
     }
 
@@ -1144,10 +1151,8 @@ struct SettingsView: View {
         characterName = trimmedCharacterName
         defaults.set(trimmedCharacterName, forKey: "character_name")
 
-        // An empty field means "use the default." Store the default text so the
-        // effective prompt is unchanged, while the field keeps showing it as a placeholder.
-        let trimmedSystemPrompt = systemPrompt.trimmingCharacters(in: .whitespacesAndNewlines)
-        defaults.set(trimmedSystemPrompt.isEmpty ? Self.defaultSystemPrompt : systemPrompt, forKey: "system_prompt")
+        // Empty means the character's own personality, which the field shows as a placeholder.
+        defaults.set(systemPrompt, forKey: SystemPromptTemplate.customPromptKey)
 
         savedCharacterName = trimmedCharacterName
         savedSystemPrompt = systemPrompt

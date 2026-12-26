@@ -115,7 +115,7 @@ struct StartupOnboardingView: View {
                         VStack(alignment: .leading, spacing: 14) {
                             Toggle("Interrupt replies by speaking", isOn: $allowsInterruption)
                             if connection == .premium || (connection == .ownKey && provider.cameraSupport != .unsupported) {
-                                Label("Turn on the camera and show her things.", systemImage: "video")
+                                Label("Turn on the camera and talk about what it sees.", systemImage: "video")
                                     .font(.footnote).foregroundStyle(.secondary)
                             }
                         }.padding(.top, 12)
@@ -175,7 +175,7 @@ struct StartupOnboardingView: View {
 
             VStack(alignment: .leading, spacing: 18) {
                 VStack(alignment: .leading, spacing: 8) {
-                    Text("Choose her vibe.")
+                    Text("Choose your companion.")
                         .font(.system(size: 38, weight: .bold, design: .rounded))
                     Text("Swipe to choose the character you’ll see in Chat.")
                         .font(.headline)
@@ -389,25 +389,30 @@ private struct OnboardingVideoCarousel: View {
                     ForEach(Array(clips.enumerated()), id: \.element.id) { index, clip in
                         VStack(spacing: 8) {
                             ZStack {
-                                Image("screen-" + clip.id)
-                                    .resizable().aspectRatio(contentMode: .fit)
-                                if isVisible && playingClip == index && selectedClip == index {
-                                    RecordingPlayer(resourceName: clip.id) { playingClip = nil }
+                                CharacterPicture(character: clip, kind: .screen)
+                                if isVisible, playingClip == index, selectedClip == index, let recording = clip.recording {
+                                    RecordingPlayer(recording: recording) { playingClip = nil }
                                 }
                             }
                             .aspectRatio(0.46, contentMode: .fit)
                             .clipShape(.rect(cornerRadius: 18))
                             HStack(spacing: 10) {
-                                Text(verbatim: clip.name).font(.headline)
-                                    .fixedSize(horizontal: false, vertical: true)
-                                Button {
-                                    playingClip = playingClip == index ? nil : index
-                                } label: {
-                                    Image(systemName: playingClip == index ? "stop.fill" : "play.fill")
-                                        .frame(width: 44, height: 44).foregroundStyle(Color.scowldBlue)
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(verbatim: clip.name).font(.headline)
+                                    Text(verbatim: clip.localizedTagline).font(.subheadline).foregroundStyle(.secondary)
                                 }
-                                .accessibilityLabel(playingClip == index ? Text("Stop voice preview") : Text("Play voice preview"))
+                                .fixedSize(horizontal: false, vertical: true)
+                                if clip.recording != nil {
+                                    Button {
+                                        playingClip = playingClip == index ? nil : index
+                                    } label: {
+                                        Image(systemName: playingClip == index ? "stop.fill" : "play.fill")
+                                            .frame(width: 44, height: 44).foregroundStyle(Color.scowldBlue)
+                                    }
+                                    .accessibilityLabel(playingClip == index ? Text("Stop voice preview") : Text("Play voice preview"))
+                                }
                             }
+                            .frame(minHeight: 44)
                         }
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                         .tag(index)
@@ -420,8 +425,7 @@ private struct OnboardingVideoCarousel: View {
                 HStack(spacing: 6) {
                     ForEach(clips.indices, id: \.self) { index in
                         Button { selectedClip = index } label: {
-                            Image("preview-" + clips[index].id)
-                                .resizable().scaledToFill()
+                            CharacterPicture(character: clips[index], kind: .preview)
                                 .frame(width: 52, height: 44)
                                 .clipShape(.rect(cornerRadius: 12))
                                 .overlay { RoundedRectangle(cornerRadius: 12).strokeBorder(selectedClip == index ? Color.scowldBlue : .clear, lineWidth: 3) }
@@ -438,16 +442,14 @@ private struct OnboardingVideoCarousel: View {
 }
 
 private struct RecordingPlayer: UIViewRepresentable {
-    let resourceName: String
+    let recording: URL
     let onEnd: () -> Void
 
     func makeCoordinator() -> Coordinator { Coordinator() }
 
     func makeUIView(context: Context) -> RecordingSurface {
         let surface = RecordingSurface()
-        guard let url = Bundle.main.url(forResource: resourceName, withExtension: "mp4")
-            ?? Bundle.main.url(forResource: resourceName, withExtension: "mp4", subdirectory: "OnboardingVideos") else { return surface }
-        let player = AVPlayer(url: url)
+        let player = AVPlayer(url: recording)
         player.isMuted = ScowldTestEnvironment.isRunningTests
         surface.playerLayer.player = player
         surface.playerLayer.videoGravity = .resizeAspect

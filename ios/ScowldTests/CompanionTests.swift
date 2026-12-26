@@ -2,7 +2,7 @@ import XCTest
 @testable import Scowld
 
 /// The app's side of the companion page: its files, what it is told and what it reports.
-/// How she moves is tested in /companion ("npm test"). No web view starts here: on CI that
+/// How the character moves is tested in /companion ("npm test"). No web view starts here: on CI that
 /// takes up to 30 seconds and stalls the tests after it.
 @MainActor
 final class CompanionTests: XCTestCase {

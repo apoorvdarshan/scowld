@@ -10,7 +10,6 @@ struct ContextBuilder {
     func buildSystemPrompt(cameraAvailable: Bool) -> String {
         SystemPromptTemplate.build(
             conversationContext: memoryStore.buildContextFromActiveSlot(),
-            characterName: CharacterPack.resolveCharacterName(),
             cameraAvailable: cameraAvailable
         )
     }

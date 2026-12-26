@@ -72,7 +72,7 @@ struct PremiumPaywallView: View {
 
     private var header: some View {
         VStack(spacing: 10) {
-            CompanionCover(portrait: "preview-bella", title: "Scowld Premium", symbol: "sparkles", titleID: "premium.title")
+            CompanionCover(character: .selected, title: "Scowld Premium", symbol: "sparkles", titleID: "premium.title")
             Text(String.localizedStringWithFormat(
                 NSLocalizedString("Talk with %@ out loud. No API key, no setup.", comment: "Paywall subtitle"),
                 CharacterPack.resolveCharacterName()
@@ -85,9 +85,9 @@ struct PremiumPaywallView: View {
 
     private var benefits: some View {
         VStack(alignment: .leading, spacing: 16) {
-            benefit("waveform", "Natural live voice", "She hears you, answers in her own voice and lets you interrupt.")
+            benefit("waveform", "Natural live voice", "Speak, hear the answer out loud and interrupt anytime.")
             benefit("sparkles", "No API key needed", "Tap the mic and talk. Scowld takes care of the rest.")
-            benefit("eye.fill", "She can see", "Turn on the camera and show her things.")
+            benefit("eye.fill", "Show things on camera", "Turn on the camera and talk about what it sees.")
             benefit("plus.circle.fill", "Top up anytime", "Extra minutes never expire.")
         }
         .padding(18)
