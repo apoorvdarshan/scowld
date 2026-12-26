@@ -51,7 +51,7 @@ struct SettingsView: View {
                     ) {
                         menuRow("Language", value: selectedLanguageName, identifier: "settings.language") {
                             Picker("Language", selection: $selectedLanguageID) {
-                                Text("iPhone Language")
+                                Text(namingThisDevice(String(localized: "iPhone Language")))
                                     .tag(HostedServiceConfig.deviceLanguageID)
                                 ForEach(ScowldLanguageLibrary.options) { language in
                                     Text(LocalizedStringKey(language.name)).tag(language.code)
@@ -873,7 +873,7 @@ struct SettingsView: View {
 
     private var selectedLanguageName: String {
         guard let language = ScowldLanguageLibrary.options.first(where: { $0.code == selectedLanguageID }) else {
-            return NSLocalizedString("iPhone Language", comment: "Device language picker option")
+            return namingThisDevice(NSLocalizedString("iPhone Language", comment: "Device language picker option"))
         }
         return NSLocalizedString(language.name, comment: "Language name")
     }
@@ -985,14 +985,14 @@ struct SettingsView: View {
             if let code = HostedServiceConfig.currentDeviceLanguageCode(),
                let language = ScowldLanguageLibrary.option(for: code) {
                 return String.localizedStringWithFormat(
-                    NSLocalizedString("Uses this iPhone's current language when supported: %@.", comment: "Device language mode description"),
+                    namingThisDevice(NSLocalizedString("Uses this iPhone's current language when supported: %@.", comment: "Device language mode description")),
                     NSLocalizedString(language.name, comment: "Language name")
                 )
             }
-            return NSLocalizedString(
+            return namingThisDevice(NSLocalizedString(
                 "This iPhone language isn't in the list, so replies are in the language you speak.",
                 comment: "Unsupported device language description"
-            )
+            ))
         default:
             return ScowldLanguageLibrary.option(for: selectedLanguageID).map {
                 String.localizedStringWithFormat(
