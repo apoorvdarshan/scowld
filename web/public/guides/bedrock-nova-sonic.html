@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Connect Amazon Nova 2 Sonic to Scowld | Scowld</title>
-<meta name="description" content="Nova 2 Sonic uses temporary AWS credentials for Amazon Bedrock in us-east-1. A Gemini-style API key is not the credential this integration expects.">
+<title>Connect Amazon Nova Sonic to Scowld | Scowld</title>
+<meta name="description" content="Nova Sonic uses temporary AWS credentials for Amazon Bedrock in us-east-1. A Gemini-style API key is not the credential this integration expects.">
 <meta name="author" content="Apoorv Darshan">
 <meta name="robots" content="index, follow">
-<meta name="revised" content="2026-11-29">
+<meta name="revised" content="2026-12-26">
 <link rel="canonical" href="https://www.scowld.xyz/guides/bedrock-nova-sonic">
 <meta name="theme-color" content="#eef3fb">
 <link rel="icon" href="/favicon.ico" sizes="any">
@@ -20,19 +20,19 @@
 <meta property="og:site_name" content="Scowld">
 <meta property="og:locale" content="en_US">
 <meta property="og:url" content="https://www.scowld.xyz/guides/bedrock-nova-sonic">
-<meta property="og:title" content="Connect Amazon Nova 2 Sonic to Scowld">
-<meta property="og:description" content="Nova 2 Sonic uses temporary AWS credentials for Amazon Bedrock in us-east-1. A Gemini-style API key is not the credential this integration expects.">
+<meta property="og:title" content="Connect Amazon Nova Sonic to Scowld">
+<meta property="og:description" content="Nova Sonic uses temporary AWS credentials for Amazon Bedrock in us-east-1. A Gemini-style API key is not the credential this integration expects.">
 <meta property="og:image" content="https://www.scowld.xyz/og-image-scowld.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="Scowld AI voice companion">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:creator" content="@apoorvdarshan">
-<meta name="twitter:title" content="Connect Amazon Nova 2 Sonic to Scowld">
-<meta name="twitter:description" content="Nova 2 Sonic uses temporary AWS credentials for Amazon Bedrock in us-east-1. A Gemini-style API key is not the credential this integration expects.">
+<meta name="twitter:title" content="Connect Amazon Nova Sonic to Scowld">
+<meta name="twitter:description" content="Nova Sonic uses temporary AWS credentials for Amazon Bedrock in us-east-1. A Gemini-style API key is not the credential this integration expects.">
 <meta name="twitter:image" content="https://www.scowld.xyz/og-image-scowld.jpg">
 <meta name="twitter:image:alt" content="Scowld AI voice companion for iOS">
-<script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "name": "Connect Amazon Nova 2 Sonic to Scowld", "description": "Nova 2 Sonic uses temporary AWS credentials for Amazon Bedrock in us-east-1. A Gemini-style API key is not the credential this integration expects.", "url": "https://www.scowld.xyz/guides/bedrock-nova-sonic", "dateModified": "2026-11-29"}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "name": "Connect Amazon Nova Sonic to Scowld", "description": "Nova Sonic uses temporary AWS credentials for Amazon Bedrock in us-east-1. A Gemini-style API key is not the credential this integration expects.", "url": "https://www.scowld.xyz/guides/bedrock-nova-sonic", "dateModified": "2026-12-26"}</script>
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to content</a>
@@ -47,16 +47,16 @@
 <main id="main">
 <div class="page-head">
 <p class="crumb"><a href="/guides">Voice guides</a></p>
-<h1>Connect Amazon Nova 2 Sonic to Scowld</h1>
-<p class="dateline">Nova 2 Sonic uses temporary AWS credentials for Amazon Bedrock in us-east-1. A Gemini-style API key is not the credential this integration expects.</p>
+<h1>Connect Amazon Nova Sonic to Scowld</h1>
+<p class="dateline">Nova Sonic uses temporary AWS credentials for Amazon Bedrock in us-east-1. A Gemini-style API key is not the credential this integration expects.</p>
 </div>
 <article class="prose">
 <h2>Check AWS access</h2>
 <p>Use temporary credentials for an identity permitted to invoke the model with bedrock:InvokeModel. Select Amazon Bedrock under Own API Key and enter the temporary credential fields, including the session token. Keep these values out of chat messages.</p>
 <h2>If voice stops after working earlier</h2>
-<p>Check whether the AWS session expired and replace expired credentials. Confirm access to amazon.nova-2-sonic-v1:0 in us-east-1. The camera is disabled by design for this audio-only model; switching camera permissions will not resolve an AWS authorization error.</p>
+<p>Check whether the AWS session expired and replace expired credentials. Confirm access in us-east-1 to the model you picked: amazon.nova-2-5-sonic (Nova 2.5 Sonic) or amazon.nova-2-sonic-v1:0 (Nova 2 Sonic, the only one in Scowld 2.1.5). The camera is disabled by design for these audio-only models; switching camera permissions will not resolve an AWS authorization error.</p>
 <p>See also: <a href="/guides/elevenlabs-mini-max">ElevenLabs Mini versus Max for live voice</a>.</p>
-<p>Applies to Scowld 2.1.5. Older versions may show different options.</p>
+<p>Applies to Scowld 2.1.5 and later. Older versions may show different options.</p>
 </article>
 </main>
 <footer class="site-footer">

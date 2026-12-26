@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   CONTEXT_TOKENS,
@@ -160,6 +161,7 @@ describe("premium setup", () => {
     expect(setup.generationConfig).toEqual({
       responseModalities: ["AUDIO"],
       speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: "Aoede" } } },
+      mediaResolution: "MEDIA_RESOLUTION_LOW",
     });
     expect(setup.systemInstruction.parts[0].text).toBe("You are Bella.");
     expect(setup.contextWindowCompression).toEqual({
@@ -169,12 +171,23 @@ describe("premium setup", () => {
     expect(setup.sessionResumption).toEqual({ handle: "resume-1" });
   });
 
+  const voiceFor = (voiceName) =>
+    premiumSetup({ generationConfig: { speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName } } } } })
+      .generationConfig.speechConfig.voiceConfig.prebuiltVoiceConfig.voiceName;
+
+  it("accepts every voice the app offers", () => {
+    const app = readFileSync(new URL("../../ios/Scowld/Models/APIConfig.swift", import.meta.url), "utf8");
+    const gemini = app.slice(app.indexOf("var voices: [LiveVoice]"), app.indexOf('LiveVoice(id: "marin"'));
+    const offered = [...gemini.matchAll(/LiveVoice\(id: "(\w+)"/g)].map((match) => match[1]);
+    expect(offered).toHaveLength(14);
+    expect(VOICES).toEqual(offered);
+    for (const voice of offered) expect(voiceFor(voice)).toBe(voice);
+  });
+
   it("falls back to Leda for a voice Premium doesn't offer and caps the instructions", () => {
-    const setup = premiumSetup({
-      generationConfig: { speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: "Puck" } } } },
-      systemInstruction: { parts: [{ text: "x".repeat(100_000) }] },
-    });
-    expect(setup.generationConfig.speechConfig.voiceConfig.prebuiltVoiceConfig.voiceName).toBe(VOICES[0]);
+    const setup = premiumSetup({ systemInstruction: { parts: [{ text: "x".repeat(100_000) }] } });
+    expect(voiceFor("marin")).toBe("Leda");
+    expect(voiceFor(undefined)).toBe("Leda");
     expect(setup.systemInstruction.parts[0].text.length).toBe(24_000);
     expect(setup.sessionResumption).toEqual({});
     expect(premiumSetup(undefined).model).toBe(LIVE_MODEL);

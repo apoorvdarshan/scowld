@@ -9,7 +9,7 @@
 <meta name="author" content="Apoorv Darshan">
 <meta name="robots" content="index, follow">
 <link rel="alternate" type="application/rss+xml" title="Scowld Blog" href="/feed.xml">
-<meta name="revised" content="2026-11-29">
+<meta name="revised" content="2026-12-26">
 <link rel="canonical" href="https://www.scowld.xyz/blog/bring-your-own-key-ai-app">
 <meta name="theme-color" content="#eef3fb">
 <link rel="icon" href="/favicon.ico" sizes="any">
@@ -36,7 +36,7 @@
 <meta name="twitter:image:alt" content="Scowld AI voice companion for iOS">
 <meta property="article:published_time" content="2026-07-09">
 <meta property="article:modified_time" content="2026-11-29">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","headline":"What 'Bring Your Own Key' Means for an AI App","description":"Scowld is a bring-your-own-key (BYOK) iOS AI companion — with your own key, no subscription and no server storing your keys. Here's how BYOK works and why it's more private and often cheaper.","datePublished":"2026-07-09","dateModified":"2026-11-29","url":"https://www.scowld.xyz/blog/bring-your-own-key-ai-app","mainEntityOfPage":{"@type":"WebPage","@id":"https://www.scowld.xyz/blog/bring-your-own-key-ai-app"},"image":"https://www.scowld.xyz/og-image-scowld.jpg","keywords":"bring your own key AI app, BYOK AI iOS, free AI companion app, open source AI companion, no subscription AI app","author":{"@type":"Person","name":"Apoorv Darshan","url":"https://x.com/apoorvdarshan"},"publisher":{"@type":"Organization","name":"Scowld","logo":{"@type":"ImageObject","url":"https://www.scowld.xyz/logo.png"}}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","headline":"What 'Bring Your Own Key' Means for an AI App","description":"Scowld is a bring-your-own-key (BYOK) iOS AI companion — with your own key, no subscription and no server storing your keys. Here's how BYOK works and why it's more private and often cheaper.","datePublished":"2026-07-09","dateModified":"2026-12-26","url":"https://www.scowld.xyz/blog/bring-your-own-key-ai-app","mainEntityOfPage":{"@type":"WebPage","@id":"https://www.scowld.xyz/blog/bring-your-own-key-ai-app"},"image":"https://www.scowld.xyz/og-image-scowld.jpg","keywords":"bring your own key AI app, BYOK AI iOS, free AI companion app, open source AI companion, no subscription AI app","author":{"@type":"Person","name":"Apoorv Darshan","url":"https://x.com/apoorvdarshan"},"publisher":{"@type":"Organization","name":"Scowld","logo":{"@type":"ImageObject","url":"https://www.scowld.xyz/logo.png"}}}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://www.scowld.xyz"},{"@type":"ListItem","position":2,"name":"Blog","item":"https://www.scowld.xyz/blog"},{"@type":"ListItem","position":3,"name":"What 'Bring Your Own Key' Means for an AI App","item":"https://www.scowld.xyz/blog/bring-your-own-key-ai-app"}]}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Is a bring-your-own-key app actually free?","acceptedAnswer":{"@type":"Answer","text":"With your own key, the Scowld app is free and open source with no subscription. You only pay the live voice provider you choose, based on your own usage. Scowld Premium is an optional paid alternative for talking without a key."}},{"@type":"Question","name":"Can Scowld see my API keys?","acceptedAnswer":{"@type":"Answer","text":"No. Keys are stored in the iOS Keychain on your device, and conversations that use your key go directly to the provider. There is no Scowld server that receives or stores your keys."}}]}</script>
 </head>
@@ -71,12 +71,16 @@
 <p>Keys you enter live in the iOS Keychain on your device. They are not bundled in the app binary, not written to plain preferences, and not committed to the open-source repository. Remove a saved key in Settings.</p>
 
 <h2>Which providers Scowld supports</h2>
-<p>Scowld talks with you live, speech to speech. The provider you pick hears you directly and answers in its own voice, using credentials for that provider. In version 2.1.5 the options include:</p>
+<p>Scowld talks with you live, speech to speech. The provider you pick hears you directly and answers in its own voice, using credentials for that provider. These are the options:</p>
 <ul>
-  <li>Google Gemini Live: 14 built-in female voices, plus camera vision.</li>
-  <li>OpenAI Realtime: 4 female voices (Marin, Shimmer, Coral, and Sage), plus camera vision.</li>
-  <li>Qwen Realtime supports the camera. Amazon Nova 2 Sonic uses temporary AWS credentials. ElevenLabs Mini and Max and OpenAI GPT-Live are audio-only; optional GPT-Live reasoning delegation is separately billed.</li>
-  <li>xAI Grok Voice: 2 female voices (Ara and Eve), without camera vision.</li>
+  <li>Google Gemini Live: 14 female voices, plus camera vision.</li>
+  <li>OpenAI Realtime: 4 female voices, plus camera vision.</li>
+  <li>OpenAI GPT-Live: 21 female voices, audio-only. Its optional reasoning delegation is billed separately.</li>
+  <li>Alibaba Qwen Realtime: 21 female voices, plus camera vision.</li>
+  <li>Amazon Nova Sonic: 9 female voices, audio-only. It uses temporary AWS credentials.</li>
+  <li>Meta Muse Realtime Voice: 20 female voices, audio-only.</li>
+  <li>ElevenLabs Mini and Max: 3 female voices, audio-only. They need a paid ElevenLabs plan.</li>
+  <li>xAI Grok Voice: 2 female voices, audio-only.</li>
 </ul>
 
 <h2>Getting started</h2>
