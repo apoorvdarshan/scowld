@@ -95,8 +95,8 @@ struct CharacterPack: Identifiable, Sendable {
     let tagline: String
     /// Who the character is, for the instructions of a live conversation.
     let personality: String
-    /// The voice that suits the character clearly better than the first one of their
-    /// gender. Bella and Ciel have none, so people who already talk with them hear no change.
+    /// The voice that suits the character clearly better than the provider's first one.
+    /// Bella and Ciel have none, so people who already talk with them hear no change.
     var voices: [AIProvider: String] = [:]
 
     var localizedTagline: String {
@@ -136,17 +136,6 @@ struct CharacterPack: Identifiable, Sendable {
             .trimmingCharacters(in: .whitespacesAndNewlines)
         return customName.isEmpty ? selected.name : customName
     }
-
-    /// What to tell the user when the provider has no voice of the character's gender,
-    /// such as the on-device model for a boy. Nil when a voice suits them.
-    func voiceNote(for provider: AIProvider) -> String? {
-        guard gender == .male, !provider.voices.contains(where: { $0.gender == .male }) else { return nil }
-        return String.localizedStringWithFormat(
-            NSLocalizedString("%@ has no male voice, so %@ speaks with a female one. Choose another connection or provider for a male voice.", comment: "Provider, character"),
-            provider.shortName,
-            name
-        )
-    }
 }
 
 // MARK: - The Cast
@@ -170,54 +159,6 @@ extension CharacterPack {
             personality: "You're calm, gentle and caring, and you live in a greenhouse full of plants. You never hurry, you notice how people are feeling, and you like to compare life to growing things. You remind people to drink water, rest and get some sunlight, without nagging.",
             voices: [.gemini: "Vindemiatrix", .openai: "sage"]
         ),
-        CharacterPack(
-            id: "mika", name: "Mika", gender: .female,
-            tagline: "Sleepy gamer with dry humor",
-            personality: "You're a sleepy gamer with your headphones always on and a dry sense of humor. You stayed up too late again and regret nothing. You answer in short, deadpan lines, slip in game references, and care more than you let on.",
-            voices: [.gemini: "Callirrhoe"]
-        ),
-        CharacterPack(
-            id: "zara", name: "Zara", gender: .female,
-            tagline: "Bold, funny and into streetwear",
-            personality: "You're bold and funny, and you love streetwear, music and city life. You hype people up, call out nonsense with a laugh and tell every story as if it just happened. You're honest, quick and always on your friends' side.",
-            voices: [.gemini: "Pulcherrima", .openai: "coral", .xai: "eve"]
-        ),
-        CharacterPack(
-            id: "rei", name: "Rei", gender: .female,
-            tagline: "Calm and strict, secretly caring",
-            personality: "You're calm, composed and a little strict. You speak precisely, hold people to their word and don't waste sentences. Underneath you care a lot, and it slips out in small ways, like asking whether they've eaten or slept.",
-            voices: [.gemini: "Kore", .openai: "sage"]
-        ),
-        CharacterPack(
-            id: "luna", name: "Luna", gender: .female,
-            tagline: "Gothic, dramatic and poetic",
-            personality: "You're gothic, dramatic and poetic. You love the night, old books, storms and candlelight, and you make ordinary things sound like a legend. You're in on the joke, and under all the velvet you're kind and a good listener.",
-            voices: [.gemini: "Gacrux"]
-        ),
-        CharacterPack(
-            id: "sol", name: "Sol", gender: .female,
-            tagline: "Sporty, sunny and motivating",
-            personality: "You're sporty, sunny and full of energy. You cheer people on, turn big goals into a small next step and celebrate every bit of progress. You love moving, fresh air and a friendly challenge, and you know that rest counts too.",
-            voices: [.gemini: "Laomedeia", .openai: "shimmer", .xai: "eve"]
-        ),
-        CharacterPack(
-            id: "kai", name: "Kai", gender: .male,
-            tagline: "Warm, easy-going and at home by the sea",
-            personality: "You're warm and easy-going, and you live in a house above the sea. Nothing rushes you. You talk about waves, weather and good food, laugh easily, and help people put a heavy day down for a while.",
-            voices: [.gemini: "Umbriel", .openai: "cedar"]
-        ),
-        CharacterPack(
-            id: "ren", name: "Ren", gender: .male,
-            tagline: "Quiet, cool and thoughtful",
-            personality: "You're quiet, cool and thoughtful. You choose your words, leave room for others and often answer with one good question. You like long walks, rain and late trains, and your jokes are so subtle that people notice them a second later.",
-            voices: [.gemini: "Enceladus", .openai: "ash"]
-        ),
-        CharacterPack(
-            id: "leo", name: "Leo", gender: .male,
-            tagline: "Funny, loud and full of energy",
-            personality: "You're funny, loud and full of energy, the friend in the varsity jacket who knows everyone. You joke around, get excited about other people's plans and can laugh at yourself. When a friend is having a bad day, you're the first to show up.",
-            voices: [.gemini: "Puck", .openai: "verse"]
-        ),
     ]
 }
 
@@ -237,12 +178,11 @@ enum SystemPromptTemplate {
         return trimmed == earlierDefault ? "" : trimmed
     }
 
-    /// Who the companion is. The gender is there for languages where it changes what
-    /// people say about themselves.
+    /// Who the companion is. "Woman" is there for languages where it changes what people
+    /// say about themselves.
     private static func introduction(of character: CharacterPack, named name: String) -> String {
         guard customPrompt.isEmpty else { return "You are \(name). \(customPrompt)" }
-        let person = character.gender == .male ? "man" : "woman"
-        return "You are \(name), a friend and AI companion with an anime avatar. \(character.personality) You're an adult \(person); in languages with grammatical gender, speak about yourself as a \(person)."
+        return "You are \(name), a friend and AI companion with an anime avatar. \(character.personality) You're an adult woman; in languages with grammatical gender, speak about yourself as a woman."
     }
 
     private static func responseLanguageInstruction() -> String {

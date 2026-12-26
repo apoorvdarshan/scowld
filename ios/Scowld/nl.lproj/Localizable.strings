@@ -170,7 +170,6 @@
 "Choose the language of the replies. Captions show each reply as it's spoken." = "Kies de taal van de antwoorden. Ondertitels tonen elk antwoord terwijl het wordt uitgesproken.";
 "Scowld streams your voice to the provider you choose and plays the reply back. Your API key stays in the iOS Keychain and is sent only to that provider." = "Scowld stuurt je stem naar de aanbieder die je kiest en speelt het antwoord af. Je API-sleutel blijft in de iOS-sleutelhanger en wordt alleen naar die aanbieder gestuurd.";
 "Live Voice" = "Livestem";
-"%@ has no male voice, so %@ speaks with a female one. Choose another connection or provider for a male voice." = "%1$@ heeft geen mannenstem, dus %2$@ praat met een vrouwenstem. Kies een andere verbinding of aanbieder voor een mannenstem.";
 "Talk out loud. Speak anytime to interrupt." = "Praat hardop. Begin op elk moment te praten om te onderbreken.";
 "Listens for \"hey %@\"." = "Luistert naar ‘hey %@’.";
 "Home Tips" = "Tips voor het beginscherm";
@@ -187,11 +186,3 @@
 "Gentle, shy and warm" = "Zachtaardig, verlegen en warm";
 "Confident, cheeky and playful" = "Zelfverzekerd, brutaal en speels";
 "Calm, caring and good with plants" = "Kalm, zorgzaam en goed met planten";
-"Sleepy gamer with dry humor" = "Slaperige gamer met droge humor";
-"Bold, funny and into streetwear" = "Gedurfd, grappig en dol op streetwear";
-"Calm and strict, secretly caring" = "Kalm en streng, stiekem zorgzaam";
-"Gothic, dramatic and poetic" = "Gothic, dramatisch en poëtisch";
-"Sporty, sunny and motivating" = "Sportief, zonnig en motiverend";
-"Warm, easy-going and at home by the sea" = "Warm, relaxed en thuis aan zee";
-"Quiet, cool and thoughtful" = "Rustig, cool en bedachtzaam";
-"Funny, loud and full of energy" = "Grappig, luid en vol energie";

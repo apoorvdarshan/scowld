@@ -44,34 +44,32 @@ enum HostedServiceConfig {
     }
 
     /// The voice a character speaks with: the user's own pick, else the one that suits the
-    /// character, else the provider's first voice of the character's gender.
+    /// character, else the provider's first one.
     static func selectedVoice(for provider: AIProvider, character: CharacterPack = .selected) -> String {
         let offered = provider.voices(for: character.gender)
-        let wanted = [pickedVoice(for: provider, gender: character.gender), character.voices[provider]]
+        let wanted = [pickedVoice(for: provider), character.voices[provider]]
         return wanted.compactMap { $0 }.first { id in offered.contains { $0.id == id } }
             ?? provider.defaultVoice(for: character.gender)
     }
 
-    /// Remembers a voice the user picked. Girls and boys each keep their own pick, so
-    /// switching between characters and back brings the earlier one back. The voice the
-    /// character has anyway isn't a pick: other characters keep their own.
+    /// Remembers a voice the user picked, for every character. The voice the character has
+    /// anyway isn't a pick: other characters keep their own.
     static func pickVoice(_ voice: String, for provider: AIProvider, character: CharacterPack = .selected) {
         guard voice != selectedVoice(for: provider, character: character) else { return }
-        UserDefaults.standard.set(voice, forKey: pickedVoiceKey(for: provider, gender: character.gender))
+        UserDefaults.standard.set(voice, forKey: pickedVoiceKey(for: provider))
     }
 
-    private static func pickedVoiceKey(for provider: AIProvider, gender: VoiceGender) -> String {
-        "\(provider.voiceDefaultsKey).\(gender.rawValue)"
+    private static func pickedVoiceKey(for provider: AIProvider) -> String {
+        "\(provider.voiceDefaultsKey).picked"
     }
 
-    private static func pickedVoice(for provider: AIProvider, gender: VoiceGender) -> String? {
+    private static func pickedVoice(for provider: AIProvider) -> String? {
         let defaults = UserDefaults.standard
-        if let picked = defaults.string(forKey: pickedVoiceKey(for: provider, gender: gender)) { return picked }
+        if let picked = defaults.string(forKey: pickedVoiceKey(for: provider)) { return picked }
         // Up to 2.1.5 there was one voice per provider, and the default was saved at every
         // launch. So only a voice other than the default is known to be the user's pick.
         let earlier = defaults.string(forKey: provider.voiceDefaultsKey)
-        let suits = provider.voices.contains { $0.id == earlier && $0.gender == gender }
-        return suits && earlier != provider.defaultVoice(for: gender) ? earlier : nil
+        return earlier == provider.defaultVoice ? nil : earlier
     }
 
     static func selectedServiceLanguageID() -> String {

@@ -170,7 +170,6 @@
 "Choose the language of the replies. Captions show each reply as it's spoken." = "Scegli la lingua delle risposte. I sottotitoli mostrano ogni risposta mentre viene pronunciata.";
 "Scowld streams your voice to the provider you choose and plays the reply back. Your API key stays in the iOS Keychain and is sent only to that provider." = "Scowld trasmette la tua voce al fornitore che scegli e riproduce la risposta. La tua chiave API resta nel portachiavi di iOS e viene inviata solo a quel fornitore.";
 "Live Voice" = "Voce dal vivo";
-"%@ has no male voice, so %@ speaks with a female one. Choose another connection or provider for a male voice." = "%1$@ non ha una voce maschile, quindi %2$@ parla con una femminile. Scegli un’altra connessione o un altro fornitore per una voce maschile.";
 "Talk out loud. Speak anytime to interrupt." = "Parla ad alta voce. Parla in qualsiasi momento per interrompere.";
 "Listens for \"hey %@\"." = "Ascolta “hey %@”.";
 "Home Tips" = "Consigli per la schermata iniziale";
@@ -187,11 +186,3 @@
 "Gentle, shy and warm" = "Dolce, timida e affettuosa";
 "Confident, cheeky and playful" = "Sicura di sé, sfacciata e giocosa";
 "Calm, caring and good with plants" = "Calma, premurosa e brava con le piante";
-"Sleepy gamer with dry humor" = "Gamer assonnata dall’umorismo asciutto";
-"Bold, funny and into streetwear" = "Audace, divertente e amante dello streetwear";
-"Calm and strict, secretly caring" = "Calma e severa, segretamente premurosa";
-"Gothic, dramatic and poetic" = "Gotica, drammatica e poetica";
-"Sporty, sunny and motivating" = "Sportiva, solare e motivante";
-"Warm, easy-going and at home by the sea" = "Cordiale, tranquillo e di casa in riva al mare";
-"Quiet, cool and thoughtful" = "Silenzioso, cool e riflessivo";
-"Funny, loud and full of energy" = "Divertente, rumoroso e pieno di energia";

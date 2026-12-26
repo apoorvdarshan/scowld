@@ -230,8 +230,7 @@ final class HandsFreeWakeListener: NSObject {
         }
     }
 
-    /// The names to listen for, with what speech recognition writes for the short ones.
-    /// A spelling that is also an everyday word needs "hey" before it.
+    /// The names to listen for, with what speech recognition writes for some of them.
     static func nameCandidates(for name: String) -> [String] {
         let base = normalized(name)
         var candidates = Set<String>()
@@ -252,18 +251,6 @@ final class HandsFreeWakeListener: NSObject {
             candidates.insert("see l")
         case "hana":
             candidates.formUnion(["hannah", "hanna"])
-        case "mika":
-            candidates.insert("meeka")
-        case "zara":
-            candidates.insert("zarah")
-        case "rei":
-            candidates.formUnion(["rey", "hey ray"])
-        case "sol":
-            candidates.formUnion(["saul", "hey soul"])
-        case "kai":
-            candidates.insert("kye")
-        case "ren":
-            candidates.insert("wren")
         default:
             break
         }

@@ -12,8 +12,7 @@ final class CastTests: XCTestCase {
 
     func testTheWholeCastIsDefinedWithTextsOfTheirOwn() {
         let cast = CharacterPack.cast
-        XCTAssertEqual(cast.map(\.id), ["bella", "ciel", "hana", "mika", "zara", "rei", "luna", "sol", "kai", "ren", "leo"])
-        XCTAssertEqual(cast.filter { $0.gender == .male }.map(\.name), ["Kai", "Ren", "Leo"])
+        XCTAssertEqual(cast.map(\.id), ["bella", "ciel", "hana"])
         for texts in [cast.map(\.name), cast.map(\.tagline), cast.map(\.personality)] {
             XCTAssertEqual(Set(texts).count, cast.count, "Two characters share a text")
             XCTAssertFalse(texts.contains(""))
@@ -34,7 +33,7 @@ final class CastTests: XCTestCase {
     }
 
     func testACharacterIsOfferedOnceTheirModelIsInTheApp() throws {
-        XCTAssertEqual(CharacterPack.offered(in: try folder(with: ["kai", "bella", "somebody"])).map(\.id), ["bella", "kai"])
+        XCTAssertEqual(CharacterPack.offered(in: try folder(with: ["hana", "bella", "somebody"])).map(\.id), ["bella", "hana"])
         let everyone = CharacterPack.cast.map(\.id)
         XCTAssertEqual(CharacterPack.offered(in: try folder(with: everyone)).map(\.id), everyone)
         // There is always someone to talk to.
@@ -50,7 +49,7 @@ final class CastTests: XCTestCase {
     }
 
     func testAMissingPictureOrRecordingIsNotAProblem() {
-        let nobody = CharacterPack(id: "nobody", name: "Nobody", gender: .male, tagline: "", personality: "")
+        let nobody = CharacterPack(id: "nobody", name: "Nobody", gender: .female, tagline: "", personality: "")
         XCTAssertNil(nobody.image(.preview))
         XCTAssertNil(nobody.image(.screen))
         XCTAssertNil(nobody.recording)
@@ -61,7 +60,7 @@ final class CastTests: XCTestCase {
         for pack in CharacterPack.cast {
             let prompt = SystemPromptTemplate.build(conversationContext: [], character: pack, characterName: pack.name, cameraAvailable: false)
             XCTAssertTrue(prompt.hasPrefix("You are \(pack.name), a friend and AI companion with an anime avatar. \(pack.personality)"))
-            XCTAssertTrue(prompt.contains(pack.gender == .male ? "You're an adult man;" : "You're an adult woman;"))
+            XCTAssertTrue(prompt.contains("You're an adult woman;"))
             XCTAssertTrue(prompt.contains("- Your name is \(pack.name)."))
         }
     }
@@ -95,15 +94,11 @@ final class CastTests: XCTestCase {
         for pack in CharacterPack.cast {
             XCTAssertTrue(HandsFreeWakeListener.nameCandidates(for: pack.name).contains(pack.id), pack.name)
         }
-        // "Soul" alone is an everyday word and must not start a conversation.
-        let sol = HandsFreeWakeListener.nameCandidates(for: "Sol")
-        XCTAssertTrue(sol.contains("hey soul"))
-        XCTAssertFalse(sol.contains("soul"))
+        XCTAssertTrue(HandsFreeWakeListener.nameCandidates(for: "Hana").contains("hannah"))
     }
 }
 
-/// Which voice a character speaks with. Everything here holds whether or not a
-/// provider offers male voices.
+/// Which voice a character speaks with.
 @MainActor
 final class CharacterVoiceTests: XCTestCase {
     private let defaults = UserDefaults.standard
@@ -122,14 +117,11 @@ final class CharacterVoiceTests: XCTestCase {
         HostedServiceConfig.selectedVoice(for: provider, character: try character(id))
     }
 
-    func testEveryoneSpeaksWithAVoiceOfTheirGender() {
+    func testEveryoneSpeaksWithAVoiceThatSuitsThem() {
         for provider in AIProvider.allCases {
             for pack in CharacterPack.cast {
                 let id = HostedServiceConfig.selectedVoice(for: provider, character: pack)
                 XCTAssertTrue(provider.voices(for: pack.gender).contains { $0.id == id }, "\(pack.name), \(provider)")
-                if provider.voices.contains(where: { $0.gender == pack.gender }) {
-                    XCTAssertEqual(provider.voices.first { $0.id == id }?.gender, pack.gender, "\(pack.name), \(provider)")
-                }
             }
         }
     }
@@ -137,9 +129,7 @@ final class CharacterVoiceTests: XCTestCase {
     func testTheVoicesChosenForCharactersSuitThem() {
         for pack in CharacterPack.cast {
             for (provider, id) in pack.voices {
-                let voice = provider.voices.first { $0.id == id }
-                if pack.gender == .female { XCTAssertNotNil(voice, "\(provider) has no \(id) for \(pack.name)") }
-                if let voice { XCTAssertEqual(voice.gender, pack.gender, "\(pack.name), \(provider)") }
+                XCTAssertTrue(provider.voices(for: pack.gender).contains { $0.id == id }, "\(provider) has no \(id) for \(pack.name)")
             }
         }
     }
@@ -152,23 +142,14 @@ final class CharacterVoiceTests: XCTestCase {
         XCTAssertEqual(try voice("hana"), "Vindemiatrix", "A saved default is not a pick")
 
         defaults.set("Kore", forKey: AIProvider.gemini.voiceDefaultsKey)
-        for girl in ["bella", "ciel", "hana"] {
-            XCTAssertEqual(try voice(girl), "Kore", "A picked voice stays while it suits the character")
+        for id in ["bella", "ciel", "hana"] {
+            XCTAssertEqual(try voice(id), "Kore", "A picked voice stays")
         }
     }
 
-    func testAPickedVoiceComesBackAfterSwitchingToTheOtherGenderAndBack() throws {
-        let bella = try character("bella")
-        let kai = try character("kai")
-        HostedServiceConfig.pickVoice("Kore", for: .gemini, character: bella)
-        XCTAssertEqual(try voice("ciel"), "Kore")
-        XCTAssertTrue(AIProvider.gemini.voices(for: .male).contains { $0.id == (try? voice("kai")) })
-
-        let his = try XCTUnwrap(AIProvider.gemini.voices(for: .male).last).id
-        HostedServiceConfig.pickVoice(his, for: .gemini, character: kai)
-        XCTAssertEqual(try voice("kai"), his)
-        XCTAssertEqual(try voice("leo"), his)
-        XCTAssertEqual(try voice("bella"), "Kore")
+    func testAPickedVoiceStaysForEveryCharacter() throws {
+        HostedServiceConfig.pickVoice("Kore", for: .gemini, character: try character("bella"))
+        for id in ["ciel", "hana", "bella"] { XCTAssertEqual(try voice(id), "Kore") }
         XCTAssertEqual(try voice("bella", .openai), "marin", "Each provider has its own pick")
     }
 
@@ -184,24 +165,11 @@ final class CharacterVoiceTests: XCTestCase {
     }
 
     func testAVoiceTheProviderDoesNotListFallsBack() throws {
-        for id in ["bella", "kai"] {
-            let pack = try character(id)
-            HostedServiceConfig.pickVoice("Gone", for: .xai, character: pack)
-            XCTAssertEqual(try voice(id, .xai), AIProvider.xai.defaultVoice(for: pack.gender))
-        }
+        HostedServiceConfig.pickVoice("Gone", for: .gemini, character: try character("hana"))
+        XCTAssertEqual(try voice("bella"), "Leda")
+        XCTAssertEqual(try voice("hana"), "Vindemiatrix")
         let guest = CharacterPack(id: "guest", name: "Guest", gender: .female, tagline: "", personality: "", voices: [.gemini: "Gone"])
         XCTAssertEqual(HostedServiceConfig.selectedVoice(for: .gemini, character: guest), "Leda")
-    }
-
-    func testAFemaleVoiceForABoyIsExplained() throws {
-        let kai = try character("kai")
-        for provider in AIProvider.allCases {
-            XCTAssertNil(try character("bella").voiceNote(for: provider))
-            let hasMaleVoice = provider.voices.contains { $0.gender == .male }
-            XCTAssertEqual(kai.voiceNote(for: provider) == nil, hasMaleVoice, provider.rawValue)
-        }
-        let note = try XCTUnwrap(kai.voiceNote(for: .lfm))
-        XCTAssertTrue(note.contains("LFM3") && note.contains("Kai"), note)
     }
 }
 
@@ -241,7 +209,7 @@ final class LocalizationTests: XCTestCase {
         }
     }
 
-    /// The companion can be a girl or a boy, so no text says "she" or "he".
+    /// The texts speak of the companion by name or without "she" and "he".
     func testNoEnglishTextGivesTheCompanionAGender() throws {
         let gendered = /\b(she|her|hers|herself|he|him|his|himself)\b/.ignoresCase()
         for text in try texts("en").values {

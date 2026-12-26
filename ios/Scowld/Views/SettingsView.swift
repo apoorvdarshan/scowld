@@ -108,7 +108,6 @@ struct SettingsView: View {
                             guard !isLoadingSettings else { return }
                             saveAvatarSettings()
                         }
-                        voiceNoteRow
 
                         settingRow {
                             Text("Name")
@@ -242,7 +241,6 @@ struct SettingsView: View {
                 UserDefaults.standard.set(liveMode.rawValue, forKey: HostedServiceConfig.liveModeDefaultsKey)
                 NotificationCenter.default.post(name: .scowldSettingsChanged, object: nil)
             }
-            voiceNoteRow
 
             if liveMode == .premium {
                 premiumRows
@@ -251,13 +249,6 @@ struct SettingsView: View {
             } else {
                 ownKeyRows
             }
-        }
-    }
-
-    /// Says so when the voice connection has no voice that suits the chosen character.
-    @ViewBuilder private var voiceNoteRow: some View {
-        if let note = character.voiceNote(for: liveMode.provider(ownKey: selectedAIProvider)) {
-            settingsInfoRow(title: note, systemImage: "speaker.wave.2")
         }
     }
 

@@ -170,7 +170,6 @@
 "Choose the language of the replies. Captions show each reply as it's spoken." = "返答の言語を選びます。キャプションには、話している返答が表示されます。";
 "Scowld streams your voice to the provider you choose and plays the reply back. Your API key stays in the iOS Keychain and is sent only to that provider." = "Scowldはあなたの声を選択したプロバイダに送信し、返答を再生します。APIキーはiOSのキーチェーンに保存され、そのプロバイダにのみ送信されます。";
 "Live Voice" = "ライブ音声";
-"%@ has no male voice, so %@ speaks with a female one. Choose another connection or provider for a male voice." = "%1$@には男性の声がないため、%2$@は女性の声で話します。男性の声にするには、別の接続またはプロバイダを選んでください。";
 "Talk out loud. Speak anytime to interrupt." = "声に出して話しかけてください。いつでも話して割り込めます。";
 "Listens for \"hey %@\"." = "「hey %@」という呼びかけを待ちます。";
 "Home Tips" = "ホームのヒント";
@@ -187,11 +186,3 @@
 "Gentle, shy and warm" = "やさしくて恥ずかしがり屋、あたたかい";
 "Confident, cheeky and playful" = "自信家で生意気、遊び心いっぱい";
 "Calm, caring and good with plants" = "穏やかで面倒見がよく、植物が得意";
-"Sleepy gamer with dry humor" = "眠たげなゲーマー、淡々としたユーモア";
-"Bold, funny and into streetwear" = "大胆で面白い、ストリートファッション好き";
-"Calm and strict, secretly caring" = "冷静で厳しいけれど、実は面倒見がいい";
-"Gothic, dramatic and poetic" = "ゴシックでドラマチック、詩的";
-"Sporty, sunny and motivating" = "スポーティーで明るく、やる気をくれる";
-"Warm, easy-going and at home by the sea" = "あたたかくおおらか、海のそばで暮らす";
-"Quiet, cool and thoughtful" = "物静かでクール、思慮深い";
-"Funny, loud and full of energy" = "面白くてにぎやか、元気いっぱい";

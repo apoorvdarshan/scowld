@@ -170,7 +170,6 @@
 "Choose the language of the replies. Captions show each reply as it's spoken." = "Välj språk för svaren. Undertexter visar varje svar medan det läses upp.";
 "Scowld streams your voice to the provider you choose and plays the reply back. Your API key stays in the iOS Keychain and is sent only to that provider." = "Scowld skickar din röst till leverantören du väljer och spelar upp svaret. Din API-nyckel stannar i iOS nyckelring och skickas bara till den leverantören.";
 "Live Voice" = "Röst i realtid";
-"%@ has no male voice, so %@ speaks with a female one. Choose another connection or provider for a male voice." = "%1$@ har ingen mansröst, så %2$@ pratar med en kvinnoröst. Välj en annan anslutning eller leverantör för en mansröst.";
 "Talk out loud. Speak anytime to interrupt." = "Prata högt. Prata när som helst för att avbryta.";
 "Listens for \"hey %@\"." = "Lyssnar efter ”hey %@”.";
 "Home Tips" = "Tips för startskärmen";
@@ -187,11 +186,3 @@
 "Gentle, shy and warm" = "Mild, blyg och varm";
 "Confident, cheeky and playful" = "Självsäker, kaxig och lekfull";
 "Calm, caring and good with plants" = "Lugn, omtänksam och bra med växter";
-"Sleepy gamer with dry humor" = "Sömnig gamer med torr humor";
-"Bold, funny and into streetwear" = "Djärv, rolig och gillar streetwear";
-"Calm and strict, secretly caring" = "Lugn och sträng, omtänksam i smyg";
-"Gothic, dramatic and poetic" = "Gotisk, dramatisk och poetisk";
-"Sporty, sunny and motivating" = "Sportig, solig och peppande";
-"Warm, easy-going and at home by the sea" = "Varm, avslappnad och hemma vid havet";
-"Quiet, cool and thoughtful" = "Tystlåten, cool och eftertänksam";
-"Funny, loud and full of energy" = "Rolig, högljudd och full av energi";

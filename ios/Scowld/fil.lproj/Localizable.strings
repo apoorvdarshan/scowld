@@ -170,7 +170,6 @@
 "Choose the language of the replies. Captions show each reply as it's spoken." = "Piliin ang wika ng mga sagot. Ipinapakita ng mga caption ang bawat sagot habang binibigkas ito.";
 "Scowld streams your voice to the provider you choose and plays the reply back. Your API key stays in the iOS Keychain and is sent only to that provider." = "Ipinapadala ng Scowld ang boses mo sa provider na pinili mo at pinapatugtog ang sagot. Nananatili ang API key mo sa iOS Keychain at sa provider na iyon lang ipinapadala.";
 "Live Voice" = "Live na Boses";
-"%@ has no male voice, so %@ speaks with a female one. Choose another connection or provider for a male voice." = "Walang boses ng lalaki ang %1$@, kaya boses ng babae ang gamit ni %2$@. Pumili ng ibang koneksyon o provider para sa boses ng lalaki.";
 "Talk out loud. Speak anytime to interrupt." = "Magsalita nang malakas. Magsalita anumang oras para sumingit.";
 "Listens for \"hey %@\"." = "Nakikinig sa \"hey %@\".";
 "Home Tips" = "Mga Tip sa Home";
@@ -187,11 +186,3 @@
 "Gentle, shy and warm" = "Malumanay, mahiyain at mapagmahal";
 "Confident, cheeky and playful" = "May tiwala sa sarili, pilya at mapaglaro";
 "Calm, caring and good with plants" = "Kalmado, maalaga at mahusay sa halaman";
-"Sleepy gamer with dry humor" = "Antuking gamer na tuyo ang humor";
-"Bold, funny and into streetwear" = "Matapang, nakakatawa at mahilig sa streetwear";
-"Calm and strict, secretly caring" = "Kalmado at istrikta, lihim na maalaga";
-"Gothic, dramatic and poetic" = "Gothic, madrama at makata";
-"Sporty, sunny and motivating" = "Sporty, masayahin at nakakaganyak";
-"Warm, easy-going and at home by the sea" = "Magiliw, relaks at nakatira malapit sa dagat";
-"Quiet, cool and thoughtful" = "Tahimik, cool at mapag-isip";
-"Funny, loud and full of energy" = "Nakakatawa, maingay at puno ng enerhiya";

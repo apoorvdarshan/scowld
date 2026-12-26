@@ -170,7 +170,6 @@
 "Choose the language of the replies. Captions show each reply as it's spoken." = "Выберите язык ответов. Субтитры показывают каждый ответ, пока он звучит.";
 "Scowld streams your voice to the provider you choose and plays the reply back. Your API key stays in the iOS Keychain and is sent only to that provider." = "Scowld передаёт ваш голос выбранному провайдеру и воспроизводит ответ. Ваш ключ API хранится в Связке ключей iOS и отправляется только этому провайдеру.";
 "Live Voice" = "Живой голос";
-"%@ has no male voice, so %@ speaks with a female one. Choose another connection or provider for a male voice." = "У %1$@ нет мужского голоса, поэтому %2$@ говорит женским. Чтобы услышать мужской голос, выберите другое подключение или другого провайдера.";
 "Talk out loud. Speak anytime to interrupt." = "Говорите вслух. Чтобы перебить, начните говорить в любой момент.";
 "Listens for \"hey %@\"." = "Ждёт фразу «hey %@».";
 "Home Tips" = "Подсказки";
@@ -187,11 +186,3 @@
 "Gentle, shy and warm" = "Нежная, застенчивая и добрая";
 "Confident, cheeky and playful" = "Уверенная, дерзкая и игривая";
 "Calm, caring and good with plants" = "Спокойная, заботливая и любит растения";
-"Sleepy gamer with dry humor" = "Сонная геймерша с сухим юмором";
-"Bold, funny and into streetwear" = "Смелая, весёлая и любит уличную моду";
-"Calm and strict, secretly caring" = "Спокойная и строгая, втайне заботливая";
-"Gothic, dramatic and poetic" = "Готичная, драматичная и поэтичная";
-"Sporty, sunny and motivating" = "Спортивная, солнечная и вдохновляющая";
-"Warm, easy-going and at home by the sea" = "Душевный, спокойный, живёт у моря";
-"Quiet, cool and thoughtful" = "Тихий, сдержанный и вдумчивый";
-"Funny, loud and full of energy" = "Весёлый, шумный и полный энергии";

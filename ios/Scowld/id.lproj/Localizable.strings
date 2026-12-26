@@ -170,7 +170,6 @@
 "Choose the language of the replies. Captions show each reply as it's spoken." = "Pilih bahasa jawaban. Teks menampilkan setiap jawaban saat diucapkan.";
 "Scowld streams your voice to the provider you choose and plays the reply back. Your API key stays in the iOS Keychain and is sent only to that provider." = "Scowld mengirim suara Anda ke penyedia yang Anda pilih dan memutar jawabannya. Kunci API Anda tetap di Rantai Kunci iOS dan hanya dikirim ke penyedia tersebut.";
 "Live Voice" = "Suara Langsung";
-"%@ has no male voice, so %@ speaks with a female one. Choose another connection or provider for a male voice." = "%1$@ tidak punya suara pria, jadi %2$@ berbicara dengan suara wanita. Pilih koneksi atau penyedia lain untuk suara pria.";
 "Talk out loud. Speak anytime to interrupt." = "Berbicaralah dengan suara. Bicara kapan saja untuk menyela.";
 "Listens for \"hey %@\"." = "Mendengarkan \"hey %@\".";
 "Home Tips" = "Tips Beranda";
@@ -187,11 +186,3 @@
 "Gentle, shy and warm" = "Lembut, pemalu, dan hangat";
 "Confident, cheeky and playful" = "Percaya diri, usil, dan suka bercanda";
 "Calm, caring and good with plants" = "Tenang, perhatian, dan pandai merawat tanaman";
-"Sleepy gamer with dry humor" = "Gamer mengantuk dengan humor kering";
-"Bold, funny and into streetwear" = "Berani, lucu, dan suka streetwear";
-"Calm and strict, secretly caring" = "Tenang dan tegas, diam-diam perhatian";
-"Gothic, dramatic and poetic" = "Gotik, dramatis, dan puitis";
-"Sporty, sunny and motivating" = "Sporty, ceria, dan memotivasi";
-"Warm, easy-going and at home by the sea" = "Hangat, santai, dan betah di tepi laut";
-"Quiet, cool and thoughtful" = "Pendiam, keren, dan bijak";
-"Funny, loud and full of energy" = "Lucu, heboh, dan penuh energi";

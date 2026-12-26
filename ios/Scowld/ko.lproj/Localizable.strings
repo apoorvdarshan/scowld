@@ -170,7 +170,6 @@
 "Choose the language of the replies. Captions show each reply as it's spoken." = "답변 언어를 선택하세요. 캡션은 말하고 있는 답변을 보여 줍니다.";
 "Scowld streams your voice to the provider you choose and plays the reply back. Your API key stays in the iOS Keychain and is sent only to that provider." = "Scowld는 사용자의 음성을 선택한 제공업체로 전송하고 답변을 재생합니다. API 키는 iOS 키체인에 보관되며 해당 제공업체에만 전송됩니다.";
 "Live Voice" = "실시간 음성";
-"%@ has no male voice, so %@ speaks with a female one. Choose another connection or provider for a male voice." = "%1$@에는 남성 음성이 없어 %2$@이(가) 여성 음성으로 말합니다. 남성 음성을 사용하려면 다른 연결이나 제공업체를 선택하세요.";
 "Talk out loud. Speak anytime to interrupt." = "소리 내어 말하세요. 언제든 말하면 끼어들 수 있어요.";
 "Listens for \"hey %@\"." = "\"hey %@\"라고 부르는 소리를 기다립니다.";
 "Home Tips" = "홈 도움말";
@@ -187,11 +186,3 @@
 "Gentle, shy and warm" = "다정하고 수줍음 많고 따뜻한";
 "Confident, cheeky and playful" = "자신감 넘치고 짓궂고 장난기 많은";
 "Calm, caring and good with plants" = "차분하고 다정하며 식물을 잘 돌보는";
-"Sleepy gamer with dry humor" = "무덤덤한 유머를 지닌 졸린 게이머";
-"Bold, funny and into streetwear" = "대담하고 재미있고 스트리트 패션을 좋아하는";
-"Calm and strict, secretly caring" = "차분하고 엄격하지만 속은 다정한";
-"Gothic, dramatic and poetic" = "고딕풍에 극적이고 시적인";
-"Sporty, sunny and motivating" = "활동적이고 밝고 의욕을 북돋는";
-"Warm, easy-going and at home by the sea" = "따뜻하고 느긋하며 바닷가에 사는";
-"Quiet, cool and thoughtful" = "조용하고 쿨하고 사려 깊은";
-"Funny, loud and full of energy" = "재미있고 시끌벅적하고 에너지 넘치는";

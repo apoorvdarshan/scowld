@@ -170,7 +170,6 @@
 "Choose the language of the replies. Captions show each reply as it's spoken." = "Yanıtların dilini seçin. Altyazılar her yanıtı söylenirken gösterir.";
 "Scowld streams your voice to the provider you choose and plays the reply back. Your API key stays in the iOS Keychain and is sent only to that provider." = "Scowld sesinizi seçtiğiniz sağlayıcıya aktarır ve yanıtı oynatır. API anahtarınız iOS Anahtar Zinciri’nde kalır ve yalnızca o sağlayıcıya gönderilir.";
 "Live Voice" = "Canlı Ses";
-"%@ has no male voice, so %@ speaks with a female one. Choose another connection or provider for a male voice." = "%1$@ erkek sesi sunmuyor, bu yüzden %2$@ kadın sesiyle konuşuyor. Erkek sesi için başka bir bağlantı veya sağlayıcı seçin.";
 "Talk out loud. Speak anytime to interrupt." = "Sesli konuşun. Araya girmek için istediğiniz zaman konuşun.";
 "Listens for \"hey %@\"." = "“hey %@” sözünü dinler.";
 "Home Tips" = "Ana Ekran İpuçları";
@@ -187,11 +186,3 @@
 "Gentle, shy and warm" = "Nazik, utangaç ve sıcak";
 "Confident, cheeky and playful" = "Özgüvenli, muzip ve oyuncu";
 "Calm, caring and good with plants" = "Sakin, şefkatli ve bitkilerle arası iyi";
-"Sleepy gamer with dry humor" = "Kuru mizahlı, uykulu bir oyuncu";
-"Bold, funny and into streetwear" = "Cesur, komik ve sokak modası tutkunu";
-"Calm and strict, secretly caring" = "Sakin ve disiplinli, gizliden şefkatli";
-"Gothic, dramatic and poetic" = "Gotik, dramatik ve şiirsel";
-"Sporty, sunny and motivating" = "Sportif, neşeli ve motive edici";
-"Warm, easy-going and at home by the sea" = "Sıcak, rahat ve deniz kenarında yaşıyor";
-"Quiet, cool and thoughtful" = "Sessiz, havalı ve düşünceli";
-"Funny, loud and full of energy" = "Komik, gürültücü ve enerji dolu";

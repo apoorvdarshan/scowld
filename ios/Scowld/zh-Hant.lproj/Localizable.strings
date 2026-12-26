@@ -170,7 +170,6 @@
 "Choose the language of the replies. Captions show each reply as it's spoken." = "選擇回答使用的語言。字幕會同步顯示正在說的回答。";
 "Scowld streams your voice to the provider you choose and plays the reply back. Your API key stays in the iOS Keychain and is sent only to that provider." = "Scowld 會將你的語音傳送給你選擇的供應商，並播放回答。你的 API 金鑰保存在 iOS 鑰匙圈中，只會傳送給該供應商。";
 "Live Voice" = "即時語音";
-"%@ has no male voice, so %@ speaks with a female one. Choose another connection or provider for a male voice." = "%1$@ 沒有男聲，因此%2$@會用女聲說話。如需男聲，請選擇其他連線方式或供應商。";
 "Talk out loud. Speak anytime to interrupt." = "直接開口說話。隨時說話即可打斷。";
 "Listens for \"hey %@\"." = "聆聽「hey %@」。";
 "Home Tips" = "主畫面提示";
@@ -187,11 +186,3 @@
 "Gentle, shy and warm" = "溫柔、害羞又暖心";
 "Confident, cheeky and playful" = "自信、俏皮又愛玩";
 "Calm, caring and good with plants" = "沉靜、體貼，擅長照顧植物";
-"Sleepy gamer with dry humor" = "愛冷幽默的愛睏玩家";
-"Bold, funny and into streetwear" = "大膽、風趣，熱愛街頭潮流";
-"Calm and strict, secretly caring" = "冷靜嚴格，內心體貼";
-"Gothic, dramatic and poetic" = "哥德、戲劇化又富有詩意";
-"Sporty, sunny and motivating" = "愛運動、陽光又能鼓舞人";
-"Warm, easy-going and at home by the sea" = "溫暖隨和，住在海邊";
-"Quiet, cool and thoughtful" = "安靜、酷，又有想法";
-"Funny, loud and full of energy" = "風趣、熱鬧，活力十足";

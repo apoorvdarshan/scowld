@@ -14,8 +14,6 @@ struct StartupOnboardingView: View {
 
     private let pageCount = 4
 
-    private var character: CharacterPack { CharacterPack.defaultPacks[selectedClip] }
-
     var body: some View {
         ZStack {
             LinearGradient(colors: [Color(red: 0.09, green: 0.13, blue: 0.21), .black], startPoint: .topLeading, endPoint: .bottomTrailing).ignoresSafeArea()
@@ -104,12 +102,6 @@ struct StartupOnboardingView: View {
                         }
                         if connection == mode && mode == .onDevice {
                             VStack(alignment: .leading, spacing: 10) { offlineSetup }
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                                .padding([.horizontal, .bottom], 16)
-                        }
-                        if connection == mode, let note = character.voiceNote(for: mode.provider(ownKey: provider)) {
-                            Label(note, systemImage: "speaker.wave.2")
-                                .font(.footnote).foregroundStyle(.secondary)
                                 .frame(maxWidth: .infinity, alignment: .leading)
                                 .padding([.horizontal, .bottom], 16)
                         }
@@ -322,7 +314,7 @@ struct StartupOnboardingView: View {
                     if selectedPage == pageCount - 1 {
                         guard let connection else { selectedPage = 2; return }
                         let defaults = UserDefaults.standard
-                        character.select()
+                        CharacterPack.defaultPacks[selectedClip].select()
                         defaults.set(connection.rawValue, forKey: HostedServiceConfig.liveModeDefaultsKey)
                         if connection == .ownKey { defaults.set(provider.rawValue, forKey: HostedServiceConfig.providerDefaultsKey) }
                         onComplete(connection)
@@ -430,38 +422,22 @@ private struct OnboardingVideoCarousel: View {
                 .onChange(of: selectedClip) { playingClip = nil }
                 .onChange(of: isVisible) { if !isVisible { playingClip = nil } }
 
-                // Everyone in one row, which scrolls once the row is wider than the screen.
-                ViewThatFits(in: .horizontal) {
-                    thumbnails
-                    ScrollViewReader { scroll in
-                        ScrollView(.horizontal) { thumbnails }
-                            .scrollIndicators(.hidden)
-                            .scrollClipDisabled()
-                            .onAppear { scroll.scrollTo(selectedClip, anchor: .center) }
-                            .onChange(of: selectedClip) {
-                                withAnimation(.smooth(duration: 0.26)) { scroll.scrollTo(selectedClip, anchor: .center) }
-                            }
+                HStack(spacing: 6) {
+                    ForEach(clips.indices, id: \.self) { index in
+                        Button { selectedClip = index } label: {
+                            CharacterPicture(character: clips[index], kind: .preview)
+                                .frame(width: 52, height: 44)
+                                .clipShape(.rect(cornerRadius: 12))
+                                .overlay { RoundedRectangle(cornerRadius: 12).strokeBorder(selectedClip == index ? Color.scowldBlue : .clear, lineWidth: 3) }
+                                .padding(.vertical, 7)
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel(Text(verbatim: clips[index].name))
+                        .accessibilityAddTraits(selectedClip == index ? .isSelected : [])
+                        .accessibilityIdentifier("onboarding.character.\(index + 1)")
                     }
                 }
             }
-    }
-
-    private var thumbnails: some View {
-        HStack(spacing: 6) {
-            ForEach(clips.indices, id: \.self) { index in
-                Button { selectedClip = index } label: {
-                    CharacterPicture(character: clips[index], kind: .preview)
-                        .frame(width: 52, height: 44)
-                        .clipShape(.rect(cornerRadius: 12))
-                        .overlay { RoundedRectangle(cornerRadius: 12).strokeBorder(selectedClip == index ? Color.scowldBlue : .clear, lineWidth: 3) }
-                        .padding(.vertical, 7)
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel(Text(verbatim: clips[index].name))
-                .accessibilityAddTraits(selectedClip == index ? .isSelected : [])
-                .accessibilityIdentifier("onboarding.character.\(index + 1)")
-            }
-        }
     }
 }
 
