@@ -1,8 +1,8 @@
 import SwiftUI
 
-/// A still from the in-app recording sits beneath a scrim to keep the title legible.
+/// The character's portrait sits beneath a scrim to keep the title legible.
 struct CompanionCover: View {
-    let portrait: String
+    let character: CharacterPack
     let title: LocalizedStringKey
     let symbol: String
     var titleID: String = ""
@@ -10,12 +10,7 @@ struct CompanionCover: View {
 
     var body: some View {
         ZStack(alignment: .bottomLeading) {
-            GeometryReader { geometry in
-                Image(portrait)
-                    .resizable().scaledToFill()
-                    .frame(width: geometry.size.width, height: geometry.size.height, alignment: .center)
-                    .clipped()
-            }
+            CharacterPicture(character: character, kind: .preview)
             LinearGradient(colors: [.clear, .black.opacity(0.14), .black.opacity(0.92)], startPoint: .top, endPoint: .bottom)
             VStack(alignment: .leading, spacing: 9) {
                 Image(systemName: symbol).font(.headline).foregroundStyle(Color.scowldBlue)
