@@ -13,6 +13,7 @@ nonisolated enum AIProvider: String, CaseIterable, Codable, Sendable {
     case qwen
     case nova
     case openaiLive
+    case meta
     case lfm
 
     var displayName: String {
@@ -23,6 +24,7 @@ nonisolated enum AIProvider: String, CaseIterable, Codable, Sendable {
         case .qwen: "Alibaba Qwen Realtime"
         case .nova: "Amazon Nova Sonic"
         case .openaiLive: "OpenAI GPT-Live"
+        case .meta: "Meta Muse Realtime Voice"
         case .elevenlabs: "ElevenLabs Realtime"
         case .xai: "xAI Grok Voice"
         }
@@ -37,6 +39,7 @@ nonisolated enum AIProvider: String, CaseIterable, Codable, Sendable {
         case .qwen: "Qwen"
         case .nova: "AWS"
         case .openaiLive: "OpenAI Live"
+        case .meta: "Meta"
         case .elevenlabs: "ElevenLabs"
         case .xai: "xAI"
         }
@@ -52,6 +55,7 @@ nonisolated enum AIProvider: String, CaseIterable, Codable, Sendable {
         case .qwen: ["qwen3.8-omni-flash-realtime"]
         case .nova: ["amazon.nova-2-5-sonic", "amazon.nova-2-sonic-v1:0"]
         case .openaiLive: ["gpt-live-1.2", "gpt-live-1.1"]
+        case .meta: ["muse-realtime-voice-1.0"]
         case .elevenlabs:
             ["eleven_realtime_v1_mini", "eleven_realtime_v1_max"]
         case .xai:
@@ -212,6 +216,51 @@ nonisolated enum AIProvider: String, CaseIterable, Codable, Sendable {
                 LiveVoice(id: "sandeul", style: "Korean", gender: .male),
                 LiveVoice(id: "tanyang", style: "Mandarin", gender: .male),
             ]
+        case .meta:
+            // A choice from over 200, with one of each gender for every language that
+            // both Meta and the app offer.
+            [
+                LiveVoice(id: "jade", style: "Rounded, smooth"),
+                LiveVoice(id: "poppy", style: "Warm"),
+                LiveVoice(id: "marina", style: "Airy, friendly"),
+                LiveVoice(id: "merino", style: "Tender"),
+                LiveVoice(id: "river", style: "Low, soothing"),
+                LiveVoice(id: "tulip", style: "Clear, warm"),
+                LiveVoice(id: "island", style: "Curious"),
+                LiveVoice(id: "rapids", style: "Energetic"),
+                LiveVoice(id: "opal", style: "Bright, rounded"),
+                LiveVoice(id: "skylark", style: "Friendly, Mexican Spanish"),
+                LiveVoice(id: "sunshine", style: "Relaxed, Spanish"),
+                LiveVoice(id: "bluebird", style: "Friendly, Brazilian"),
+                LiveVoice(id: "tangerine", style: "Friendly, Portuguese"),
+                LiveVoice(id: "flannel", style: "Gentle, French"),
+                LiveVoice(id: "canary", style: "Friendly, German"),
+                LiveVoice(id: "moonlight", style: "Composed, Italian"),
+                LiveVoice(id: "rainfall", style: "Friendly, Hindi"),
+                LiveVoice(id: "spring", style: "Nurturing, Japanese"),
+                LiveVoice(id: "kite", style: "Friendly, Korean"),
+                LiveVoice(id: "seashore", style: "Friendly, Mandarin"),
+                LiveVoice(id: "autumn", style: "Warm", gender: .male),
+                LiveVoice(id: "coast", style: "Casual", gender: .male),
+                LiveVoice(id: "copper", style: "Velvety, warm", gender: .male),
+                LiveVoice(id: "hazel", style: "Low, warm", gender: .male),
+                LiveVoice(id: "haven", style: "Airy, comforting", gender: .male),
+                LiveVoice(id: "oasis", style: "Rich, gentle", gender: .male),
+                LiveVoice(id: "moss", style: "Soothing", gender: .male),
+                LiveVoice(id: "sun", style: "Cheerful, sunny", gender: .male),
+                LiveVoice(id: "planet", style: "Cheerful", gender: .male),
+                LiveVoice(id: "monument", style: "Calm, Mexican Spanish", gender: .male),
+                LiveVoice(id: "rocket", style: "Friendly, Spanish", gender: .male),
+                LiveVoice(id: "scooter", style: "Friendly, Brazilian", gender: .male),
+                LiveVoice(id: "firework", style: "Friendly, Portuguese", gender: .male),
+                LiveVoice(id: "cedar", style: "Gentle, French", gender: .male),
+                LiveVoice(id: "comet", style: "Friendly, German", gender: .male),
+                LiveVoice(id: "boulder", style: "Composed, Italian", gender: .male),
+                LiveVoice(id: "lakeshore", style: "Friendly, Hindi", gender: .male),
+                LiveVoice(id: "swan", style: "Gentle, Japanese", gender: .male),
+                LiveVoice(id: "skateboard", style: "Friendly, Korean", gender: .male),
+                LiveVoice(id: "sunrise", style: "Friendly, Mandarin", gender: .male),
+            ]
         case .elevenlabs:
             // ElevenLabs' own Voice Library voices. The Default voices the app offered
             // before, such as Sarah, stop working on December 31, 2026.
@@ -258,7 +307,7 @@ nonisolated enum AIProvider: String, CaseIterable, Codable, Sendable {
         case .qwen: .continuous
         case .nova: .unsupported
         case .openaiLive: .unsupported
-        case .xai, .elevenlabs: .unsupported
+        case .xai, .elevenlabs, .meta: .unsupported
         }
     }
 
@@ -285,6 +334,7 @@ nonisolated enum AIProvider: String, CaseIterable, Codable, Sendable {
         case .qwen: URL(string: "https://modelstudio.console.alibabacloud.com/")!
         case .nova: URL(string: "https://console.aws.amazon.com/bedrock/")!
         case .openaiLive: URL(string: "https://platform.openai.com/api-keys")!
+        case .meta: URL(string: "https://dev.meta.ai/")!
         case .elevenlabs: URL(string: "https://elevenlabs.io/app/api/api-keys")!
         case .xai: URL(string: "https://console.x.ai")!
         }
@@ -343,6 +393,7 @@ nonisolated enum AIProvider: String, CaseIterable, Codable, Sendable {
             ]
         case .nova: ["amazon.nova-sonic-v1:0": "amazon.nova-2-5-sonic"]
         case .openaiLive: ["gpt-live-1": "gpt-live-1.1"]
+        case .meta: [:]
         case .elevenlabs: [:]
         case .xai:
             ["grok-voice-2.0": "grok-voice-3.0"]

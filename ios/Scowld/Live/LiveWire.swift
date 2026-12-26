@@ -130,6 +130,7 @@ nonisolated extension AIProvider {
         case .lfm: LocalAudioWire()
         case .nova: NovaWire()
         case .openaiLive: GPTLiveWire(delegatesReasoning: UserDefaults.standard.bool(forKey: GPTLiveWire.delegationKey))
+        case .meta: MetaVoiceWire()
         case .elevenlabs: ElevenRealtimeWire()
         }
     }
@@ -337,7 +338,13 @@ nonisolated struct OpenAIRealtimeWire: LiveWire {
     }
 
     static func parseRealtimeEvent(_ message: String) -> [LiveEvent] {
-        guard let json = LiveJSON.object(message), let type = json["type"] as? String else { return [] }
+        LiveJSON.object(message).map(realtimeEvents) ?? []
+    }
+
+    /// Server events shared by OpenAI and the providers that follow its Realtime shape.
+    /// Alternative names that any of them uses are accepted too.
+    static func realtimeEvents(_ json: [String: Any]) -> [LiveEvent] {
+        guard let type = json["type"] as? String else { return [] }
         switch type {
         case "response.output_audio.delta", "response.audio.delta":
             guard let base64 = json["delta"] as? String, let audio = Data(base64Encoded: base64) else { return [] }

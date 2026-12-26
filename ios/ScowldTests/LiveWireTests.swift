@@ -40,7 +40,7 @@ final class LiveWireTests: XCTestCase {
         XCTAssertThrowsError(try QwenWire(workspace: "example.com/").request(for: config(.qwen)))
         XCTAssertEqual(qwen.parse(#"{"type":"session.updated"}"#), [.ready])
         XCTAssertEqual(qwen.imageMessages(Data([1])).count, 1)
-        for provider: AIProvider in [.nova, .lfm, .openaiLive, .elevenlabs] {
+        for provider: AIProvider in [.nova, .lfm, .openaiLive, .elevenlabs, .meta] {
             XCTAssertEqual(provider.cameraSupport, .unsupported)
             XCTAssertTrue(provider.wire.imageMessages(Data([1])).isEmpty)
         }
@@ -209,6 +209,104 @@ final class LiveWireTests: XCTestCase {
         XCTAssertEqual(block?["promptName"] as? String, microphone["promptName"] as? String)
         XCTAssertEqual((closing[1]["promptEnd"] as? [String: Any])?["promptName"] as? String, microphone["promptName"] as? String)
     }
+
+    // MARK: Meta
+
+    /// An event in Meta's envelope.
+    private func meta(_ type: String, _ fields: [String: Any] = [:]) -> String {
+        LiveJSON.string(["event_id": "evt-1", "type": type, "message": fields.merging(["type": type]) { _, type in type }])
+    }
+
+    func testMetaSendsTheKeyAndAllSettingsInTheFirstMessage() throws {
+        let wire = MetaVoiceWire()
+        let request = wire.request(for: config(.meta))
+        XCTAssertEqual(request.url?.absoluteString, "wss://api.meta.ai/v1/voice/realtime")
+        XCTAssertNil(request.value(forHTTPHeaderField: "Authorization"))
+        XCTAssertTrue(wire.waitsForSetupAcknowledgement)
+        XCTAssertTrue(wire.needsContinuousAudio)
+
+        let messages = wire.setupMessages(for: config(.meta, voice: "autumn"), resumptionHandle: nil)
+        XCTAssertEqual(messages.count, 1)
+        let setup = try json(messages[0])
+        XCTAssertEqual(setup["model"] as? String, "muse-realtime-voice-1.0")
+        XCTAssertEqual((setup["authorization"] as? [String: Any])?["access_token"] as? String, "test-key")
+        let session = try XCTUnwrap(setup["session"] as? [String: Any])
+        XCTAssertEqual(session["instructions"] as? String, "Be Bella.")
+        let audio = try XCTUnwrap(session["audio"] as? [String: Any])
+        let input = try XCTUnwrap(audio["input"] as? [String: Any])
+        let output = try XCTUnwrap(audio["output"] as? [String: Any])
+        for format in [input["format"], output["format"]] {
+            XCTAssertEqual((format as? [String: Any])?["type"] as? String, "audio/pcm")
+            XCTAssertEqual((format as? [String: Any])?["rate"] as? Int, 24_000)
+        }
+        let turns = try XCTUnwrap(input["turn_detection"] as? [String: Any])
+        XCTAssertEqual(turns["create_response"] as? Bool, true)
+        XCTAssertEqual((turns["vad_settings"] as? [String: Any])?["type"] as? String, "native_vad")
+        XCTAssertEqual(output["voice"] as? String, "autumn")
+    }
+
+    func testMetaPutsEveryEventInAnEnvelope() throws {
+        let wire = MetaVoiceWire()
+        let append = try json(wire.audioMessage(Data([1, 2])))
+        XCTAssertNotNil(append["event_id"] as? String)
+        XCTAssertEqual(append["type"] as? String, "input_audio_buffer.append")
+        let message = append["message"] as? [String: Any]
+        XCTAssertEqual(message?["type"] as? String, "input_audio_buffer.append")
+        XCTAssertEqual(message?["audio"] as? String, Data([1, 2]).base64EncodedString())
+
+        let text = try wire.textMessages("Say hi", image: Data([1])).map { try json($0) }
+        XCTAssertEqual(text.map { $0["type"] as? String }, ["conversation.item.create", "response.create"])
+        let item = (text[0]["message"] as? [String: Any])?["item"] as? [String: Any]
+        XCTAssertEqual(item?["type"] as? String, "instruction")
+        XCTAssertEqual(item?["role"] as? String, "developer")
+        let content = item?["content"] as? [[String: Any]]
+        XCTAssertEqual(content?.count, 1, "The camera frame is left out")
+        XCTAssertEqual(content?.first?["text"] as? String, "Say hi")
+
+        XCTAssertTrue(wire.imageMessages(Data([1])).isEmpty)
+        XCTAssertNil(wire.truncateMessage(itemID: "x", audioEndMs: 1), "Meta trims an interrupted reply itself")
+    }
+
+    func testMetaDropsTheRestOfAReplyTheUserSpokeOver() {
+        let wire = MetaVoiceWire()
+        let audio = Data([1, 2, 3, 4])
+        let sound = meta("response.output_audio.delta", ["item_id": "item_1", "delta": audio.base64EncodedString()])
+        let words = meta("response.output_audio_transcript.delta", ["delta": "Hi"])
+
+        XCTAssertEqual(wire.parse(meta("session.created")), [.ready])
+        XCTAssertEqual(wire.parse(meta("input_audio_buffer.speech_started")), [.userSpeechStarted])
+        XCTAssertEqual(
+            wire.parse(meta("conversation.item.input_audio_transcription.completed", ["transcript": "Hello there"])),
+            [.userText("Hello there", replacing: true)]
+        )
+        XCTAssertEqual(wire.parse(meta("response.created")), [])
+        XCTAssertEqual(wire.parse(sound), [.audio(audio, itemID: "item_1")])
+        XCTAssertEqual(wire.parse(words), [.assistantText("Hi")])
+
+        XCTAssertEqual(wire.parse(meta("input_audio_buffer.speech_started")), [.userSpeechStarted])
+        XCTAssertEqual(wire.parse(sound), [])
+        XCTAssertEqual(wire.parse(words), [])
+        XCTAssertEqual(wire.parse(meta("response.done", ["response": ["status": "cancelled"]])), [.turnComplete])
+
+        XCTAssertEqual(wire.parse(meta("response.created")), [])
+        XCTAssertEqual(wire.parse(sound), [.audio(audio, itemID: "item_1")], "The next reply is heard")
+        XCTAssertEqual(wire.parse(meta("something.new")), [])
+        XCTAssertEqual(wire.parse("[]"), [])
+    }
+
+    func testMetaExplainsWhyItHangsUp() {
+        func error(_ type: String, _ message: String) -> String {
+            meta("error", ["error": ["type": type, "message": message]])
+        }
+        let wire = MetaVoiceWire()
+        XCTAssertEqual(wire.parse(error("invalid_request_error", "Invalid key")), [.closed("Invalid key")], "Without a session, an error ends it")
+        XCTAssertEqual(wire.parse(meta("session.created")), [.ready])
+        XCTAssertEqual(wire.parse(error("invalid_request_error", "Too long")), [.error("Too long")], "A refused event leaves the session open")
+        XCTAssertEqual(wire.parse(error("rate_limit_error", "Too many sessions")), [.closed("Too many sessions")])
+        XCTAssertEqual(
+            wire.parse(meta("safety_violation", ["violation_type": "PROMPT"])),
+            [.error("Meta blocked part of the conversation for safety reasons.")]
+        )
     }
 
     private func json(_ message: String) throws -> [String: Any] {
@@ -460,6 +558,7 @@ final class LiveWireTests: XCTestCase {
         XCTAssertTrue(AIProvider.nova.wire is NovaWire)
         XCTAssertTrue(AIProvider.openaiLive.wire is GPTLiveWire)
         XCTAssertTrue(AIProvider.elevenlabs.wire is ElevenRealtimeWire)
+        XCTAssertTrue(AIProvider.meta.wire is MetaVoiceWire)
         XCTAssertTrue(AIProvider.lfm.wire is LocalAudioWire)
     }
 }

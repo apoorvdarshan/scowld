@@ -25,6 +25,10 @@ nonisolated enum LiveModelCatalog {
             var request = URLRequest(url: URL(string: "https://api.x.ai/v1/models")!)
             request.setValue("Bearer \(apiKey)", forHTTPHeaderField: "Authorization")
             return request
+        case .meta:
+            var request = URLRequest(url: URL(string: "https://api.meta.ai/v1/models")!)
+            request.setValue("Bearer \(apiKey)", forHTTPHeaderField: "Authorization")
+            return request
         }
     }
 
@@ -63,6 +67,9 @@ nonisolated enum LiveModelCatalog {
         case .xai:
             let models = (json["data"] ?? json["models"]) as? [[String: Any]] ?? []
             ids = models.compactMap { $0["id"] as? String }.filter { $0.hasPrefix("grok-voice") }
+        case .meta:
+            let models = json["data"] as? [[String: Any]] ?? []
+            ids = models.compactMap { $0["id"] as? String }.filter { $0.hasPrefix("muse-realtime-voice") }
         }
         let retired = provider.retiredModels
         return Set(ids).filter { id in

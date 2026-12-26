@@ -26,6 +26,7 @@ final class VoiceTableTests: XCTestCase {
             (.openaiLive, "marin", "meridian"),
             (.qwen, "Tina", "Andre"),
             (.nova, "tiffany", "matthew"),
+            (.meta, "jade", "autumn"),
             (.elevenlabs, "OZ0L6eISlOejga3XjDFt", "7QN34D2r3hCNwbOYIeK0"),
             (.xai, "ara", "rex"),
         ]
