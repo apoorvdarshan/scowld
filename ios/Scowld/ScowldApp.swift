@@ -277,10 +277,10 @@ struct AboutView: View {
                         )
                     }
 
-                    aboutSection("Credits", icon: "doc.plaintext") {
+                    aboutSection(NSLocalizedString("Credits", comment: "About section"), icon: "doc.plaintext") {
                         aboutInfoRow(
-                            title: "Characters",
-                            subtitle: "Sample models by pixiv's VRoid Project",
+                            title: NSLocalizedString("Characters", comment: "Credits row"),
+                            subtitle: NSLocalizedString("Sample models by pixiv's VRoid Project", comment: "Who made the characters"),
                             systemImage: "cube.fill"
                         )
                     }
