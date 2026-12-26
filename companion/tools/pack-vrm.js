@@ -2,6 +2,7 @@
 //   node tools/pack-vrm.js in.vrm out.vrm
 // - textures become WebP, sized for a phone screen
 // - parts that share a material become one draw call (a VRoid haircut has about 75)
+// - parts nobody can see go: VRoid hides unused clothes behind fully transparent textures
 // - the embedded thumbnail, which nothing shows, shrinks to almost nothing
 // - textures that never repeat stop doing so, which left faint marks along their edges
 // The author, licence and other VRM metadata stay exactly as they were.
@@ -22,7 +23,7 @@ const viewBytes = index => {
   return binary.subarray(start, start + view.byteLength);
 };
 
-// ---------- draw calls ----------
+// ---------- reading and replacing lists of corners ----------
 const readIndices = index => {
   const {bufferView, byteOffset = 0, componentType, count} = gltf.accessors[index];
   const bytes = added.get(bufferView) ?? viewBytes(bufferView), size = {5121: 1, 5123: 2, 5125: 4}[componentType];
@@ -37,6 +38,45 @@ const addIndices = list => {
   gltf.accessors.push({bufferView: gltf.bufferViews.length - 1, componentType: wide ? 5125 : 5123, count: list.length, type: 'SCALAR'});
   return gltf.accessors.length - 1;
 };
+const vrm = gltf.extensions.VRM ?? gltf.extensions.VRMC_vrm;
+
+// ---------- hidden parts ----------
+/** How much each point of a material's texture covers (0-255), or nothing when all of it shows. */
+const coverage = await Promise.all(gltf.materials.map(async ({alphaMode = 'OPAQUE', alphaCutoff = 0.5, pbrMetallicRoughness: {baseColorTexture} = {}}) => {
+  if (alphaMode === 'OPAQUE' || !baseColorTexture) return null;
+  const {data, info: {width, height, channels}} = await sharp(viewBytes(gltf.images[gltf.textures[baseColorTexture.index].source].bufferView)).ensureAlpha().raw().toBuffer({resolveWithObject: true});
+  return {width, height, least: alphaMode === 'MASK' ? alphaCutoff * 255 * 0.9 : 3, at: (x, y) => data[(((y % height) + height) % height * width + ((x % width) + width) % width) * channels + channels - 1]};
+}));
+/** Whether any of the texture shows inside a triangle, or right next to it. */
+const shows = ({width, height, least, at}, corners) => {
+  const [a, b, c] = corners.map(([u, v]) => [u * width - 0.5, v * height - 0.5]);
+  const area = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]) || 1e-9;
+  const edge = Math.max(...[[a, b], [b, c], [c, a]].map(([p, q]) => Math.hypot(p[0] - q[0], p[1] - q[1]))) / Math.abs(area); // one texel, in shares of the triangle
+  const [left, right] = [0, 1].map(axis => [Math.floor(Math.min(a[axis], b[axis], c[axis])) - 1, Math.ceil(Math.max(a[axis], b[axis], c[axis])) + 1]);
+  for (let y = right[0]; y <= right[1]; y++) for (let x = left[0]; x <= left[1]; x++) {
+    const second = ((x - a[0]) * (c[1] - a[1]) - (y - a[1]) * (c[0] - a[0])) / area, third = ((b[0] - a[0]) * (y - a[1]) - (b[1] - a[1]) * (x - a[0])) / area;
+    if (Math.min(second, third, 1 - second - third) > -1.5 * edge && at(x, y) > least) return true;
+  }
+  return false;
+};
+let hidden = 0, triangles = 0;
+for (const mesh of gltf.meshes) for (const part of mesh.primitives) {
+  const cover = coverage[part.material], corners = part.attributes.TEXCOORD_0;
+  const indices = readIndices(part.indices);
+  triangles += indices.length / 3;
+  if (!cover || corners === undefined) continue;
+  const {bufferView, byteOffset = 0} = gltf.accessors[corners], stride = gltf.bufferViews[bufferView].byteStride ?? 8, bytes = viewBytes(bufferView);
+  const uv = i => [bytes.readFloatLE(byteOffset + i * stride), bytes.readFloatLE(byteOffset + i * stride + 4)], kept = [];
+  for (let i = 0; i < indices.length; i += 3) {
+    const triangle = indices.slice(i, i + 3);
+    if (shows(cover, triangle.map(uv))) kept.push(...triangle);
+  }
+  hidden += (indices.length - kept.length) / 3;
+  if (kept.length < indices.length) part.indices = kept.length ? addIndices(kept) : null;
+}
+for (const mesh of gltf.meshes) mesh.primitives = mesh.primitives.filter(({indices}) => indices !== null);
+
+// ---------- draw calls ----------
 let before = 0, after = 0;
 for (const mesh of gltf.meshes) {
   // VRoid names the face shapes on each part. Three.js reads them from the mesh.
@@ -54,7 +94,6 @@ for (const mesh of gltf.meshes) {
 }
 
 // ---------- textures ----------
-const vrm = gltf.extensions.VRM ?? gltf.extensions.VRMC_vrm;
 const repeats = [new Set(), new Set()]; // the materials whose textures repeat sideways, and up and down
 for (const mesh of gltf.meshes) for (const {material, indices, attributes: {TEXCOORD_0: uv}} of mesh.primitives) {
   if (uv === undefined) continue;
@@ -182,4 +221,4 @@ header.writeUInt32LE(2, 4);
 header.writeUInt32LE(12 + body.length, 8);
 fs.writeFileSync(output, Buffer.concat([header, body]));
 const mb = bytes => `${(bytes / 1e6).toFixed(1)} MB`;
-console.log(`${output}: ${mb(file.length)} -> ${mb(12 + body.length)}, ${before} -> ${after} draw calls`);
+console.log(`${output}: ${mb(file.length)} -> ${mb(12 + body.length)}, ${before} -> ${after} draw calls, ${hidden} of ${triangles} triangles were hidden`);

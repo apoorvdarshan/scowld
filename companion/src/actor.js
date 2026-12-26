@@ -4,6 +4,8 @@ import {GLTFLoader} from 'three/examples/jsm/loaders/GLTFLoader.js';
 import {VRMLoaderPlugin, VRMUtils} from '@pixiv/three-vrm';
 import {VRMAnimationLoaderPlugin} from '@pixiv/three-vrm-animation';
 import {BONES, Fit, Rig} from './rig.js';
+import {Shell} from './shell.js';
+import {Twist} from './twist.js';
 import {FINISH} from './backdrop.js';
 import {V, clamp, damp} from './maths.js';
 
@@ -66,6 +68,8 @@ export class Actor {
     this.fit = new Fit(BELLA, Fit.landmarks(rest, this.crown));
 
     this.idle = new Idle(idle, rest);
+    this.shell = new Shell(vrm, rest);
+    this.twist = new Twist(vrm); // changes what the arms follow, so measure first
 
     this.gaze = new THREE.Object3D();
     this.root.add(this.gaze);
@@ -114,6 +118,7 @@ export class Actor {
     // Hair needs small steps, or a slow frame makes it jump.
     const steps = Math.max(1, Math.min(4, Math.round(dt * 60)));
     for (let i = 0; i < steps; i++) this.vrm.update(dt / steps);
+    this.twist.step();
   }
 
   /** Lets hair and clothes fall into place before the first frame is seen. */

@@ -2,7 +2,9 @@
 //
 // Everything is written for Bella, in metres: x goes to her left, y up, z towards you.
 // `at` is where the wrist goes, `fingers` and `palm` are the directions they point in,
-// `pole` is where the elbow goes, and `on` is the bone the hand moves along with.
+// `pole` is where the elbow goes, and `on` is the bone the hand moves along with. `rests` lays
+// the hand on the body, `over` puts the arm on top of the other one, `behind` is behind the back,
+// and `inside` is in a pocket.
 // Bends are [nod, turn, tilt] in radians. rig.js fits it all to the other characters.
 import {clamp, noise, smooth} from './maths.js';
 
@@ -26,6 +28,9 @@ export const HANDS = {
   thumbsUp: {fingers: [1.4, 1.45, 1.5, 1.5], spread: 0, thumb: [-0.35, -0.5, -0.1]},
 };
 
+/** Where the left hand passes on its way behind the back. */
+export const ASIDE = {at: [0.25, 0.93, 0.0], on: 'spine', pole: [0.55, 0.1, -1], fingers: [0.05, -1, 0.05], palm: [-1, 0, 0], hand: 'relaxed'};
+
 export const STANCES = {
   /** Arms hang with the idle clip's own movement, the weight on one leg. */
   sides: {move: t => ({
@@ -33,22 +38,22 @@ export const STANCES = {
   })},
   /** Hands folded in front. */
   front: {pair: true, move: t => ({
-    right: {at: [-0.035, 0.955, 0.175], pole: [-0.55, -0.6, -0.8], fingers: [0.75, -0.6, 0.15], palm: [0.1, -0.1, -1], hand: 'cup'},
-    left: {at: [0.055, 0.965, 0.155], pole: [0.55, -0.6, -0.8], fingers: [-0.75, -0.62, 0.15], palm: [-0.1, -0.1, -1], hand: 'cup'},
+    right: {at: [-0.055, 0.905, 0.15], pole: [-0.75, -0.2, -0.6], fingers: [0.72, -0.68, 0.05], palm: [0, 0, -1], hand: 'cup', rests: true, over: true},
+    left: {at: [0.065, 0.905, 0.14], pole: [0.75, -0.2, -0.6], fingers: [-0.72, -0.68, 0.05], palm: [0, 0, -1], hand: 'cup', rests: true},
     chest: [0.02, 0, noise(t * 0.2) * 0.02],
   })},
   /** Hands behind the back, chest open. */
-  back: {pair: true, move: t => ({
-    right: {at: [-0.06, 0.862, -0.12], on: 'spine', pole: [-0.8, 0, -0.75], fingers: [0.85, -0.5, -0.1], palm: [0.1, 0, -1], hand: 'cup'},
-    left: {at: [0.05, 0.875, -0.135], on: 'spine', pole: [0.8, 0, -0.75], fingers: [-0.85, -0.5, -0.1], palm: [-0.1, 0, -1], hand: 'cup'},
+  back: {move: t => ({
+    right: {at: [-0.07, 0.87, -0.15], on: 'spine', pole: [-0.8, 0, -0.75], fingers: [0.85, -0.5, -0.1], palm: [0.1, 0, -1], hand: 'cup', behind: true},
+    left: {at: [0.06, 0.88, -0.17], on: 'spine', pole: [0.8, 0, -0.75], fingers: [-0.85, -0.5, -0.1], palm: [-0.1, 0, -1], hand: 'cup', behind: true},
     chest: [-0.05, 0, noise(t * 0.25) * 0.03],
   })},
   crossed: {pair: true, move: () => ({
-    right: {at: [0.075, 1.085, 0.165], pole: [-1, -0.75, 0.15], fingers: [0.95, 0.3, -0.35], palm: [-0.1, -0.2, -1], hand: 'flat'},
-    left: {at: [-0.07, 1.045, 0.195], pole: [1, -0.75, 0.15], fingers: [-0.95, 0.12, -0.45], palm: [0.1, 0.2, -1], hand: 'flat'},
+    right: {at: [0.055, 1.085, 0.165], pole: [-1, -0.75, 0.15], fingers: [0.95, 0.3, -0.35], palm: [-0.1, -0.2, -1], hand: 'cup'},
+    left: {at: [-0.02, 1.05, 0.195], pole: [1, -0.75, 0.15], fingers: [-0.95, 0.12, -0.35], palm: [0.1, 0.1, -1], hand: 'cup', over: true, rests: true},
     chest: [-0.03, 0, 0], shift: [0.02, 0, 0], hips: [0, 0, 0.03],
   })},
-  hips: {pair: true, move: () => ({
+  hips: {move: () => ({
     right: {at: [-0.165, 0.965, 0.035], on: 'spine', pole: [-1, 0.05, -0.35], fingers: [0.3, -0.6, 0.7], palm: [1, 0.2, -0.1], hand: 'flat'},
     left: {at: [0.165, 0.965, 0.035], on: 'spine', pole: [1, 0.05, -0.35], fingers: [-0.3, -0.6, 0.7], palm: [-1, 0.2, -0.1], hand: 'flat'},
     chest: [-0.05, 0, 0], shift: [-0.02, 0, 0], hips: [0, 0, -0.04],
@@ -60,13 +65,13 @@ export const STANCES = {
   })},
   /** One hand holding the other arm. */
   holdArm: {pair: true, move: () => ({
-    right: {at: [0.1, 1.045, 0.14], pole: [-0.8, -1, 0.1], fingers: [0.85, 0.2, -0.45], palm: [0.2, -0.1, -1], hand: 'cup'},
+    right: {at: [0.1, 1.045, 0.14], pole: [-0.8, -1, 0.1], fingers: [0.85, 0.2, -0.45], palm: [0.1, -0.1, -1], hand: 'cup', over: true, rests: true},
     left: {at: [0.165, 0.86, 0.085], pole: [0.7, -0.3, -0.8], fingers: [-0.1, -1, 0.15], palm: [-1, 0, 0.1], hand: 'relaxed'},
     shift: [-0.015, 0, 0], hips: [0, 0.05, -0.03], chest: [0.02, 0.04, 0.03],
   })},
-  pockets: {pair: true, move: () => ({
-    right: {at: [-0.148, 0.885, 0.05], on: 'hips', pole: [-0.35, -0.1, -1], fingers: [0.25, -1, 0.2], palm: [1, 0.2, 0], hand: 'cup'},
-    left: {at: [0.148, 0.885, 0.05], on: 'hips', pole: [0.35, -0.1, -1], fingers: [-0.25, -1, 0.2], palm: [-1, 0.2, 0], hand: 'cup'},
+  pockets: {move: () => ({
+    right: {at: [-0.175, 0.975, 0.09], on: 'spine', pole: [-0.7, 0, -1], fingers: [0.18, -0.95, 0.08], palm: [0.6, 0.1, -0.8], hand: 'flat', inside: true},
+    left: {at: [0.175, 0.975, 0.09], on: 'spine', pole: [0.7, 0, -1], fingers: [-0.18, -0.95, 0.08], palm: [-0.6, 0.1, -0.8], hand: 'flat', inside: true},
     up: [0.06, 0.06], shift: [0.015, 0, 0], hips: [0, 0, 0.03],
   })},
 };
@@ -124,7 +129,7 @@ export const GESTURES = {
   yes: {lasts: 1.7, move(t, {left}) {
     const pull = smooth(0.32, 0.5, t) * smooth(0, 0.35, left);
     return {
-      right: {at: [-0.15 - pull * 0.025, 1.25 - pull * 0.11, 0.2 - pull * 0.05], pole: [-0.6, -1, -0.35], fingers: [0.12, 1, 0.1 - pull * 0.2], palm: [0.55, 0, -0.85], hand: 'fist', time: 0.4},
+      right: {at: [-0.15 - pull * 0.025, 1.25 - pull * 0.11, 0.2 - pull * 0.05], pole: [-0.6, -1, -0.35], fingers: [0.15, 1, 0.75], palm: [0.75, 0.25, -0.55], hand: 'fist', time: 0.4},
       head: [0.05 + pull * 0.08, 0, 0.05], chest: [0.03 + pull * 0.05, 0.05, 0], shift: [0, -0.012 * pull, 0], up: [0.02, 0.08 - pull * 0.05],
     };
   }},
@@ -331,8 +336,8 @@ export const GESTURES = {
   stretch: {lasts: 4.2, room: 0.84, move(t, {left}) {
     const k = during(t, left, 0.9, 0.8), reach = smooth(0.7, 1.7, t) * smooth(0, 0.8, left);
     return {
-      right: {at: [-0.045, 1.615 + reach * 0.05, 0.03], pole: [-1, 0.1, 0.25], fingers: [0.95, 0.1, 0.05], palm: [0, 1, 0], hand: 'cup', lift: 0.4, time: 0.95},
-      left: {at: [0.045, 1.62 + reach * 0.05, 0.035], pole: [1, 0.1, 0.25], fingers: [-0.95, 0.1, 0.05], palm: [0, 1, 0], hand: 'cup', lift: 0.4, time: 0.95},
+      right: {at: [-0.045, 1.615 + reach * 0.05, 0.03], pole: [-1, 0.1, 0.25], fingers: [0.95, 0.1, 0.05], palm: [0, 1, 0], hand: 'cup', lift: 0.4, time: 0.95, wide: true},
+      left: {at: [0.045, 1.62 + reach * 0.05, 0.035], pole: [1, 0.1, 0.25], fingers: [-0.95, 0.1, 0.05], palm: [0, 1, 0], hand: 'cup', lift: 0.4, time: 0.95, wide: true},
       chest: [-0.13 * k, 0, 0.06 * reach], spine: [-0.06 * k, 0, 0.05 * reach], head: [-0.1 * k, 0, 0.09 * reach], shift: [0, reach * 0.012, 0.01],
     };
   }},

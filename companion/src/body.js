@@ -1,44 +1,38 @@
 // Moves the body. Three things add up: the idle clip (breathing), a stance that lasts
 // (arms crossed, hands behind the back) and a gesture on top (a wave). Arms glide from
 // whatever they were doing to whatever comes next, even when interrupted halfway.
-import {Quaternion, Vector3} from 'three';
-import {GESTURES, HANDS, STANCES} from './gestures.js';
-import {ARM, HAND} from './rig.js';
-import {Spring, V, chance, clamp, ease, noise, smooth, turn} from './maths.js';
+import {Vector3} from 'three';
+import {ASIDE, GESTURES, HANDS, STANCES} from './gestures.js';
+import {ARM, HAND, Rig, rotation} from './rig.js';
+import {Spring, V, chance, clamp, ease, lerp, noise, smooth, turn} from './maths.js';
 
 // Upper arms lead and fingers arrive last, as they do on people.
 const PACE = {Shoulder: 0.82, UpperArm: 0.88, LowerArm: 1, Hand: 1.14};
 const pace = bone => PACE[/Shoulder|UpperArm|LowerArm|Hand$/.exec(bone)?.[0]] ?? 1.22;
+const DETOUR = 7; // how fast an arm may swerve around the body, in radians a second
+const wrap = angle => Math.atan2(Math.sin(angle), Math.cos(angle));
 const BENDS = ['hips', 'spine', 'chest', 'neck', 'head'];
 
-/** Fades out the difference between an old pose and a new one without a jump in speed. */
+/** Fades out the difference between an old angle and a new one without a jump in speed. */
 class Glide {
-  constructor(last, before, wanted, time, dt) {
-    const offset = last.clone().multiply(wanted.clone().invert());
-    if (offset.w < 0) offset.set(-offset.x, -offset.y, -offset.z, -offset.w);
-    const size = Math.hypot(offset.x, offset.y, offset.z);
-    this.angle = 2 * Math.atan2(size, offset.w);
-    this.axis = size > 1e-6 ? V(offset.x / size, offset.y / size, offset.z / size) : V(1, 0, 0);
-    const earlier = before.clone().multiply(wanted.clone().invert());
-    const was = 2 * Math.atan2(earlier.x * this.axis.x + earlier.y * this.axis.y + earlier.z * this.axis.z, earlier.w);
-    this.time = time;
-    this.speed = clamp((this.angle - was) / dt, -12, 6);
+  constructor(offset, speed, time) {
+    this.sign = offset < 0 ? -1 : 1;
+    this.offset = Math.abs(offset);
+    this.speed = clamp(speed * this.sign, -12, 5);
     // Already on the way there: don't take longer than the motion needs.
-    if (this.speed < 0) this.time = Math.min(time, Math.max(0.12, -5 * this.angle / this.speed));
+    this.time = this.speed < 0 ? Math.min(time, Math.max(0.12, -5 * this.offset / this.speed)) : time;
     this.now = 0;
-    this.turn = new Quaternion();
   }
-  get done() { return this.now >= this.time; }
-  apply(wanted, dt) {
+  /** What is left of the difference after another `dt`. */
+  step(dt) {
     this.now += dt;
-    if (this.done) return wanted;
-    const {angle: x, speed: v, time: T, now: t} = this;
+    const {offset: x, speed: v, time: T, now: t} = this;
+    if (t >= T) return 0;
     const a = Math.max(0, (-8 * v * T - 20 * x) / (T * T));
     const A = -(a * T * T + 6 * v * T + 12 * x) / (2 * T ** 5);
     const B = (3 * a * T * T + 16 * v * T + 30 * x) / (2 * T ** 4);
     const C = -(3 * a * T * T + 12 * v * T + 20 * x) / (2 * T ** 3);
-    const left = A * t ** 5 + B * t ** 4 + C * t ** 3 + (a / 2) * t * t + v * t + x;
-    return this.turn.setFromAxisAngle(this.axis, left).multiply(wanted);
+    return this.sign * (A * t ** 5 + B * t ** 4 + C * t ** 3 + (a / 2) * t * t + v * t + x);
   }
 }
 
@@ -116,6 +110,7 @@ export class Body {
   step(dt, {time, talk = {level: 0, beat: 0}, look = [0, 0], calm = 1} = {}) {
     const {rig, manner} = this;
     this.clock += dt;
+    this.dt = dt;
     if (this.gesture && this.clock - this.gesture.since >= this.gesture.lasts) this.gesture = null;
 
     const stance = this.pose(STANCES[this.stance.name], this.stance, talk);
@@ -128,12 +123,16 @@ export class Body {
     rig.update();
     this.legs(stance, gesture);
 
-    const pair = STANCES[this.stance.name].pair && gesture && (gesture.left || gesture.right);
-    for (const side of ['left', 'right']) {
-      const own = gesture?.[side], held = pair ? null : stance[side];
-      const from = own ? this.gesture : held ? this.stance : null;
-      this.arm(side, own ?? held, from, dt, gesture?.speed ?? 1);
-    }
+    // Folded hands need each other. A hand on the hip or behind the back can stay there alone.
+    const apart = STANCES[this.stance.name].pair && gesture && (gesture.left || gesture.right);
+    const plans = ['left', 'right'].map(side => {
+      const own = gesture?.[side], pose = own ?? (apart ? null : stance[side]);
+      return {side, pose, from: own ? this.gesture : pose ? this.stance : null};
+    });
+    // The arm that lies on top goes last, so it can rest on the other one.
+    plans.sort((a, b) => !!a.pose?.over - !!b.pose?.over);
+    for (const plan of plans) this.aim(plan);
+    for (const plan of plans) this.move(plan, dt);
     this.actor.finish(dt);
   }
 
@@ -204,40 +203,195 @@ export class Body {
     return 1.05 * smooth(0.15, 0.4, Math.abs(now[1] - before[1])) * smooth(-0.03, 0.1, out);
   }
 
-  arm(side, pose, from, dt, speed) {
-    const {rig, sides} = this, state = sides[side], s = side === 'left' ? 1 : -1;
-    const [shoulder] = ARM(side), bones = [...ARM(side), ...HAND(side)].filter(bone => rig.turns[bone]);
+  // ---------- staying outside of the body ----------
+  /** The points of an arm that could touch something: [where, how thick, how far it moves with the wrist, whether the hand rests on it]. */
+  feelers(side, give) {
+    const {at} = this.rig, {sleeve} = this.actor.shell, size = this.fit.scale, [, upper, lower, hand] = ARM(side);
+    const knuckle = at[`${side}MiddleProximal`] ?? at[hand], points = [
+      [at[hand], sleeve.lower * 0.8 - give, 1], [at[lower].clone().lerp(at[hand], 0.55), sleeve.lower * 0.9 - give, 0.55],
+      [at[hand].clone().lerp(knuckle, 0.6), 0.017 * size, 1, true], [knuckle, 0.014 * size, 1, true],
+    ];
+    for (const finger of ['Index', 'Middle', 'Little', 'Thumb']) for (const joint of ['Intermediate', 'Distal']) {
+      const point = at[`${side}${finger}${joint}`];
+      if (point) points.push([point, 0.011 * size, 1, finger !== 'Thumb']);
+    }
+    // A straight arm moves its elbow with the hand. A bent one can turn it away, see `turnOut`.
+    const straight = 1 - this.crook(side);
+    if (straight > 0.05) points.push([at[lower], sleeve.upper - give, 0.5 / straight]);
+    return points;
+  }
+
+  /** How much of a bend there is to turn: 0 for a straight arm. */
+  crook(side) {
+    const {at} = this.rig, [, upper, lower, hand] = ARM(side), line = at[hand].clone().sub(at[upper]).normalize(), elbow = at[lower].clone().sub(at[upper]);
+    return smooth(0.02, 0.08, elbow.addScaledVector(line, -elbow.dot(line)).length() / this.fit.scale);
+  }
+
+  /**
+   * How far to move the wrist so that nothing is inside the body, or so that the hand rests
+   * on it. `up` is the only way a resting hand may move: straight off what it lies on.
+   * `give` is how far a sleeve may sink into loose clothes.
+   */
+  room(side, {rests, over, inside} = {}, {up, give = 0} = {}) {
+    const {rig} = this, {shell} = this.actor, push = V(), other = over && this.rods(side === 'left' ? 'right' : 'left');
+    let most = 0, gap = Infinity;
+    for (const [point, thick, follows, touches] of this.feelers(side, give)) {
+      const {far, out} = shell.probe(rig, point), away = up && out.dot(up) > 0.3 ? up : out;
+      if (inside) {
+        // A hand in a pocket goes under the cloth instead.
+        const sticks = far + thick;
+        if (touches !== undefined && sticks > most) { most = sticks; push.copy(out).multiplyScalar(-sticks); }
+        continue;
+      }
+      let free = (far - thick) / Math.max(0.3, out.dot(away));
+      // Whatever lies on the other arm goes over it, away from the body.
+      for (const [from, to, size] of other || []) free = Math.min(free, clearance(point, away, from, to, size + thick));
+      if (-free / follows > most) { most = -free / follows; push.copy(away).multiplyScalar(most); }
+      if (touches) gap = Math.min(gap, free);
+    }
+    if (rests && up && most <= 0 && gap > 0.002) push.copy(up).multiplyScalar(-Math.min(gap, 0.03));
+    return push;
+  }
+
+  /** An arm as three rounded rods: [from, to, thickness]. */
+  rods(side) {
+    const {at} = this.rig, {sleeve} = this.actor.shell, size = this.fit.scale, [, upper, lower, hand] = ARM(side);
+    return [[at[upper], at[lower], sleeve.upper], [at[lower], at[hand], sleeve.lower], [at[hand], at[`${side}MiddleIntermediate`] ?? at[hand], 0.018 * size]];
+  }
+
+  /** Which way a bent elbow has to turn to stay outside, if it isn't. */
+  turnOut(side, give = 0) {
+    const {rig} = this, {shell} = this.actor, bent = this.crook(side), {far, out} = shell.probe(rig, rig.at[`${side}LowerArm`]), inside = (shell.sleeve.upper - give - far) * bent;
+    return inside > 0.002 ? out.multiplyScalar(inside / (0.12 * this.fit.scale)) : null;
+  }
+
+  /**
+   * Brings an arm into a pose, as far as the body, the clothes and the other arm allow.
+   * `memory` keeps what that took from one moment to the next, so it never changes suddenly.
+   */
+  hold(side, pose, memory) {
+    const {rig} = this, joints = ARM(side).slice(1), s = side === 'left' ? 1 : -1, on = pose.on ?? 'chest', turned = rig.facing[on];
+    const direction = v => v && new Vector3(...v).applyQuaternion(turned);
+    const target = on === 'root' ? this.fit.point(pose.at) : rig.follow(on, this.fit.point(pose.at));
+    const pole = direction(pose.pole ?? [s * 0.5, -1, -0.15]).normalize(), fingers = direction(pose.fingers), palm = direction(pose.palm);
+    const up = pose.rests && palm.clone().normalize().negate();
+    // Thick clothes may push the hand away, but never so far that the arm goes straight.
+    const shoulder = rig.at[`${side}UpperArm`], longest = Math.max(target.distanceTo(shoulder), (rig.length[`${side}LowerArm`] + rig.length[`${side}Hand`]) * 0.92);
+    rig.hand(side, typeof pose.hand === 'string' ? HANDS[pose.hand] : pose.hand ?? HANDS.relaxed);
+    let plain;
+    for (let i = 0; ; i++) {
+      rig.arm(side, target, {pole, fingers, palm});
+      rig.update(HAND(side));
+      plain ??= rig.read(joints);
+      if (i === 4) break;
+      const push = this.room(side, pose, {up}), out = this.turnOut(side);
+      if (!out && push.lengthSq() < 1e-6) break;
+      target.add(push).sub(shoulder).clampLength(0, longest).add(shoulder);
+      if (out) pole.add(out);
+    }
+    memory[side] = this.ease(side, joints, plain, memory[side]);
+  }
+
+  /** Changes how far some joints are from `plain` only as fast as an arm can move. Returns how far they are now. */
+  ease(side, joints, plain, before) {
+    const {rig} = this, wanted = rig.read(joints), now = {};
+    for (const bone of joints) {
+      const was = before?.[bone], change = wanted[bone].map((angle, i) => {
+        if (bone.endsWith('LowerArm') && i !== 1) return 0; // elbows are hinges
+        return wrap(angle - plain[bone][i]) - (was?.[i] ?? 0);
+      });
+      const share = was ? Math.min(1, DETOUR * this.dt / Math.max(1e-6, Math.hypot(...change))) : 1;
+      now[bone] = change.map((x, i) => (was?.[i] ?? 0) + x * share);
+      rig.turns[bone].copy(rotation(bone, plain[bone].map((angle, i) => angle + now[bone][i])));
+    }
+    rig.update(ARM(side));
+    rig.update(HAND(side));
+    return now;
+  }
+
+  /** Lifts a moving arm out of whatever it would pass through. Loose clothes give way a little. */
+  free(side, pose) {
+    const {rig} = this, give = (pose ? 0.012 : 0.045 - (this.manner.arms ?? 0)) * this.fit.scale;
+    for (let i = 0; i < 3; i++) {
+      rig.update(HAND(side));
+      const push = this.room(side, {inside: pose?.inside}, {give}), out = this.turnOut(side, give);
+      if (!out && push.lengthSq() < 1e-6) return;
+      rig.shove(side, push, out, this.crook(side));
+    }
+  }
+
+  /** Leads a moving arm around the body, starting from the way around it took a moment ago. */
+  steer(side, pose) {
+    const {rig} = this, state = this.sides[side], joints = ARM(side).slice(1, 3), plain = rig.read(joints), keep = Math.exp(-this.dt * 9);
+    if (state.detour) {
+      for (const bone of joints) rig.turns[bone].copy(rotation(bone, plain[bone].map((angle, i) => angle + state.detour[bone][i] * keep)));
+      rig.update(ARM(side));
+    }
+    this.free(side, pose);
+    state.detour = this.ease(side, joints, plain, state.detour ?? Object.fromEntries(joints.map(bone => [bone, [0, 0, 0]])));
+  }
+
+  // ---------- arms ----------
+  /** Where an arm should end up: `plan.goal`, as angles. */
+  aim(plan) {
+    const {rig} = this, {side, pose} = plan, s = side === 'left' ? 1 : -1, [shoulder] = ARM(side);
+    plan.bones = [...ARM(side), ...HAND(side)].filter(bone => rig.turns[bone]);
     rig.add(shoulder, [0, 0, s * (this.shrug[side === 'left' ? 0 : 1] + (pose?.lift ?? 0))]);
-    for (const bone of ARM(side)) rig.place(bone);
-    if (pose) {
-      const on = pose.on ?? 'chest', turned = rig.facing[on];
-      const direction = v => v && new Vector3(...v).applyQuaternion(turned);
-      const target = on === 'root' ? this.fit.point(pose.at) : rig.follow(on, this.fit.point(pose.at));
-      rig.arm(side, target, {pole: direction(pose.pole ?? [s * 0.5, -1, -0.15]), fingers: direction(pose.fingers), palm: direction(pose.palm)});
-      rig.hand(side, typeof pose.hand === 'string' ? HANDS[pose.hand] : pose.hand ?? HANDS.relaxed);
-    } else {
-      // Puffy sleeves need more room beside the body.
-      rig.turns[`${side}UpperArm`].premultiply(turn([0, 0, s * (this.manner.arms ?? 0)]));
+    rig.update(ARM(side));
+    if (pose) this.hold(side, pose, (plan.from.fixes ??= {}));
+    else {
+      rig.add(`${side}LowerArm`, [0, -s * 0.22, 0]); // the idle clip holds its elbows rather straight
       rig.hand(side, HANDS.relaxed);
+      rig.update(ARM(side));
     }
+    plan.goal = rig.read(plan.bones);
+  }
+
+  /** Takes an arm closer to where it should be. */
+  move({side, pose, from, bones, goal}, dt) {
+    const {rig} = this, state = this.sides[side], s = side === 'left' ? 1 : -1;
     // A new pose: start gliding from the old one.
-    if (state.last && state.from !== from) {
-      const time = (pose?.time ?? 0.62) / this.manner.pace / speed;
-      state.glides = Object.fromEntries(bones.map(bone => [bone, new Glide(state.last[bone], state.before[bone], rig.turns[bone], time * pace(bone), dt)]));
-      Object.assign(state, {time, now: 0, inward: this.inward(side, state.wrist)});
+    const fresh = state.last && state.from !== from;
+    if (fresh) {
+      // Hands come out from behind the back around the side, not through the middle.
+      const around = !!pose?.behind !== !!state.behind;
+      const time = (pose?.time ?? 0.62) / this.manner.pace * (around ? 1.5 : 1);
+      Object.assign(state, {time, now: 0, around, aside: {}, inward: around || pose?.wide ? 0 : this.inward(side, state.wrist)});
     }
-    state.from = from;
-    state.now += dt;
+    if (state.around && state.now < state.time) {
+      this.hold(side, side === 'left' ? ASIDE : mirror({left: ASIDE}).right, state.aside);
+      const aside = rig.read(bones), share = smooth(0.2, 0.9, state.now / state.time);
+      for (const bone of bones) goal[bone] = goal[bone].map((angle, i) => lerp(aside[bone][i], angle, share));
+    }
+    if (fresh) state.glides = Object.fromEntries(bones.map(bone => [bone, goal[bone].map((angle, i) => new Glide(state.last[bone][i] - angle, (state.last[bone][i] - state.before[bone][i]) / dt, state.time * pace(bone)))]));
+    Object.assign(state, {from, behind: pose?.behind, now: (state.now ?? 0) + dt});
+    const moving = state.now < state.time * 1.3, inward = state.inward && state.now < state.time ? state.inward * Math.sin(Math.PI * state.now / state.time) ** 2 : 0;
     for (const bone of bones) {
-      const glide = state.glides?.[bone];
-      if (glide && !glide.done) rig.turns[bone].copy(glide.apply(rig.turns[bone], dt));
-      if (state.inward && state.now < state.time && bone === `${side}UpperArm`) rig.add(bone, [state.inward * Math.sin(Math.PI * state.now / state.time) ** 2, 0, 0]);
+      let now = goal[bone];
+      if (moving && state.glides) {
+        now = now.map((angle, i) => angle + state.glides[bone][i].step(dt));
+        if (bone === `${side}UpperArm`) now[0] += inward;
+        now = Rig.within(bone, s, now);
+      }
+      rig.turns[bone].copy(rotation(bone, now));
       rig.place(bone);
     }
+    this.steer(side, pose);
     state.wrist = this.wrist(side);
-    state.before = state.last ?? rig.snapshot(bones);
-    state.last = rig.snapshot(bones);
+    const last = rig.read(bones);
+    state.before = state.last ?? last;
+    state.last = last;
   }
+}
+
+/** How much room is left between a point and a rod when the point may only move along `out`. */
+function clearance(point, out, from, to, thick) {
+  const along = to.clone().sub(from), start = point.clone().sub(from);
+  const flat = v => v.clone().addScaledVector(out, -v.dot(out));
+  const across = flat(along), share = clamp(flat(start).dot(across) / Math.max(1e-8, across.lengthSq()));
+  start.addScaledVector(along, -share);
+  const beside = flat(start).length();
+  return beside >= thick ? Infinity : start.dot(out) - Math.sqrt(thick * thick - beside * beside);
 }
 
 export {ease, smooth};

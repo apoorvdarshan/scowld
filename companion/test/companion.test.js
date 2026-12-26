@@ -2,12 +2,14 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';
+import {Quaternion} from 'three';
 import {BUNDLE, outdated} from '../build.mjs';
 import {CHARACTERS, character} from '../src/characters.js';
 import {ACTS, Director, REACTIONS} from '../src/director.js';
 import {MOODS, Voice, mouthOpen, vowelsOf} from '../src/face.js';
 import {GESTURES, HANDS, STANCES} from '../src/gestures.js';
-import {seed} from '../src/maths.js';
+import {chance, seed} from '../src/maths.js';
+import {Rig, angles, rotation} from '../src/rig.js';
 import {RULES} from '../src/words.js';
 
 // ---------- names ----------
@@ -35,6 +37,25 @@ test('gestures only use hand shapes that exist', () => {
       if (typeof hand === 'string') assert.ok(HANDS[hand], `${name} wants the hand "${hand}"`);
       if (pose[side]) assert.ok(pose[side].at.every(Number.isFinite), name);
     }
+  }
+});
+
+// ---------- arms ----------
+test('joint angles turn back into the same rotation', () => {
+  seed(9);
+  for (const bone of ['leftUpperArm', 'rightLowerArm', 'leftHand']) for (let i = 0; i < 200; i++) {
+    const q = new Quaternion(chance() - 0.5, chance() - 0.5, chance() - 0.5, chance() - 0.5).normalize();
+    assert.ok(q.angleTo(rotation(bone, angles(bone, q))) < 1e-4, `${bone} ${q.toArray()}`);
+  }
+});
+
+test('a wrist never bends further than a person can', () => {
+  seed(9);
+  const rig = Object.create(Rig.prototype), most = 70 * Math.PI / 180;
+  for (const s of [1, -1]) for (let i = 0; i < 300; i++) {
+    const wanted = new Quaternion(chance() - 0.5, chance() - 0.5, chance() - 0.5, chance() - 0.5).normalize();
+    const [, y, z] = angles('Hand', rig.wrist(s, wanted));
+    assert.ok(Math.abs(y) < most / 2 && Math.abs(z) < most, `${y} ${z}`);
   }
 });
 

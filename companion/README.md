@@ -20,10 +20,12 @@ Run `npm run build` after every change here and commit the bundle with it. The a
 | `src/words.js` | Finds feelings in replies and in what the user says, in every language the app supports |
 | `src/characters.js` | Who they are: how each one stands, moves, reacts and where they live |
 | `src/gestures.js` | Every stance, gesture and hand shape, written for Bella's body in metres |
-| `src/rig.js`, `src/body.js` | The skeleton: fits gestures to other bodies and glides from one pose to the next |
+| `src/rig.js`, `src/body.js` | The skeleton: fits gestures to other bodies, bends joints only as far as people can, and glides from one pose to the next |
+| `src/shell.js` | Measures the outside of the body and clothes, so arms go around them and hands can rest on them |
+| `src/twist.js` | Spreads the turn of a hand along the sleeve, so cuffs don't wring |
 | `src/face.js` | Moods, blinking, where the eyes go, and lips that follow the voice |
 | `src/actor.js` | Loads a VRM model and puts skeleton, face, light and wind on it |
-| `src/places.js`, `src/scenery.js` | Rooms and rooftops drawn by code, for every time of day |
+| `src/places/`, `src/scenery.js` | Where they live, drawn by code for every time of day |
 | `src/stage.js`, `src/backdrop.js` | Camera, touch, resolution, and the soft background |
 
 The Swift side is one file: `ios/Scowld/Character/Companion.swift`.
@@ -43,7 +45,7 @@ A scene is a list of what happens when. `tools/film.mjs` explains the format.
 
 1. Export a VRM from VRoid Studio with commercial use, changes and redistribution allowed. `npm test` refuses models whose own licence doesn't allow shipping them.
 2. Shrink it: `node tools/pack-vrm.js in.vrm ../ios/Scowld/Resources/companion.bundle/vrm/<id>.vrm`
-3. Describe them in `src/characters.js`, then run `npm run build` and `npm test`.
+3. Describe them in `src/characters.js`, give them a place in `src/places/`, then run `npm run build` and `npm test`.
 4. Add them to `CharacterPack.defaultPacks` in `ios/Scowld/Models/Personality.swift`, with a `preview-<id>` and a `screen-<id>` picture and an onboarding video.
 
 ## Licences
