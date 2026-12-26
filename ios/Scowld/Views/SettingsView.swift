@@ -93,14 +93,11 @@ struct SettingsView: View {
                         footer: "Avatar saves immediately. Use Save Character after changing the custom name or system prompt."
                     ) {
                         menuRow("Avatar", value: character.name, identifier: "settings.avatar") {
-                            Picker("Avatar", selection: $selectedAvatar) {
-                                ForEach(CharacterPack.defaultPacks) { pack in
-                                    // The menu shows the second text below the first one.
-                                    VStack {
-                                        Text(verbatim: pack.name)
-                                        Text(verbatim: pack.localizedTagline)
-                                    }
-                                    .tag(pack.id)
+                            // A picker's choices have one line; a toggle's second text goes below the first.
+                            ForEach(CharacterPack.defaultPacks) { pack in
+                                Toggle(isOn: Binding { selectedAvatar == pack.id } set: { _ in selectedAvatar = pack.id }) {
+                                    Text(verbatim: pack.name)
+                                    Text(verbatim: pack.localizedTagline)
                                 }
                             }
                         }

@@ -34,7 +34,7 @@ struct CharacterPicture: View {
                     Image(uiImage: image).resizable().scaledToFill()
                 } else {
                     Text(verbatim: String(character.name.prefix(1)))
-                        .font(.system(size: 200, weight: .bold, design: .rounded))
+                        .font(.system(size: 110, weight: .bold, design: .rounded))
                         .minimumScaleFactor(0.05)
                         .foregroundStyle(Color.scowldBlue)
                         .padding(8)
