@@ -47,8 +47,9 @@ export const VOICES = [
  * Gemini bills the whole conversation again on every turn, so the context is
  * kept small: past this many tokens the oldest turns are dropped down to the
  * target. With Gemini 3.8 Live the measured cost stayed near $0.08 a minute
- * instead of growing. Gemini Live 1 has the same prices but bills repeated
- * context at a twentieth.
+ * instead of growing. Gemini Live 1, not measured yet, has the same prices per
+ * token and bills cached context at a twentieth, but a camera frame takes more
+ * tokens.
  */
 export const CONTEXT_TOKENS = { trigger: 8000, target: 4000 };
 
