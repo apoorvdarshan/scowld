@@ -59,7 +59,7 @@ export function leafy(build, x, y, z, size, color, seed = 1, puffs = 12) {
 }
 
 /** A tree in leaf or in blossom: a round crown of many small puffs on a bent trunk. */
-export function tree(build, x, y, z, {height = 2.4, crown = 0.9, color = '#ffd3de', bark = '#8d6a58', seed = 1, puffs = 58} = {}) {
+export function tree(build, x, y, z, {height = 2.4, crown = 0.9, color = '#ffd3de', bark = '#8d6a58', seed = 1, puffs = 58, puff = 1} = {}) {
   const lean = (hash(seed) - 0.5) * 0.25, middle = [x + lean * height * 0.6, y + height * 0.62 + crown * 0.42, z];
   build.tube(crown * 0.07, crown * 0.13, height * 0.62, bark, [x + lean * height * 0.2, y + height * 0.3, z], [0, 0, -lean], 9);
   for (const side of [-1, 1]) build.tube(crown * 0.035, crown * 0.06, height * 0.36, bark, [x + lean * height * 0.45 + side * crown * 0.2, y + height * 0.66, z], [0, 0, -side * 0.55], 7);
@@ -68,7 +68,7 @@ export function tree(build, x, y, z, {height = 2.4, crown = 0.9, color = '#ffd3d
     // Spread evenly over a slightly flat ball, dark below and light on top.
     const up = 1 - (i + 0.5) / puffs * 1.8, around = i * 2.4 + seed, ring = Math.sqrt(1 - Math.min(1, up * up)), far = 0.66 + hash(i * 3 + seed) * 0.42;
     const tone = new THREE.Color(color).offsetHSL((hash(i * 11 + seed) - 0.5) * 0.03, 0, up * 0.05 + (hash(i * 5 + seed) - 0.5) * 0.1 - 0.01);
-    build.ball(crown * (0.15 + hash(i * 7 + seed) * 0.13), tone, [middle[0] + Math.cos(around) * ring * crown * far, middle[1] + up * crown * 0.74 * far, z + Math.sin(around) * ring * crown * far * 0.7], [1, 0.86, 1], 8);
+    build.ball(crown * (0.15 + hash(i * 7 + seed) * 0.13) * puff, tone, [middle[0] + Math.cos(around) * ring * crown * far, middle[1] + up * crown * 0.74 * far, z + Math.sin(around) * ring * crown * far * 0.7], [1, 0.86, 1], 8);
   }
   build.ball(crown * 0.62, new THREE.Color(color).offsetHSL(0, 0, -0.06), middle, [1, 0.8, 0.7], 14);
   together(build.parts.slice(first), [middle[0], middle[1] - crown * 0.6, z], 0.8);

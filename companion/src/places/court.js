@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import {Build, SKIES, Sky, drawn, drifting, setColor, shining, skyline, strokes} from '../scenery.js';
 import {hash, noise} from '../maths.js';
-import {glints, lambert, lamplight, leafy, petal, surface, washes} from './things.js';
+import {glints, lambert, lamplight, petal, surface, tree, washes} from './things.js';
 
 const INK = '#3a1d4d';
 
@@ -81,6 +81,8 @@ export function court({scene, renderer}) {
   ground.sheet(3.4, 4.6, key, [-1.1, 0.006, -9], [-Math.PI / 2, 0, 0]).add(new THREE.CircleGeometry(1.7, 40), '#ffc95c', [-1.1, 0.008, -6.7], [-Math.PI / 2, 0, 0]).add(new THREE.RingGeometry(1.7, 1.78, 48), line, [-1.1, 0.012, -6.7], [-Math.PI / 2, 0, 0]);
   ground.add(new THREE.CircleGeometry(1.35, 48), key, [0, 0.006, 0.2], [-Math.PI / 2, 0, 0]).add(new THREE.RingGeometry(1.35, 1.43, 56), line, [0, 0.01, 0.2], [-Math.PI / 2, 0, 0]).add(new THREE.RingGeometry(4.6, 4.69, 64, 1, 0, Math.PI), line, [-1.1, 0.01, -10.1], [-Math.PI / 2, 0, Math.PI]);
   for (const [w, d, x, z] of [[13, 0.08, -1.4, 0.2], [0.08, 17, -7.8, -3.4], [13, 0.08, -1.4, -11.8], [0.08, 4.6, -2.8, -9], [0.08, 4.6, 0.6, -9]]) ground.box(w, 0.004, d, line, [x, 0.01, z]);
+  // a little shade under the things that stand on it
+  for (const [x, z, w, d] of [[1.72, -2.12, 0.13, 0.1], [1.35, -2.51, 0.06, 0.05], [1.45, -2.39, 0.06, 0.05], [1.57, -2.53, 0.06, 0.05], [0.6, -3.05, 0.27, 0.23], [1.01, -2.9, 0.27, 0.24]]) ground.add(new THREE.CircleGeometry(1, 24), '#24808b', [x, 0.004, z], [-Math.PI / 2, 0, 0], [w, d, 1]);
   const floor = ground.mesh(lambert({map: strokes(15, [1, 1], 4)}));
   scene.add(floor);
 
@@ -102,7 +104,7 @@ export function court({scene, renderer}) {
   // fence posts, trees behind the fence and a bench
   for (let i = 0; i < 9; i++) things.tube(0.035, 0.035, 3, metal, [-8 + i * 1.5, 1.5, -12.6], [0, 0, 0], 8).tube(0.035, 0.035, 3, metal, [-8, 1.5, -12.6 + i * 2], [0, 0, 0], 8);
   things.tube(0.03, 0.03, 12.5, metal, [-1.8, 2.98, -12.6], [0, 0, Math.PI / 2], 8).tube(0.03, 0.03, 17, metal, [-8, 2.98, -4.2], [Math.PI / 2, 0, 0], 8);
-  for (const [x, z, size, tone] of [[-3.6, -14.5, 1.7, '#5fae86'], [-5.8, -15, 2, '#74b872'], [-9.8, -10.5, 1.9, '#5fae86'], [-10, -6, 1.7, '#7fbd6c'], [-9.7, -1.8, 1.9, '#5aa58a'], [0.6, -15.5, 1.6, '#74b872']]) { leafy(things, x, 1.3, z, size, tone, x + z, 14); things.tube(0.12, 0.17, 1.9, '#8d6a58', [x, 0.9, z], [0, 0, 0], 8); }
+  for (const [x, z, size, tone] of [[-3.6, -14.5, 1.7, '#5fae86'], [-5.8, -15, 2, '#74b872'], [-9.8, -10.5, 1.9, '#5fae86'], [-10, -6, 1.7, '#7fbd6c'], [-9.7, -1.8, 1.9, '#5aa58a'], [0.6, -15.5, 1.6, '#74b872']]) tree(things, x, 0, z, {height: 1.9 + size * 0.45, crown: size * 0.98, color: tone, bark: '#8d6a58', seed: x + z, puffs: 48, puff: 0.86});
   things.box(1.7, 0.06, 0.4, '#ffb35c', [-1.75, 0.46, -5.4]).box(1.7, 0.2, 0.05, '#ffb35c', [-1.75, 0.8, -5.62]).box(0.06, 0.46, 0.36, metal, [-1.05, 0.23, -5.4]).box(0.06, 0.46, 0.36, metal, [-2.45, 0.23, -5.4]);
   things.soft(0.5, 0.32, 0.28, 0.08, '#7a4fd0', [-1.22, 0.65, -5.4], [0, 0.2, 0]).ring(0.12, 0.018, '#ffd257', [-1.22, 0.83, -5.36]);
   // crates with a loud old speaker on top, spray cans and a ball
@@ -156,7 +158,7 @@ export function court({scene, renderer}) {
     looks: {
       dawn: {...SKIES.dawn, top: '#7fa0dc', mid: '#ffc3b4', wall: '#b98fae', haze2: '#ffd9c8', glass: '#ffe3d2', lit: 0.3, lamps: 0.25, paint: '#ffe6e2', paintPower: 1.12, fence: '#8f7fa6', key: '#ffe4d2', keyPower: 2.3, soft: '#f6dcea', softPower: 0.8, rim: '#ffc09a', rimPower: 1.5, wrap: 0.6, tone: '#ffe2dc', bright: 1.12},
       day: {...SKIES.day, top: '#2f8df0', mid: '#86d0fb', wall: '#e0a79a', haze2: '#cfeafa', glass: '#8fc6ea', lit: 0, lamps: 0, paint: '#fffaf4', paintPower: 1.28, fence: '#7d86a8', key: '#fff6e8', keyPower: 2.6, soft: '#e8effc', softPower: 0.88, rim: '#fff4de', rimPower: 1.2, wrap: 0.55, tone: '#fffaf2', bright: 1.3},
-      sunset: {...SKIES.sunset, top: '#5a4fb0', mid: '#ff7f74', low: '#ffd57c', wall: '#8f4f82', haze2: '#ff9f7c', glass: '#ffc28a', lit: 0.9, lamps: 0.45, paint: '#f3cfdc', paintPower: 0.9, fence: '#5a3f70', key: '#ffd6b0', keyPower: 2.35, soft: '#f0bfd0', softPower: 0.75, rim: '#ff8a4c', rimPower: 2.1, wrap: 0.7, tone: '#ffc4aa', bright: 1.02},
+      sunset: {...SKIES.sunset, top: '#5a4fb0', mid: '#ff7f74', low: '#ffd57c', wall: '#8f4f82', haze2: '#ff9f7c', glass: '#ffc28a', lit: 0.9, lamps: 0.45, paint: '#e9cfe6', paintPower: 0.86, fence: '#5a3f70', key: '#ffd6b0', keyPower: 2.35, soft: '#f0bfd0', softPower: 0.75, rim: '#ff8a4c', rimPower: 2.1, wrap: 0.7, tone: '#ffc4aa', bright: 1.02},
       night: {...SKIES.night, top: '#06122e', mid: '#0f3a5c', low: '#2f8093', cloud: '#3d6f94', shade: '#0d2644', wall: '#163552', haze2: '#2b6a86', glass: '#1b4668', lit: 1.6, lamps: 1.25, paint: '#c9b4d8', paintPower: 0.62, fence: '#3c6f8c', key: '#ffe7cc', keyPower: 2.15, soft: '#b5d2ea', softPower: 0.7, rim: '#ff9d55', rimPower: 2.1, wrap: 0.7, tone: '#9aa9d6', bright: 0.56},
     },
     keyAt: [-1.7, 3.9, 2.5],
