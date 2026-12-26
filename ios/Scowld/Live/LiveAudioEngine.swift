@@ -46,7 +46,7 @@ enum LiveAudioError: LocalizedError {
 }
 
 /// AVAudioEngine with voice processing: the echo canceller removes the companion's
-/// own voice from the microphone, so she doesn't hear and interrupt herself when
+/// own voice from the microphone, so it doesn't hear and interrupt itself when
 /// the reply plays through the loudspeaker.
 final class LiveAudioEngine: LiveAudioIO {
     var onMicrophoneAudio: (@Sendable (Data) -> Void)?

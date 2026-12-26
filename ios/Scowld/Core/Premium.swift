@@ -59,6 +59,15 @@ nonisolated enum LiveMode: String, CaseIterable, Sendable {
     case premium
     case ownKey
     case onDevice
+
+    /// Who speaks in this mode. Premium is Gemini Live through Scowld's relay.
+    func provider(ownKey: AIProvider) -> AIProvider {
+        switch self {
+        case .premium: .gemini
+        case .ownKey: ownKey
+        case .onDevice: .lfm
+        }
+    }
 }
 
 // MARK: - Balance
