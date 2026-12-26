@@ -258,9 +258,6 @@ a:hover {
   --scene-poster: url("/media/bella.jpg");
 }
 
-.scene[data-look="composed"] {
-  --scene-poster: url("/media/aria.jpg");
-}
 
 .scene[data-look="cool"] {
   --scene-poster: url("/media/ciel.jpg");

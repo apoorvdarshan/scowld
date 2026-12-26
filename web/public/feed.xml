@@ -5,6 +5,20 @@
     <link>https://www.scowld.xyz/blog</link>
     <description>Voice, camera and privacy guides for Scowld on iOS.</description>
     <item>
+      <title>Meet Bella and Ciel, Scowld's Animated AI Companions</title>
+      <link>https://www.scowld.xyz/blog/meet-bella-and-ciel</link>
+      <guid>https://www.scowld.xyz/blog/meet-bella-and-ciel</guid>
+      <description>Scowld 2.2 gives its two AI companions new movement, homes that follow your time of day, and their own personalities and voices.</description>
+      <pubDate>Sat, 26 Dec 2026 00:00:00 GMT</pubDate>
+    </item>
+    <item>
+      <title>A Free AI Voice Companion for iPhone: What It Costs to Talk</title>
+      <link>https://www.scowld.xyz/blog/free-ai-voice-companion</link>
+      <guid>https://www.scowld.xyz/blog/free-ai-voice-companion</guid>
+      <description>Three ways to use an AI voice companion on iPhone: free and offline, with your own API key, or on a paid plan. What each one costs and gives up.</description>
+      <pubDate>Sat, 26 Dec 2026 00:00:00 GMT</pubDate>
+    </item>
+    <item>
       <title>An AI Companion That Can See What You Show It</title>
       <link>https://www.scowld.xyz/blog/ai-companion-that-can-see</link>
       <guid>https://www.scowld.xyz/blog/ai-companion-that-can-see</guid>
@@ -12,10 +26,10 @@
       <pubDate>Thu, 09 Jul 2026 00:00:00 GMT</pubDate>
     </item>
     <item>
-      <title>What 'Bring Your Own Key' Means for an AI App</title>
+      <title>AI Apps That Use Your Own API Key: How BYOK Works</title>
       <link>https://www.scowld.xyz/blog/bring-your-own-key-ai-app</link>
       <guid>https://www.scowld.xyz/blog/bring-your-own-key-ai-app</guid>
-      <description>Scowld is a bring-your-own-key (BYOK) iOS AI companion — with your own key, no subscription and no server storing your keys. Here's how BYOK works and why it's more private and often cheaper.</description>
+      <description>Use your own OpenAI, Gemini or other API key in an AI app: what bring your own key (BYOK) means, where the key is kept, and what you pay.</description>
       <pubDate>Thu, 09 Jul 2026 00:00:00 GMT</pubDate>
     </item>
   </channel>

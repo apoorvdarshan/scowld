@@ -33,7 +33,7 @@ export const PLAN_MINUTES = { weekly: 20, yearly: 50, trial: 10 };
 const MONTH_MS = (365.25 / 12) * 24 * 60 * 60 * 1000;
 
 /** Premium conversations always use this model. */
-export const LIVE_MODEL = "models/gemini-live-1";
+export const LIVE_MODEL = "models/gemini-3.8-live";
 
 /** The female Gemini voices the app offers (AIProvider.gemini.voices). */
 export const VOICES = [
@@ -44,10 +44,7 @@ export const VOICES = [
 /**
  * Gemini bills the whole conversation again on every turn, so the context is
  * kept small: past this many tokens the oldest turns are dropped down to the
- * target. With Gemini 3.8 Live the measured cost stayed near $0.08 a minute
- * instead of growing. Gemini Live 1, not measured yet, has the same prices per
- * token and bills cached context at a twentieth, but a camera frame takes more
- * tokens.
+ * target. Measured cost stays near $0.08 a minute instead of growing.
  */
 export const CONTEXT_TOKENS = { trigger: 8000, target: 4000 };
 
@@ -192,9 +189,6 @@ export function premiumSetup(setup) {
     generationConfig: {
       responseModalities: ["AUDIO"],
       speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: VOICES.includes(voice) ? voice : VOICES[0] } } },
-      // By its price a camera frame takes about 250 tokens, so within a minute the
-      // frames alone would push the conversation out of the small context.
-      mediaResolution: "MEDIA_RESOLUTION_LOW",
     },
     systemInstruction: { parts: [{ text: instructions }] },
     inputAudioTranscription: {},
