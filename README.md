@@ -17,7 +17,7 @@
 </p>
 
 <p align="center">
-  <img src="assets/avatars.png" alt="Scowld Avatars" width="700">
+  <img src="assets/characters.jpg" alt="Bella waving by day and Ciel making a peace sign at night, the two characters in Scowld" width="700">
 </p>
 
 ## Status
@@ -41,7 +41,7 @@ This is the open-source repository for the Scowld iOS app and the marketing webs
 - **Character settings** - Avatar, custom name, and system prompt controls.
 - **Reply language** - Defaults to the iPhone language, with supported language overrides.
 - **Local key storage** - Provider API keys are stored in iOS Keychain and sent only to their provider; the connection (Scowld Premium, Own API Key, or On Device) and provider, model, and voice choices are stored in local preferences.
-- **Startup onboarding** - Recorded Chat previews with bundled ElevenLabs greetings, a saved character and connection choice, and acceptance of the linked web policies.
+- **Startup onboarding** - A short film of each character with a bundled ElevenLabs greeting, a saved character and connection choice, and acceptance of the linked web policies.
 - **About actions** - Update check, rating, share, Product Hunt, an Open Source section (source code, Star on GitHub, and the GitHub bug report and feature request forms), contact, Instagram, X, privacy, and terms.
 
 ## Live Voice Providers
