@@ -7,9 +7,11 @@ nonisolated final class NovaWire: LiveWire, @unchecked Sendable {
     let inputSampleRate = 16_000.0
     let outputSampleRate = 24_000.0
     let waitsForSetupAcknowledgement = false
+    let needsContinuousAudio = true
     private let prompt = UUID().uuidString
     private let input = UUID().uuidString
     // Only the serial receive loop accesses the following state.
+    /// Who said the text blocks that are open, by their ID.
     private var finalRoles: [String: String] = [:]
 
     private func event(_ type: String, _ payload: [String: Any]) -> String {
@@ -32,21 +34,38 @@ nonisolated final class NovaWire: LiveWire, @unchecked Sendable {
     func textMessages(_ value: String, image: Data?) -> [String] { text(value, role: "USER") }
     func imageMessages(_ jpeg: Data) -> [String] { [] }
     func truncateMessage(itemID: String, audioEndMs: Int) -> String? { nil }
+
+    /// What Bedrock wants to hear, in this order, before the connection closes.
+    var closingMessages: [String] {
+        [event("contentEnd", ["promptName": prompt, "contentName": input]), event("promptEnd", ["promptName": prompt]), event("sessionEnd", [:])]
+    }
+
+    /// Input blocks go by the `contentName` we give them, output blocks by Bedrock's `contentId`.
     func parse(_ message: String) -> [LiveEvent] {
         guard let payload = LiveJSON.object(message)?["event"] as? [String: Any] else { return [] }
-        if let start = payload["contentStart"] as? [String: Any], let id = start["contentName"] as? String, start["type"] as? String == "TEXT" {
+        if let start = payload["contentStart"] as? [String: Any], let id = start["contentId"] as? String, start["type"] as? String == "TEXT" {
+            // A reply's text comes twice: as planned, then as it was spoken. Only the latter is kept.
             let meta = LiveJSON.object(start["additionalModelFields"] as? String ?? "")
             if meta?["generationStage"] as? String != "SPECULATIVE" { finalRoles[id] = start["role"] as? String }
         }
         if let audio = payload["audioOutput"] as? [String: Any], let b64 = audio["content"] as? String, let data = Data(base64Encoded: b64) { return [.audio(data, itemID: nil)] }
-        if let text = payload["textOutput"] as? [String: Any], let id = text["contentName"] as? String, let value = text["content"] as? String {
-            if finalRoles[id] == "USER" { return [.userText(value, replacing: false)] }
-            if finalRoles[id] == "ASSISTANT" { return [.assistantText(value)] }
+        if let text = payload["textOutput"] as? [String: Any], let id = text["contentId"] as? String, let value = text["content"] as? String {
+            // An interruption may also be announced as text.
+            if value.range(of: #""interrupted"\s*:\s*true"#, options: .regularExpression) != nil { return [.interrupted, .turnComplete] }
+            // Every sentence is a block of its own.
+            if finalRoles[id] == "USER" { return [.userText(value + " ", replacing: false)] }
+            if finalRoles[id] == "ASSISTANT" { return [.assistantText(value + " ")] }
         }
-        if let end = payload["contentEnd"] as? [String: Any], let id = end["contentName"] as? String {
-            finalRoles.removeValue(forKey: id)
-            if end["stopReason"] as? String == "INTERRUPTED" { return [.interrupted] }
+        if let end = payload["contentEnd"] as? [String: Any], let id = end["contentId"] as? String {
+            let role = finalRoles.removeValue(forKey: id)
+            switch end["stopReason"] as? String {
+            case "INTERRUPTED": return [.interrupted, .turnComplete]
+            // The audio may end the turn too, but the text of what was said only follows it.
+            case "END_TURN" where role == "ASSISTANT": return [.turnComplete]
+            default: return []
+            }
         }
+        // Bedrock is done with the whole conversation.
         if payload["completionEnd"] != nil { return [.turnComplete] }
         return []
     }
@@ -57,8 +76,10 @@ nonisolated final class NovaSocket: LiveSocket, @unchecked Sendable {
     private let input: AsyncThrowingStream<Input, Error>.Continuation
     private var output: AsyncThrowingStream<String, Error>.Iterator
     private let run: Task<Void, Never>
+    private let closingMessages: [String]
 
-    init(config: LiveSessionConfig) throws {
+    init(config: LiveSessionConfig, closingMessages: [String]) throws {
+        self.closingMessages = closingMessages
         let json = LiveJSON.object(config.apiKey) ?? [:]
         let credentials = json["Credentials"] as? [String: Any] ?? json
         guard let key = credentials["AccessKeyId"] as? String, let secret = credentials["SecretAccessKey"] as? String,
@@ -93,5 +114,13 @@ nonisolated final class NovaSocket: LiveSocket, @unchecked Sendable {
         guard let text = try await output.next() else { throw LiveSocketError.closed("Bedrock session ended.") }
         return text
     }
-    func close() { input.finish(); run.cancel() }
+    func close() {
+        for message in closingMessages { input.yield(.chunk(.init(bytes: Data(message.utf8)))) }
+        input.finish()
+        // Bedrock ends the stream when it has read them. Don't wait for it forever.
+        Task { [run] in
+            try? await Task.sleep(for: .seconds(2))
+            run.cancel()
+        }
+    }
 }

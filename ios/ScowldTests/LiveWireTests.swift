@@ -47,10 +47,67 @@ final class LiveWireTests: XCTestCase {
         let live = GPTLiveWire()
         XCTAssertEqual(live.request(for: config(.openaiLive)).url?.path, "/v1/live/sessions")
         XCTAssertEqual(live.parse(#"{"type":"session.output_audio.delta","delta":"AQI="}"#), [.audio(Data([1, 2]), itemID: nil)])
-        let nova = NovaWire()
-        XCTAssertTrue(nova.parse(#"{"event":{"contentStart":{"type":"TEXT","role":"ASSISTANT","contentName":"a","additionalModelFields":"{\"generationStage\":\"SPECULATIVE\"}"}}}"#).isEmpty)
-        XCTAssertTrue(nova.parse(#"{"event":{"textOutput":{"contentName":"a","content":"draft"}}}"#).isEmpty)
-        XCTAssertEqual(nova.parse(#"{"event":{"completionEnd":{}}}"#), [.turnComplete])
+    }
+
+    // MARK: Nova Sonic
+
+    /// The events have the shape Amazon documents: `contentId` ties a block together.
+    func testNovaKeepsWhatWasSpokenAndEndsTheTurnAfterIt() {
+        func start(_ id: String, role: String, stage: String) -> String {
+            LiveJSON.string(["event": ["contentStart": [
+                "contentId": id, "type": "TEXT", "role": role,
+                "additionalModelFields": LiveJSON.string(["generationStage": stage]),
+            ]]])
+        }
+        func text(_ id: String, _ content: String) -> String {
+            LiveJSON.string(["event": ["textOutput": ["contentId": id, "content": content]]])
+        }
+        func end(_ id: String, _ stopReason: String, type: String = "TEXT") -> String {
+            LiveJSON.string(["event": ["contentEnd": ["contentId": id, "stopReason": stopReason, "type": type]]])
+        }
+        let wire = NovaWire()
+
+        XCTAssertEqual(wire.parse(start("user", role: "USER", stage: "FINAL")), [])
+        XCTAssertEqual(wire.parse(text("user", "How are you?")), [.userText("How are you? ", replacing: false)])
+        XCTAssertEqual(wire.parse(end("user", "END_TURN")), [], "The user's turn ended, not the companion's")
+
+        XCTAssertEqual(wire.parse(start("plan", role: "ASSISTANT", stage: "SPECULATIVE")), [])
+        XCTAssertEqual(wire.parse(text("plan", "I'm fine. And you?")), [], "Only what it means to say")
+        XCTAssertEqual(wire.parse(end("plan", "END_TURN")), [])
+        XCTAssertEqual(
+            wire.parse(LiveJSON.string(["event": ["audioOutput": ["contentId": "audio", "content": Data([1, 2]).base64EncodedString()]]])),
+            [.audio(Data([1, 2]), itemID: nil)]
+        )
+        XCTAssertEqual(wire.parse(end("audio", "END_TURN", type: "AUDIO")), [], "The text of what was said is still to come")
+
+        XCTAssertEqual(wire.parse(start("said1", role: "ASSISTANT", stage: "FINAL")), [])
+        XCTAssertEqual(wire.parse(text("said1", "I'm fine.")), [.assistantText("I'm fine. ")])
+        XCTAssertEqual(wire.parse(end("said1", "PARTIAL_TURN")), [])
+        XCTAssertEqual(wire.parse(start("said2", role: "ASSISTANT", stage: "FINAL")), [])
+        XCTAssertEqual(wire.parse(text("said2", "And you?")), [.assistantText("And you? ")])
+        XCTAssertEqual(wire.parse(end("said2", "END_TURN")), [.turnComplete])
+
+        XCTAssertEqual(wire.parse(end("cut", "INTERRUPTED")), [.interrupted, .turnComplete])
+        for marker in [#"{ "interrupted" : true }"#, #"{"interrupted":true}"#, #"Well, { "interrupted" : true } so"#] {
+            XCTAssertEqual(wire.parse(text("cut", marker)), [.interrupted, .turnComplete], marker)
+        }
+        XCTAssertEqual(wire.parse(#"{"event":{"completionEnd":{}}}"#), [.turnComplete])
+    }
+
+    func testNovaClosesWhatTheSetupOpened() throws {
+        func events(_ messages: [String]) throws -> [[String: Any]] {
+            try messages.map { try XCTUnwrap(try json($0)["event"] as? [String: Any]) }
+        }
+        let wire = NovaWire()
+        let microphone = try XCTUnwrap(try events(wire.setupMessages(for: config(.nova), resumptionHandle: nil)).last?["contentStart"] as? [String: Any])
+        let closing = try events(wire.closingMessages)
+        XCTAssertEqual(closing.map { $0.keys.first }, ["contentEnd", "promptEnd", "sessionEnd"])
+        let block = closing[0]["contentEnd"] as? [String: Any]
+        XCTAssertNotNil(microphone["contentName"])
+        XCTAssertEqual(block?["contentName"] as? String, microphone["contentName"] as? String)
+        XCTAssertEqual(block?["promptName"] as? String, microphone["promptName"] as? String)
+        XCTAssertEqual((closing[1]["promptEnd"] as? [String: Any])?["promptName"] as? String, microphone["promptName"] as? String)
+    }
     }
 
     private func json(_ message: String) throws -> [String: Any] {

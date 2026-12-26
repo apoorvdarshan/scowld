@@ -52,6 +52,9 @@ nonisolated protocol LiveWire: Sendable {
     var outputSampleRate: Double { get }
     /// Whether the session is ready only after the provider acknowledges the setup.
     var waitsForSetupAcknowledgement: Bool { get }
+    /// Whether the provider expects audio all the time, so that even a preview without a
+    /// microphone has to send silence.
+    var needsContinuousAudio: Bool { get }
 
     func request(for config: LiveSessionConfig) throws -> URLRequest
     func setupMessages(for config: LiveSessionConfig, resumptionHandle: String?) -> [String]
@@ -67,6 +70,8 @@ nonisolated protocol LiveWire: Sendable {
 }
 
 nonisolated extension LiveWire {
+    var needsContinuousAudio: Bool { false }
+
     /// Native transports (Bedrock and on-device inference) do not open WebSockets.
     func request(for config: LiveSessionConfig) throws -> URLRequest { throw LiveSocketError.unexpectedMessage }
 }

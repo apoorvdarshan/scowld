@@ -59,8 +59,8 @@ nonisolated final class LiveSession: @unchecked Sendable {
             }
         } else {
             do {
-                if wire is NovaWire {
-                    let socket = try NovaSocket(config: config)
+                if let nova = wire as? NovaWire {
+                    let socket = try NovaSocket(config: config, closingMessages: nova.closingMessages)
                     open { socket }
                 } else if wire is LocalAudioWire {
                     let socket = try LocalAudioSocket(config: config)

@@ -93,10 +93,9 @@ final class VoicePreviewer {
         state = .loading
         session.connect()
         session.send(text: Self.line(name: name))
-        if wire is GPTLiveWire {
-            // GPT-Live advances the voice timeline from continuous input, even for a preview.
+        if wire.needsContinuousAudio {
+            let silence = Data(repeating: 0, count: Int(wire.inputSampleRate / 50) * 2) // 20 ms
             silenceTask = Task { [weak session] in
-                let silence = Data(repeating: 0, count: 960)
                 while !Task.isCancelled {
                     session?.send(audio: silence)
                     try? await Task.sleep(for: .milliseconds(20))

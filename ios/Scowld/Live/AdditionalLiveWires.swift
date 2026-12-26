@@ -50,6 +50,7 @@ nonisolated struct GPTLiveWire: LiveWire {
     let inputSampleRate = 24_000.0
     let outputSampleRate = 24_000.0
     let waitsForSetupAcknowledgement = true
+    let needsContinuousAudio = true
     func request(for config: LiveSessionConfig) -> URLRequest {
         var request = URLRequest(url: URL(string: "wss://api.openai.com/v1/live/sessions")!)
         request.setValue("Bearer \(config.apiKey)", forHTTPHeaderField: "Authorization")
