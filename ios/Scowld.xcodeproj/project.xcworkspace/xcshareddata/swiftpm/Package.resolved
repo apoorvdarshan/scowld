@@ -1,5 +1,5 @@
 {
-  "originHash" : "deec3e1e6ad7895775fc600366bcbf584e2a200f23cc45d6004504a459df7067",
+  "originHash" : "0fd1121591a87813850625fda75602e46aee71fbb7adb3871e65c6a29d5474d6",
   "pins" : [
     {
       "identity" : "aws-crt-swift",
@@ -17,6 +17,15 @@
       "state" : {
         "revision" : "b3e1c87185c88e8a63b63865b46f0c5a028a9109",
         "version" : "1.6.0"
+      }
+    },
+    {
+      "identity" : "fluidaudio",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/FluidInference/FluidAudio.git",
+      "state" : {
+        "revision" : "7e73ea3099706a21cf06e478c4440d1e9cdd0830",
+        "version" : "0.18.8"
       }
     },
     {

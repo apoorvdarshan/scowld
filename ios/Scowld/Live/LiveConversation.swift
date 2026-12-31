@@ -34,7 +34,8 @@ final class LiveConversation {
 
     /// What the status line calls the connection: Scowld Premium or the provider.
     var connectionName: String {
-        mode == .premium ? NSLocalizedString("Scowld Premium", comment: "Product name") : provider.shortName
+        mode == .premium ? NSLocalizedString("Scowld Premium", comment: "Product name")
+            : mode == .onDevice ? LocalEngine.selected.name : provider.shortName
     }
 
     var isActive: Bool { phase != .idle }
@@ -118,11 +119,12 @@ final class LiveConversation {
             wire = ScowldPremiumWire()
             credential = userID
         case .onDevice:
-            guard LFMFiles.installed else {
-                showError(NSLocalizedString("Download LFM3 in Settings", comment: "Missing local model"))
+            guard LocalEngine.selected.installed else {
+                showError(LocalEngine.selected == .friend ? "Set up Scowld Local in Settings"
+                    : NSLocalizedString("Download LFM3 in Settings", comment: "Missing local model"))
                 return
             }
-            wire = provider.wire
+            wire = LocalEngine.selected == .friend ? LocalFriendWire() : provider.wire
             credential = ""
         case .ownKey:
             guard let key = loadKey(provider)?.trimmingCharacters(in: .whitespacesAndNewlines), !key.isEmpty else {
@@ -140,9 +142,9 @@ final class LiveConversation {
         let config = LiveSessionConfig(
             provider: provider,
             model: mode == .premium ? provider.defaultModel : HostedServiceConfig.selectedModel(for: provider),
-            voice: HostedServiceConfig.selectedVoice(for: provider),
+            voice: wire is LocalFriendWire ? LocalFriendCast.voice(for: CharacterPack.selected.id) : HostedServiceConfig.selectedVoice(for: provider),
             apiKey: credential,
-            instructions: ContextBuilder(memoryStore: memoryStore)
+            instructions: wire is LocalFriendWire ? LocalFriendPrompt.build(conversationContext: memoryStore.buildContextFromActiveSlot(limit: 8)) : ContextBuilder(memoryStore: memoryStore)
                 .buildSystemPrompt(cameraAvailable: provider.cameraSupport != .unsupported),
             language: HostedServiceConfig.selectedServiceLanguageCode(),
             allowsInterruption: UserDefaults.standard.object(forKey: Self.interruptionKey) as? Bool ?? true

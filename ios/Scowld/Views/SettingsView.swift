@@ -24,6 +24,7 @@ struct SettingsView: View {
     @State private var fetchedModels: [String] = []
     @State private var voicePreviewer = VoicePreviewer()
     @State private var liveMode: LiveMode = .premium
+    @State private var localEngine = LocalEngine.selected
     @State private var premiumVoice = AIProvider.gemini.defaultVoice
     @State private var premiumSheet: PremiumSheet?
     @Environment(PremiumModel.self) private var premium
@@ -243,7 +244,8 @@ struct SettingsView: View {
             if liveMode == .premium {
                 premiumRows
             } else if liveMode == .onDevice {
-                localModelRows
+                if LocalEngine.supported { LocalFriendRows(engine: $localEngine) }
+                if localEngine == .lfm { localModelRows }
             } else {
                 ownKeyRows
             }

@@ -62,6 +62,10 @@ nonisolated final class LiveSession: @unchecked Sendable {
                 if let nova = wire as? NovaWire {
                     let socket = try NovaSocket(config: config, closingMessages: nova.closingMessages)
                     open { socket }
+                } else if wire is LocalFriendWire {
+                    guard #available(iOS 26.0, *) else { throw LiveSocketError.closed("Scowld Local needs iOS 26.") }
+                    let socket = LocalFriendSocket(config: config)
+                    open { socket }
                 } else if wire is LocalAudioWire {
                     let socket = try LocalAudioSocket(config: config)
                     open { socket }
