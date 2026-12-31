@@ -9,7 +9,6 @@
 /* Begin PBXBuildFile section */
 		5C0D1D000000000000000001 /* RevenueCat in Frameworks */ = {isa = PBXBuildFile; productRef = 5C0D1D000000000000000003 /* RevenueCat */; };
 		5C0D2D000000000000000001 /* AWSBedrockRuntime in Frameworks */ = {isa = PBXBuildFile; productRef = 5C0D2D000000000000000003 /* AWSBedrockRuntime */; };
-		5C0D3D000000000000000001 /* LocalVoice in Frameworks */ = {isa = PBXBuildFile; productRef = 5C0D3D000000000000000003 /* LocalVoice */; };
 		5C0D4D000000000000000001 /* FluidAudio in Frameworks */ = {isa = PBXBuildFile; productRef = 5C0D4D000000000000000003 /* FluidAudio */; };
 /* End PBXBuildFile section */
 
@@ -75,7 +74,6 @@
 			files = (
 				5C0D1D000000000000000001 /* RevenueCat in Frameworks */,
 				5C0D2D000000000000000001 /* AWSBedrockRuntime in Frameworks */,
-				5C0D3D000000000000000001 /* LocalVoice in Frameworks */,
 				5C0D4D000000000000000001 /* FluidAudio in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -148,7 +146,6 @@
 			packageProductDependencies = (
 				5C0D1D000000000000000003 /* RevenueCat */,
 				5C0D2D000000000000000003 /* AWSBedrockRuntime */,
-				5C0D3D000000000000000003 /* LocalVoice */,
 				5C0D4D000000000000000003 /* FluidAudio */,
 			);
 			productName = Scowld;
@@ -234,7 +231,6 @@
 			packageReferences = (
 				5C0D1D000000000000000002 /* XCRemoteSwiftPackageReference "purchases-ios" */,
 				5C0D2D000000000000000002 /* XCRemoteSwiftPackageReference "aws-sdk-swift" */,
-				5C0D3D000000000000000002 /* XCLocalSwiftPackageReference "LocalVoice" */,
 				5C0D4D000000000000000002 /* XCRemoteSwiftPackageReference "FluidAudio" */,
 			);
 			preferredProjectObjectVersion = 77;
@@ -660,10 +656,6 @@
 		};
 /* End XCRemoteSwiftPackageReference section */
 
-/* Begin XCLocalSwiftPackageReference section */
-		5C0D3D000000000000000002 /* XCLocalSwiftPackageReference "LocalVoice" */ = {isa = XCLocalSwiftPackageReference; relativePath = LocalVoice; };
-/* End XCLocalSwiftPackageReference section */
-
 /* Begin XCSwiftPackageProductDependency section */
 		5C0D1D000000000000000003 /* RevenueCat */ = {
 			isa = XCSwiftPackageProductDependency;
@@ -675,7 +667,6 @@
 			package = 5C0D2D000000000000000002 /* XCRemoteSwiftPackageReference "aws-sdk-swift" */;
 			productName = AWSBedrockRuntime;
 		};
-		5C0D3D000000000000000003 /* LocalVoice */ = {isa = XCSwiftPackageProductDependency; productName = LocalVoice; };
 		5C0D4D000000000000000003 /* FluidAudio */ = {
 			isa = XCSwiftPackageProductDependency;
 			package = 5C0D4D000000000000000002 /* XCRemoteSwiftPackageReference "FluidAudio" */;

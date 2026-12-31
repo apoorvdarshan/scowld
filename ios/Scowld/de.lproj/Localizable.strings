@@ -150,23 +150,12 @@
 "Plays a short line in this voice using a few seconds of your Premium minutes." = "Spielt einen kurzen Satz mit dieser Stimme ab und verbraucht dabei ein paar Sekunden deiner Premium-Minuten.";
 
 "On Device" = "Auf dem Gerät";
-"Download LFM3 (1.27 GB)" = "LFM3 laden (1,27 GB)";
-"Delete downloaded model" = "Geladenes Modell löschen";
-"Delete LFM3 from this iPhone?" = "LFM3 von diesem iPhone löschen?";
-"Delete model" = "Modell löschen";
-"Downloading and verifying LFM3…" = "LFM3 wird geladen und überprüft…";
-"Cancel download" = "Download abbrechen";
-"Available offline · Audio only" = "Offline verfügbar · Nur Audio";
-"Download LFM3 in Settings" = "LFM3 in den Einstellungen laden";
 "Voice runs on this iPhone. No API key is required." = "Die Sprachverarbeitung läuft auf diesem iPhone. Kein API-Schlüssel erforderlich.";
 "Download" = "Laden";
 "Interrupt replies by speaking" = "Antworten durch Sprechen unterbrechen";
-"Verifying model…" = "Modell wird überprüft…";
 "Choose your voice connection" = "Sprachverbindung wählen";
 "Swipe to choose the character you’ll see in Chat." = "Wische, um die Figur für den Chat auszuwählen.";
 "Add your API key in Settings." = "Füge deinen API-Schlüssel in den Einstellungen hinzu.";
-"Pause briefly after speaking so LFM3 knows you’ve finished." = "Mach nach dem Sprechen eine kurze Pause, damit LFM3 weiß, dass du fertig bist.";
-"You can download it later in Settings." = "Du kannst das Modell später in den Einstellungen laden.";
 "Play voice preview" = "Stimmprobe abspielen";
 "Stop voice preview" = "Stimmprobe stoppen";
 

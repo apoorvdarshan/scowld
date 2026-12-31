@@ -151,7 +151,9 @@ final class ScowldUITests: XCTestCase {
         next.tap()
         waitUntil(app.staticTexts["Choose your voice connection"], "hittable == true")
         XCTAssertFalse(next.isEnabled)
-        app.buttons["onboarding.mode.onDevice"].tap()
+        // Simulators without Apple's speech recognizer don't offer On Device.
+        let onDevice = app.buttons["onboarding.mode.onDevice"].exists
+        app.buttons[onDevice ? "onboarding.mode.onDevice" : "onboarding.mode.ownKey"].tap()
         next.tap()
         waitUntil(next, "label BEGINSWITH %@", "Accept to Continue")
         XCTAssertFalse(next.isEnabled, "Continuing requires accepting the Privacy Policy and Terms")
@@ -173,7 +175,7 @@ final class ScowldUITests: XCTestCase {
         XCTAssertTrue(app.tabBars.buttons["Chat"].waitForExistence(timeout: 20))
         XCTAssertFalse(app.staticTexts["Welcome to Scowld"].exists, "Onboarding is shown only once")
         openTab("Settings", in: app)
-        XCTAssertTrue(app.buttons["Download LFM3 (1.27 GB)"].waitForExistence(timeout: 5))
+        if onDevice { XCTAssertTrue(app.buttons["Set up (175 MB)"].waitForExistence(timeout: 5)) }
         let avatar = app.buttons["settings.avatar"]
         reveal(avatar, in: app)
         XCTAssertEqual(avatar.value as? String, "Ciel")
@@ -422,11 +424,12 @@ final class ScowldUITests: XCTestCase {
         XCTAssertTrue(camera.waitForExistence(timeout: 20))
         camera.tap()
         openTab("Settings", in: app)
+        guard app.buttons["settings.ai.mode.onDevice"].waitForExistence(timeout: 5) else { throw XCTSkip("On Device isn't offered here") }
         app.buttons["settings.ai.mode.onDevice"].tap()
-        XCTAssertTrue(app.buttons["Download LFM3 (1.27 GB)"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Set up (175 MB)"].waitForExistence(timeout: 5))
         openTab("Chat", in: app)
         XCTAssertFalse(camera.isEnabled)
-        XCTAssertTrue(app.staticTexts["LFM3 Audio (On Device) can't see the camera."].exists)
+        XCTAssertTrue(app.staticTexts["Scowld Local can't see the camera."].exists)
         openTab("Settings", in: app)
         app.buttons["settings.ai.mode.premium"].tap()
         openTab("Chat", in: app)

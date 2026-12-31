@@ -3,35 +3,23 @@ import FoundationModels
 import Observation
 import Speech
 
-/// What answers in On Device mode while Scowld Local is being tried out.
-nonisolated enum LocalEngine: String, CaseIterable, Sendable {
-    case friend
-    case lfm
-
-    static let defaultsKey = "local_engine"
-
-    static var supported: Bool {
-        guard #available(iOS 26.0, *) else { return false }
-        return SpeechTranscriber.isAvailable
-    }
-
-    static var selected: LocalEngine {
-        guard supported else { return .lfm }
-        return UserDefaults.standard.string(forKey: defaultsKey).flatMap(LocalEngine.init) ?? .friend
-    }
-
-    var name: String { self == .friend ? "Scowld Local" : "LFM3" }
-
-    var installed: Bool {
-        self == .lfm ? LFMFiles.installed : UserDefaults.standard.bool(forKey: LocalFriendSetup.readyKey)
-    }
-}
-
 /// Fetches the voice (about 175 MB) and Apple's English speech files, then loads everything
 /// once, so the first conversation doesn't wait for it.
 @MainActor @Observable final class LocalFriendSetup {
     static let shared = LocalFriendSetup()
     nonisolated static let readyKey = "local_friend_ready"
+
+    nonisolated static var supported: Bool {
+        guard #available(iOS 26.0, *) else { return false }
+        return SpeechTranscriber.isAvailable
+    }
+
+    /// Frees the 1.27 GB of LFM3, the on-device model up to 2.2.0.
+    nonisolated static func removeEarlierModel() {
+        for name in ["LFM3-Audio-2B-Q4KM", "lfm3-installing"] {
+            try? FileManager.default.removeItem(at: .applicationSupportDirectory.appending(path: "LocalVoiceModels/\(name)"))
+        }
+    }
 
     private(set) var ready = UserDefaults.standard.bool(forKey: readyKey)
     private(set) var isWorking = false

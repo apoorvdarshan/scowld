@@ -14,13 +14,14 @@ nonisolated enum AIProvider: String, CaseIterable, Codable, Sendable {
     case nova
     case openaiLive
     case meta
-    case lfm
+    /// Everything on the device: `LocalFriendSocket`.
+    case local
 
     var displayName: String {
         switch self {
         case .gemini: "Google Gemini Live"
         case .openai: "OpenAI Realtime"
-        case .lfm: "LFM3 Audio (On Device)"
+        case .local: "Scowld Local"
         case .qwen: "Alibaba Qwen Realtime"
         case .nova: "Amazon Nova Sonic"
         case .openaiLive: "OpenAI GPT-Live"
@@ -35,7 +36,7 @@ nonisolated enum AIProvider: String, CaseIterable, Codable, Sendable {
         switch self {
         case .gemini: "Gemini"
         case .openai: "OpenAI"
-        case .lfm: "LFM3"
+        case .local: "Scowld Local"
         case .qwen: "Qwen"
         case .nova: "AWS"
         case .openaiLive: "OpenAI Live"
@@ -51,7 +52,7 @@ nonisolated enum AIProvider: String, CaseIterable, Codable, Sendable {
             ["gemini-live-1", "gemini-4-live", "gemini-3.8-live", "gemini-3.8-live-extended-thinking"]
         case .openai:
             ["gpt-realtime-2.1-mini", "gpt-realtime-2.1"]
-        case .lfm: ["LFM3-Audio-2B"]
+        case .local: ["Phonon-31M"]
         case .qwen: ["qwen3.8-omni-flash-realtime"]
         case .nova: ["amazon.nova-2-5-sonic", "amazon.nova-2-sonic-v1:0"]
         case .openaiLive: ["gpt-live-1.2", "gpt-live-1.1", "gpt-live-1"]
@@ -97,7 +98,7 @@ nonisolated enum AIProvider: String, CaseIterable, Codable, Sendable {
                 LiveVoice(id: "coral", style: "Friendly"),
                 LiveVoice(id: "sage", style: "Calm"),
             ]
-        case .lfm: [LiveVoice(id: "female", style: "Natural")]
+        case .local: [LiveVoice(id: "en_us_Everly", style: "Soft")]
         case .qwen:
             [
                 LiveVoice(id: "Tina", style: "Sweet, cozy"),
@@ -209,7 +210,7 @@ nonisolated enum AIProvider: String, CaseIterable, Codable, Sendable {
         switch self {
         case .gemini: .continuous
         case .openai: .perTurn
-        case .lfm: .unsupported
+        case .local: .unsupported
         case .qwen: .continuous
         case .nova: .unsupported
         case .openaiLive: .unsupported
@@ -236,7 +237,7 @@ nonisolated enum AIProvider: String, CaseIterable, Codable, Sendable {
         switch self {
         case .gemini: URL(string: "https://aistudio.google.com/apikey")!
         case .openai: URL(string: "https://platform.openai.com/api-keys")!
-        case .lfm: URL(string: "https://docs.liquid.ai/lfm/models/lfm3-audio-2b")!
+        case .local: URL(string: "https://huggingface.co/gradium/phonon-31m-en")!
         case .qwen: URL(string: "https://modelstudio.console.alibabacloud.com/")!
         case .nova: URL(string: "https://console.aws.amazon.com/bedrock/")!
         case .openaiLive: URL(string: "https://platform.openai.com/api-keys")!
@@ -284,7 +285,7 @@ nonisolated enum AIProvider: String, CaseIterable, Codable, Sendable {
                 "gpt-4o-mini-realtime-preview": "gpt-realtime-2.1-mini",
                 "gpt-4o-mini-realtime-preview-2024-12-17": "gpt-realtime-2.1-mini",
             ]
-        case .lfm: [:]
+        case .local: [:]
         case .qwen:
             [
                 "qwen3-omni-flash-realtime": "qwen3.8-omni-flash-realtime",

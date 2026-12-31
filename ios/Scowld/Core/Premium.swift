@@ -60,12 +60,15 @@ nonisolated enum LiveMode: String, CaseIterable, Sendable {
     case ownKey
     case onDevice
 
+    /// On Device needs iOS 26 and a phone that runs Apple's speech recognizer.
+    static var offered: [LiveMode] { LocalFriendSetup.supported ? allCases : [.premium, .ownKey] }
+
     /// Who speaks in this mode. Premium is Gemini Live through Scowld's relay.
     func provider(ownKey: AIProvider) -> AIProvider {
         switch self {
         case .premium: .gemini
         case .ownKey: ownKey
-        case .onDevice: .lfm
+        case .onDevice: .local
         }
     }
 }

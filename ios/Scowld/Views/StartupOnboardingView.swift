@@ -93,7 +93,7 @@ struct StartupOnboardingView: View {
                 }
 
                 VStack(spacing: 0) {
-                    ForEach(LiveMode.allCases, id: \.self) { mode in
+                    ForEach(LiveMode.offered, id: \.self) { mode in
                         if mode != .premium { Divider().padding(.leading, 52) }
                         VoiceConnectionChoice(mode: mode, selected: connection == mode) { connection = mode }
                             .accessibilityIdentifier("onboarding.mode." + mode.rawValue)
@@ -101,9 +101,7 @@ struct StartupOnboardingView: View {
                             providerMenu.padding([.horizontal, .bottom], 14)
                         }
                         if connection == mode && mode == .onDevice {
-                            VStack(alignment: .leading, spacing: 10) { offlineSetup }
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                                .padding([.horizontal, .bottom], 16)
+                            LocalFriendRows()
                         }
                     }
                 }
@@ -131,7 +129,7 @@ struct StartupOnboardingView: View {
     private var providerMenu: some View {
         Menu {
             Picker("Provider", selection: $provider) {
-                ForEach(AIProvider.allCases.filter { $0 != .lfm }, id: \.self) { item in
+                ForEach(AIProvider.allCases.filter { $0 != .local }, id: \.self) { item in
                     Text(item.displayName).tag(item)
                 }
             }
@@ -147,27 +145,6 @@ struct StartupOnboardingView: View {
             .padding(12).background(.black.opacity(0.22), in: .rect(cornerRadius: 10))
         }
         .buttonStyle(.plain)
-    }
-
-    @ViewBuilder private var offlineSetup: some View {
-        let download = LFMDownload.shared
-        Text("Pause briefly after speaking so LFM3 knows you’ve finished.").font(.footnote)
-        if download.installed {
-            Label("Available offline · Audio only", systemImage: "checkmark.circle")
-        } else if let task = download.task {
-            TimelineView(.periodic(from: .now, by: 0.25)) { _ in
-                ProgressView(value: download.progress.fractionCompleted) {
-                    Text(download.progress.fractionCompleted, format: .percent)
-                }
-            }
-            Button("Cancel download") { task.cancel() }
-        } else {
-            Button("Download LFM3 (1.27 GB)") { download.start() }
-                .buttonStyle(.borderedProminent)
-                .tint(.scowldBlue)
-            Text("You can download it later in Settings.").font(.footnote)
-        }
-        if let error = download.error { Text(error).font(.caption).foregroundStyle(.red) }
     }
 
     private var videoPage: some View {

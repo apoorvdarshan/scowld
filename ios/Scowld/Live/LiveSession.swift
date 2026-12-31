@@ -66,9 +66,6 @@ nonisolated final class LiveSession: @unchecked Sendable {
                     guard #available(iOS 26.0, *) else { throw LiveSocketError.closed("Scowld Local needs iOS 26.") }
                     let socket = LocalFriendSocket(config: config)
                     open { socket }
-                } else if wire is LocalAudioWire {
-                    let socket = try LocalAudioSocket(config: config)
-                    open { socket }
                 } else {
                     let request = try wire.request(for: config)
                     open { makeSocket(request) }

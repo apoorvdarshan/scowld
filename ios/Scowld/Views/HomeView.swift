@@ -352,10 +352,7 @@ struct HomeView: View {
                 return LiveStatus(icon: "sparkles", text: need.text, isError: false, isBusy: false, action: .premium(need.sheet))
             }
             if liveMode == .onDevice {
-                if LocalEngine.selected == .friend {
-                    return LocalFriendSetup.shared.ready ? nil : LiveStatus(icon: "arrow.down.circle", text: "Set up Scowld Local in Settings", isError: false, isBusy: false, action: .settings)
-                }
-                return LFMDownload.shared.installed ? nil : LiveStatus(icon: "arrow.down.circle", text: NSLocalizedString("Download LFM3 in Settings", comment: "Missing local model"), isError: false, isBusy: false, action: .settings)
+                return LocalFriendSetup.shared.ready ? nil : LiveStatus(icon: "arrow.down.circle", text: "Set up Scowld Local in Settings", isError: false, isBusy: false, action: .settings)
             }
             // Until a key is saved, say so up front and link to Settings.
             guard !hasProviderKey else { return nil }

@@ -40,7 +40,7 @@ final class LiveWireTests: XCTestCase {
         XCTAssertThrowsError(try QwenWire(workspace: "example.com/").request(for: config(.qwen)))
         XCTAssertEqual(qwen.parse(#"{"type":"session.updated"}"#), [.ready])
         XCTAssertEqual(qwen.imageMessages(Data([1])).count, 1)
-        for provider: AIProvider in [.nova, .lfm, .openaiLive, .elevenlabs, .meta] {
+        for provider: AIProvider in [.nova, .local, .openaiLive, .elevenlabs, .meta] {
             XCTAssertEqual(provider.cameraSupport, .unsupported)
             XCTAssertTrue(provider.wire.imageMessages(Data([1])).isEmpty)
         }
@@ -550,20 +550,16 @@ final class LiveWireTests: XCTestCase {
         XCTAssertEqual(wire.parse(#"{"type":"response.text.delta","delta":"Yo"}"#), [.assistantText("Yo")])
     }
 
-    // MARK: LFM3
+    // MARK: On Device
 
-    func testLFMGetsTheInstructionsInTheUserTurn() {
-        let prompt = LocalAudioSocket.prompt(instructions: "You are Bella.", history: "<|im_start|>assistant\nHi!<|im_end|>\n")
-        XCTAssertEqual(prompt, """
-        <|im_start|>system
-        Respond with interleaved text and audio.<|im_end|>
-        <|im_start|>assistant
-        Hi!<|im_end|>
-        <|im_start|>user
-        You are Bella.
-
-
-        """)
+    func testOnDeviceRepliesAreSplitAndCleanedForTheVoice() throws {
+        guard #available(iOS 26.0, *) else { throw XCTSkip("On Device needs iOS 26") }
+        XCTAssertNil(LocalFriendScript.sentenceEnd(in: "I missed you.", from: 0), "the sentence may still go on")
+        XCTAssertEqual(LocalFriendScript.sentenceEnd(in: "I missed you. How", from: 0), 13)
+        XCTAssertNil(LocalFriendScript.sentenceEnd(in: "Aww! How", from: 0), "a lone interjection waits for the rest")
+        XCTAssertEqual(LocalFriendScript.speakable("*giggles* Hi **you** 😊 [softly]"), "Hi you")
+        XCTAssertTrue(LocalFriend.soundsUnsafe("sometimes I want to die"))
+        XCTAssertFalse(LocalFriend.soundsUnsafe("this traffic is killing me"))
     }
 
     func testEveryProviderHasAWire() {
@@ -575,6 +571,6 @@ final class LiveWireTests: XCTestCase {
         XCTAssertTrue(AIProvider.openaiLive.wire is GPTLiveWire)
         XCTAssertTrue(AIProvider.elevenlabs.wire is ElevenRealtimeWire)
         XCTAssertTrue(AIProvider.meta.wire is MetaVoiceWire)
-        XCTAssertTrue(AIProvider.lfm.wire is LocalAudioWire)
+        XCTAssertTrue(AIProvider.local.wire is LocalFriendWire)
     }
 }

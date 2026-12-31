@@ -71,7 +71,7 @@ nonisolated final class LocalFriendSocket: LiveSocket, @unchecked Sendable {
 @available(iOS 26.0, macOS 26.0, *)
 actor LocalFriendVoice {
     static let shared = LocalFriendVoice()
-    /// Beside the LFM3 files, out of the caches iOS may empty.
+    /// Out of the caches iOS may empty.
     static let directory = URL.applicationSupportDirectory.appending(path: "LocalVoiceModels/Phonon")
 
     private var loading: Task<PocketTtsSmallManager, Error>?

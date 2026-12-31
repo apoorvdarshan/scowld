@@ -34,8 +34,7 @@ final class LiveConversation {
 
     /// What the status line calls the connection: Scowld Premium or the provider.
     var connectionName: String {
-        mode == .premium ? NSLocalizedString("Scowld Premium", comment: "Product name")
-            : mode == .onDevice ? LocalEngine.selected.name : provider.shortName
+        mode == .premium ? NSLocalizedString("Scowld Premium", comment: "Product name") : provider.shortName
     }
 
     var isActive: Bool { phase != .idle }
@@ -119,12 +118,11 @@ final class LiveConversation {
             wire = ScowldPremiumWire()
             credential = userID
         case .onDevice:
-            guard LocalEngine.selected.installed else {
-                showError(LocalEngine.selected == .friend ? "Set up Scowld Local in Settings"
-                    : NSLocalizedString("Download LFM3 in Settings", comment: "Missing local model"))
+            guard LocalFriendSetup.shared.ready else {
+                showError("Set up Scowld Local in Settings")
                 return
             }
-            wire = LocalEngine.selected == .friend ? LocalFriendWire() : provider.wire
+            wire = provider.wire
             credential = ""
         case .ownKey:
             guard let key = loadKey(provider)?.trimmingCharacters(in: .whitespacesAndNewlines), !key.isEmpty else {

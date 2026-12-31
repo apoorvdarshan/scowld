@@ -16,7 +16,7 @@ nonisolated enum LiveModelCatalog {
             var request = URLRequest(url: URL(string: "https://api.openai.com/v1/models")!)
             request.setValue("Bearer \(apiKey)", forHTTPHeaderField: "Authorization")
             return request
-        case .lfm, .qwen, .nova: return nil
+        case .local, .qwen, .nova: return nil
         case .elevenlabs:
             var request = URLRequest(url: URL(string: "https://api.elevenlabs.io/v1/models")!)
             request.setValue(apiKey, forHTTPHeaderField: "xi-api-key")
@@ -63,7 +63,7 @@ nonisolated enum LiveModelCatalog {
                 guard model["shutdown_date"] == nil || model["shutdown_date"] is NSNull, let id = model["id"] as? String, id.hasPrefix("gpt-live-"), id.dropFirst(9).first?.isNumber == true else { return nil }
                 return id
             }
-        case .lfm, .elevenlabs, .nova, .qwen: return []
+        case .local, .elevenlabs, .nova, .qwen: return []
         case .xai:
             let models = (json["data"] ?? json["models"]) as? [[String: Any]] ?? []
             ids = models.compactMap { $0["id"] as? String }.filter { $0.hasPrefix("grok-voice") }

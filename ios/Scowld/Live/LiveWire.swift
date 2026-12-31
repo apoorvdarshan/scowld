@@ -127,7 +127,7 @@ nonisolated extension AIProvider {
         case .openai: OpenAIRealtimeWire()
         case .xai: XAIVoiceWire()
         case .qwen: QwenWire(workspace: UserDefaults.standard.string(forKey: QwenWire.workspaceKey) ?? "")
-        case .lfm: LocalAudioWire()
+        case .local: LocalFriendWire()
         case .nova: NovaWire()
         case .openaiLive: GPTLiveWire(delegatesReasoning: UserDefaults.standard.bool(forKey: GPTLiveWire.delegationKey))
         case .meta: MetaVoiceWire()

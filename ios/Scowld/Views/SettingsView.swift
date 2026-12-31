@@ -19,12 +19,10 @@ struct SettingsView: View {
     @State private var aiSettingsMessage: String?
     @AppStorage(GPTLiveWire.delegationKey) private var delegatesReasoning = false
     @AppStorage(GeminiLiveWire.thinkingKey) private var geminiThinks = false
-    @State private var confirmModelDeletion = false
     @AppStorage(QwenWire.workspaceKey) private var qwenWorkspace = ""
     @State private var fetchedModels: [String] = []
     @State private var voicePreviewer = VoicePreviewer()
     @State private var liveMode: LiveMode = .premium
-    @State private var localEngine = LocalEngine.selected
     @State private var premiumVoice = AIProvider.gemini.defaultVoice
     @State private var premiumSheet: PremiumSheet?
     @Environment(PremiumModel.self) private var premium
@@ -228,7 +226,7 @@ struct SettingsView: View {
         ) {
             settingRow {
                 VStack(spacing: 8) {
-                    ForEach(LiveMode.allCases, id: \.self) { mode in
+                    ForEach(LiveMode.offered, id: \.self) { mode in
                         VoiceConnectionChoice(mode: mode, selected: mode == liveMode) { liveMode = mode }
                             .accessibilityIdentifier("settings.ai.mode." + mode.rawValue)
                     }
@@ -244,95 +242,9 @@ struct SettingsView: View {
             if liveMode == .premium {
                 premiumRows
             } else if liveMode == .onDevice {
-                if LocalEngine.supported { LocalFriendRows(engine: $localEngine) }
-                if localEngine == .lfm { localModelRows }
+                LocalFriendRows()
             } else {
                 ownKeyRows
-            }
-        }
-    }
-
-    @ViewBuilder private var localModelRows: some View {
-        let download = LFMDownload.shared
-        settingRow {
-            VStack(alignment: .leading, spacing: 12) {
-                if !download.installed, download.task == nil {
-                    ViewThatFits(in: .horizontal) {
-                        HStack(spacing: 12) {
-                            localModelTitle.fixedSize(horizontal: true, vertical: false)
-                            Spacer(minLength: 0)
-                            downloadModelButton.fixedSize()
-                        }
-                        VStack(alignment: .leading, spacing: 12) {
-                            localModelTitle
-                            downloadModelButton
-                        }
-                    }
-                } else {
-                    localModelTitle
-                }
-                if download.installed {
-                    Label("Available offline · Audio only", systemImage: "checkmark.circle.fill")
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                } else if let task = download.task {
-                    TimelineView(.periodic(from: .now, by: 0.25)) { _ in
-                        let bytes = download.progress.completedUnitCount
-                        let fraction = Double(bytes) / Double(LFMFiles.totalBytes)
-                        VStack(alignment: .leading, spacing: 5) {
-                            ProgressView(value: fraction).tint(.scowldBlue)
-                            HStack {
-                                Text(verbatim: ByteCountFormatter.string(fromByteCount: bytes, countStyle: .file)
-                                    + " / " + ByteCountFormatter.string(fromByteCount: LFMFiles.totalBytes, countStyle: .file))
-                                Spacer()
-                                Text(fraction, format: .percent.precision(.fractionLength(0)).rounded(rule: .down))
-                            }
-                            .font(.caption.monospacedDigit())
-                            .foregroundStyle(.secondary)
-                            if bytes == LFMFiles.totalBytes { Text("Verifying model…").font(.caption) }
-                        }
-                    }
-                    Button("Cancel download") { task.cancel() }
-                        .buttonStyle(.bordered)
-                }
-            }
-            .padding(.vertical, 2)
-        }
-        if download.installed {
-            settingsActionRow(title: String(localized: "Delete downloaded model"), systemImage: "trash", tint: .red) {
-                confirmModelDeletion = true
-            }
-            .confirmationDialog(namingThisDevice(String(localized: "Delete LFM3 from this iPhone?")), isPresented: $confirmModelDeletion) {
-                Button("Delete model", role: .destructive) { download.remove() }
-            }
-        }
-        if let error = download.error {
-            settingsInfoRow(title: error, systemImage: "exclamationmark.circle", color: .red)
-        }
-        settingsActionRow(title: "LFM Open License", systemImage: "doc.text", tint: .secondary) {
-            openURL(URL(string: "https://huggingface.co/LiquidAI/LFM3-Audio-2B-GGUF/blob/39670cb5c42e9c4bfe046519ba7ffbe47f9552ad/LICENSE")!)
-        }
-    }
-
-    private var downloadModelButton: some View {
-        glassActionButton("Download", systemImage: "arrow.down.circle.fill") { LFMDownload.shared.start() }
-            .accessibilityLabel("Download LFM3 (1.27 GB)")
-    }
-
-    private var localModelTitle: some View {
-        HStack(spacing: 12) {
-            Image(systemName: "waveform")
-                .font(.headline)
-                .foregroundStyle(Color.scowldBlue)
-                .frame(width: 36, height: 36)
-                .background(Color.scowldBlue.opacity(0.14), in: RoundedRectangle(cornerRadius: 10))
-                .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 3) {
-                Text(verbatim: "LFM3 Audio")
-                    .font(.headline)
-                Text(verbatim: "2B · 1.27 GB")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
             }
         }
     }
@@ -492,7 +404,7 @@ struct SettingsView: View {
     private var ownKeyRows: some View {
         menuRow("Provider", value: selectedAIProvider.displayName, identifier: "settings.ai.provider") {
             Picker("Provider", selection: $selectedAIProviderID) {
-                ForEach(AIProvider.allCases.filter { $0 != .lfm }, id: \.rawValue) { provider in
+                ForEach(AIProvider.allCases.filter { $0 != .local }, id: \.rawValue) { provider in
                     Text(provider.displayName).tag(provider.rawValue)
                 }
             }

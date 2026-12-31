@@ -150,23 +150,12 @@
 "Plays a short line in this voice using a few seconds of your Premium minutes." = "使用你幾秒鐘的 Premium 分鐘數，以此聲音播放一句簡短台詞。";
 
 "On Device" = "在裝置上";
-"Download LFM3 (1.27 GB)" = "下載 LFM3（1.27 GB）";
-"Delete downloaded model" = "刪除已下載的模型";
-"Delete LFM3 from this iPhone?" = "從這部 iPhone 刪除 LFM3？";
-"Delete model" = "刪除模型";
-"Downloading and verifying LFM3…" = "正在下載並驗證 LFM3…";
-"Cancel download" = "取消下載";
-"Available offline · Audio only" = "可離線使用 · 僅音訊";
-"Download LFM3 in Settings" = "在設定中下載 LFM3";
 "Voice runs on this iPhone. No API key is required." = "語音會在這部 iPhone 上處理，無需 API 金鑰。";
 "Download" = "下載";
 "Interrupt replies by speaking" = "說話時打斷回覆";
-"Verifying model…" = "正在驗證模型…";
 "Choose your voice connection" = "選擇語音連線方式";
 "Swipe to choose the character you’ll see in Chat." = "滑動選擇聊天時要顯示的角色。";
 "Add your API key in Settings." = "請在設定中加入 API 金鑰。";
-"Pause briefly after speaking so LFM3 knows you’ve finished." = "說完後稍作停頓，讓 LFM3 知道該回答了。";
-"You can download it later in Settings." = "你也可以稍後在設定中下載。";
 "Play voice preview" = "播放語音範例";
 "Stop voice preview" = "停止語音範例";
 
