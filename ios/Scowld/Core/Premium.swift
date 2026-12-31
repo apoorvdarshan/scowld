@@ -11,6 +11,8 @@ private let logger = Logger(subsystem: "com.apoorvdarshan.Scowld", category: "Pr
 nonisolated enum PremiumPlan: String, CaseIterable, Identifiable, Sendable {
     case yearly
     case monthly
+    /// Bought once.
+    case lifetime
 
     var id: String { rawValue }
 
@@ -18,6 +20,7 @@ nonisolated enum PremiumPlan: String, CaseIterable, Identifiable, Sendable {
         switch self {
         case .yearly: "com.apoorvdarshan.Scowld.unlimited.yearly"
         case .monthly: "com.apoorvdarshan.Scowld.unlimited.monthly"
+        case .lifetime: "com.apoorvdarshan.Scowld.unlimited.lifetime"
         }
     }
 
@@ -135,14 +138,22 @@ nonisolated struct PremiumProduct: Equatable, Sendable {
     let localizedMonthlyPrice: String?
 }
 
+/// What someone has bought that still counts.
+nonisolated struct PremiumAccess: Equatable, Sendable {
+    var productIDs: Set<String> = []
+    /// Whether a subscription will charge again.
+    var renews = false
+}
+
 /// The store Premium talks to: RevenueCat in the app, a fake in tests.
 nonisolated protocol PremiumStore: Sendable {
     func appUserID() async -> String?
     func products(_ productIDs: [String]) async -> [PremiumProduct]
     func purchase(_ productID: String) async throws -> TipPurchaseOutcome
     func restore() async throws
-    /// `nil` when it couldn't be found out, which doesn't mean a plan has ended.
-    func activeSubscriptions() async -> Set<String>?
+    /// The products that give Premium now. `nil` when it couldn't be found out, which doesn't
+    /// mean a plan has ended.
+    func activePlans() async -> PremiumAccess?
     func showManageSubscriptions() async
 }
 
@@ -189,9 +200,18 @@ actor RevenueCatPremiumStore: PremiumStore {
         _ = try await Purchases.shared.restorePurchases()
     }
 
-    func activeSubscriptions() async -> Set<String>? {
+    func activePlans() async -> PremiumAccess? {
         guard Purchases.isConfigured, let info = try? await Purchases.shared.customerInfo() else { return nil }
-        return info.activeSubscriptions
+        var productIDs = info.activeSubscriptions
+        // RevenueCat takes the entitlement away after a refund, the purchase itself stays listed.
+        let lifetime = PremiumPlan.lifetime.productID
+        if info.entitlements["premium"]?.isActive == true, info.nonSubscriptions.contains(where: { $0.productIdentifier == lifetime }) {
+            productIDs.insert(lifetime)
+        }
+        return PremiumAccess(
+            productIDs: productIDs,
+            renews: info.subscriptionsByProductIdentifier.values.contains { $0.isActive && $0.willRenew }
+        )
     }
 
     func showManageSubscriptions() async {
@@ -222,7 +242,7 @@ final class PremiumModel {
     }
 
     private(set) var products: [String: PremiumProduct] = [:]
-    private(set) var activeSubscriptions: Set<String> = []
+    private(set) var access = PremiumAccess()
     private(set) var balance: PremiumBalance?
     private(set) var userID: String?
     /// Whether the store has said which plans are active, so nobody is asked to buy before that.
@@ -260,11 +280,16 @@ final class PremiumModel {
 
     var isSubscribed: Bool { isUnlockedForTesting || ScowldTestEnvironment.actsAsSubscribed || activePlan != nil || hasRetiredPlan }
 
-    var hasRetiredPlan: Bool { !activeSubscriptions.isDisjoint(with: PremiumPlan.retiredProductIDs) }
+    var hasRetiredPlan: Bool { !access.productIDs.isDisjoint(with: PremiumPlan.retiredProductIDs) }
 
     var activePlan: PremiumPlan? {
-        PremiumPlan.allCases.first { activeSubscriptions.contains($0.productID) }
+        hasLifetime ? .lifetime : PremiumPlan.allCases.first { access.productIDs.contains($0.productID) }
     }
+
+    var hasLifetime: Bool { access.productIDs.contains(PremiumPlan.lifetime.productID) }
+
+    /// Apple doesn't end a subscription when someone buys Lifetime, so they have to.
+    var paysTwice: Bool { hasLifetime && access.renews }
 
     var isBusy: Bool {
         switch status {
@@ -297,8 +322,8 @@ final class PremiumModel {
     }
 
     private func refreshSubscriptions() async {
-        guard let store, let active = await store.activeSubscriptions() else { return }
-        activeSubscriptions = active
+        guard let store, let active = await store.activePlans() else { return }
+        access = active
         isLoaded = true
     }
 

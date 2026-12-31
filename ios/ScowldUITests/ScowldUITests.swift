@@ -236,6 +236,7 @@ final class ScowldUITests: XCTestCase {
         XCTAssertTrue(paywall.waitForExistence(timeout: 5), "The mic opens the plans")
         XCTAssertTrue(app.buttons["premium.plan.yearly"].exists)
         XCTAssertTrue(app.buttons["premium.plan.monthly"].exists)
+        XCTAssertTrue(app.buttons["premium.plan.lifetime"].exists)
         XCTAssertEqual(app.buttons["premium.subscribe"].label, "Subscribe")
         XCTAssertTrue(app.buttons["premium.plan.yearly"].label.contains("Best value"))
         XCTAssertFalse(app.staticTexts["3-day free trial"].exists)

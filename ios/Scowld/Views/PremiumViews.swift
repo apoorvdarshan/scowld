@@ -10,7 +10,8 @@ enum PremiumSheet: String, Identifiable {
 
 // MARK: - Paywall
 
-/// Scowld Premium plans: yearly (chosen by default) and monthly.
+/// Scowld Premium plans: yearly (chosen by default), monthly and lifetime. A subscriber is
+/// only offered lifetime; Apple's own page changes between the other two.
 struct PremiumPaywallView: View {
     @Environment(PremiumModel.self) private var premium
     @Environment(\.dismiss) private var dismiss
@@ -66,8 +67,14 @@ struct PremiumPaywallView: View {
             }
         }
         .task { await premium.load() }
-        .onChange(of: premium.isSubscribed) {
+        .onAppear { if premium.isSubscribed { selected = .lifetime } }
+        .onChange(of: premium.activePlan) {
             guard premium.isSubscribed else { return }
+            onSubscribed()
+            dismiss()
+        }
+        .onChange(of: premium.isUnlockedForTesting) {
+            guard premium.isUnlockedForTesting else { return }
             onSubscribed()
             dismiss()
         }
@@ -116,7 +123,7 @@ struct PremiumPaywallView: View {
 
     private var plans: some View {
         VStack(spacing: 10) {
-            ForEach(PremiumPlan.allCases) { plan in
+            ForEach(premium.isSubscribed ? [.lifetime] : PremiumPlan.allCases) { plan in
                 planCard(plan)
             }
         }
@@ -134,7 +141,7 @@ struct PremiumPaywallView: View {
                     .foregroundStyle(isSelected ? Color.scowldBlue : .secondary)
                 VStack(alignment: .leading, spacing: 3) {
                     HStack(spacing: 6) {
-                        Text(plan == .yearly ? LocalizedStringKey("Yearly") : LocalizedStringKey("Monthly"))
+                        Text(planName(plan))
                             .font(.headline)
                         if plan == .yearly {
                             Text("Best value")
@@ -167,8 +174,17 @@ struct PremiumPaywallView: View {
         .accessibilityIdentifier("premium.plan.\(plan.rawValue)")
     }
 
+    private func planName(_ plan: PremiumPlan) -> LocalizedStringKey {
+        switch plan {
+        case .yearly: "Yearly"
+        case .monthly: "Monthly"
+        case .lifetime: "Lifetime"
+        }
+    }
+
     private func planDetail(_ plan: PremiumPlan, product: PremiumProduct?) -> String {
         let unlimited = NSLocalizedString("Unlimited talking", comment: "Plan detail")
+        if plan == .lifetime { return NSLocalizedString("Pay once, no subscription", comment: "Lifetime detail") }
         guard plan == .yearly, let monthly = product?.localizedMonthlyPrice else { return unlimited }
         return String.localizedStringWithFormat(NSLocalizedString("%@/month · %@", comment: "Yearly plan detail: monthly price, what's included"), monthly, unlimited)
     }
@@ -177,6 +193,7 @@ struct PremiumPaywallView: View {
         switch plan {
         case .yearly: String.localizedStringWithFormat(NSLocalizedString("%@/year", comment: "Price per year"), price)
         case .monthly: String.localizedStringWithFormat(NSLocalizedString("%@/month", comment: "Price per month"), price)
+        case .lifetime: price
         }
     }
 
@@ -195,7 +212,7 @@ struct PremiumPaywallView: View {
                 if isPurchasing {
                     ProgressView().tint(.black)
                 } else {
-                    Text("Subscribe").font(.headline)
+                    Text(selected == .lifetime ? LocalizedStringKey("Buy Lifetime") : LocalizedStringKey("Subscribe")).font(.headline)
                 }
             }
             .frame(maxWidth: .infinity)
@@ -213,10 +230,15 @@ struct PremiumPaywallView: View {
     private var finePrint: some View {
         let product = premium.products[selected.productID]
         VStack(spacing: 6) {
-            Text(String.localizedStringWithFormat(
-                NSLocalizedString("After you subscribe, %1$@ downloads to your device (from %2$@).", comment: "Name, download size"),
-                CharacterPack.resolveCharacterName(), PremiumSetup.size([.voice])
-            ))
+            if !PremiumSetup.shared.isReady {
+                Text(String.localizedStringWithFormat(
+                    NSLocalizedString("Once you have Premium, %1$@ downloads to your device (from %2$@).", comment: "Name, download size"),
+                    CharacterPack.resolveCharacterName(), PremiumSetup.size([.voice])
+                ))
+            }
+            if premium.access.renews, selected == .lifetime {
+                Text("Your subscription won't end by itself. After buying Lifetime, cancel it so you don't pay for both.")
+            }
             if skipsStore {
                 Text(verbatim: "Test version: nothing is charged. Prices show here once the plans are in the App Store.")
             } else if let product {
@@ -242,6 +264,8 @@ struct PremiumPaywallView: View {
                 NSLocalizedString("%@ a year. Renews automatically until canceled. Cancel anytime in Settings at least 24 hours before it renews.", comment: "Yearly terms"),
                 product.localizedPrice
             )
+        case .lifetime:
+            return String.localizedStringWithFormat(NSLocalizedString("%@ once. It never renews.", comment: "Lifetime terms"), product.localizedPrice)
         case .monthly:
             return String.localizedStringWithFormat(
                 NSLocalizedString("%@ a month. Renews automatically until canceled. Cancel anytime in Settings at least 24 hours before it renews.", comment: "Monthly terms"),

@@ -15,6 +15,7 @@ final class PremiumTests: XCTestCase {
         var outcome: Result<TipPurchaseOutcome, Error> = .success(.completed)
         var subscribesOnPurchase: String?
         var restored = false
+        var renews = false
         var purchased: [String] = []
 
         func appUserID() async -> String? { userID }
@@ -28,7 +29,7 @@ final class PremiumTests: XCTestCase {
             return result
         }
         func restore() async throws { restored = true }
-        func activeSubscriptions() async -> Set<String>? { subscriptions }
+        func activePlans() async -> PremiumAccess? { subscriptions.map { PremiumAccess(productIDs: $0, renews: renews) } }
         func showManageSubscriptions() async {}
     }
 
@@ -63,6 +64,25 @@ final class PremiumTests: XCTestCase {
         XCTAssertTrue(model.isSubscribed)
         XCTAssertEqual(model.activePlan, .monthly)
         XCTAssertFalse(model.hasRetiredPlan)
+    }
+
+    func testLifetimeWarnsAboutASubscriptionThatStillRenews() async {
+        cleanDefaults()
+        let store = FakeStore()
+        store.subscriptions = [PremiumPlan.monthly.productID]
+        store.renews = true
+        let model = PremiumModel(store: store) { _ in self.balance(plan: nil, planLeft: 0) }
+        await model.load()
+        XCTAssertFalse(model.paysTwice)
+        store.subscriptions?.insert(PremiumPlan.lifetime.productID)
+        await model.refresh()
+        XCTAssertEqual(model.activePlan, .lifetime)
+        XCTAssertTrue(model.paysTwice)
+        store.renews = false
+        store.subscriptions = [PremiumPlan.lifetime.productID]
+        await model.refresh()
+        XCTAssertTrue(model.isSubscribed)
+        XCTAssertFalse(model.paysTwice)
     }
 
     func testEarlierPlansGetPremiumAndKeepTheirMinutes() async {
@@ -220,6 +240,7 @@ final class PremiumTests: XCTestCase {
     func testCatalog() {
         XCTAssertEqual(PremiumPlan.monthly.productID, "com.apoorvdarshan.Scowld.unlimited.monthly")
         XCTAssertEqual(PremiumPlan.yearly.productID, "com.apoorvdarshan.Scowld.unlimited.yearly")
+        XCTAssertEqual(PremiumPlan.lifetime.productID, "com.apoorvdarshan.Scowld.unlimited.lifetime")
         XCTAssertTrue(PremiumPlan.retiredProductIDs.isDisjoint(with: PremiumPlan.allCases.map(\.productID)))
     }
 }

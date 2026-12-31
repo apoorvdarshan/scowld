@@ -306,7 +306,8 @@ struct SettingsView: View {
                     .background(.white.opacity(0.08), in: Circle())
                 VStack(alignment: .leading, spacing: 3) {
                     Text(premiumPlanTitle).font(.body.weight(.medium))
-                    Text("Unlimited talking").font(.caption).foregroundStyle(.secondary)
+                    Text(premium.hasLifetime ? LocalizedStringKey("Unlimited talking, yours to keep") : LocalizedStringKey("Unlimited talking"))
+                        .font(.caption).foregroundStyle(.secondary)
                 }
                 .accessibilityElement(children: .combine)
                 .accessibilityIdentifier("settings.premium.status")
@@ -316,7 +317,25 @@ struct SettingsView: View {
                 settingsActionRow(title: "Test version: lock Premium again", systemImage: "lock.fill") {
                     premium.unlockForTesting(false)
                 }
-            } else {
+            }
+            if premium.paysTwice {
+                settingsInfoRow(
+                    title: NSLocalizedString("You have Lifetime. Cancel your subscription below so you don't pay for both.", comment: "Lifetime with a running subscription"),
+                    systemImage: "exclamationmark.triangle.fill", color: .orange
+                )
+            }
+            if !premium.hasLifetime {
+                settingsActionRow(
+                    title: NSLocalizedString("Get Lifetime", comment: "Settings row"),
+                    subtitle: NSLocalizedString("Pay once, no subscription", comment: "Lifetime detail"),
+                    systemImage: "sparkles",
+                    tint: .scowldBlue
+                ) {
+                    openPremium(.paywall)
+                }
+                .accessibilityIdentifier("settings.premium.lifetime")
+            }
+            if !premium.isUnlockedForTesting, !premium.hasLifetime || premium.access.renews {
                 settingsActionRow(
                     title: NSLocalizedString("Manage Subscription", comment: "Settings row"),
                     subtitle: NSLocalizedString("Change or cancel your plan", comment: "Settings row subtitle"),
@@ -351,6 +370,7 @@ struct SettingsView: View {
         switch premium.activePlan {
         case .yearly: NSLocalizedString("Yearly plan", comment: "Premium plan name")
         case .monthly: NSLocalizedString("Monthly plan", comment: "Premium plan name")
+        case .lifetime: NSLocalizedString("Lifetime", comment: "Premium plan name")
         case nil: NSLocalizedString("Scowld Premium", comment: "Product name")
         }
     }
