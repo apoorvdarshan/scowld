@@ -21,7 +21,7 @@ nonisolated enum AIProvider: String, CaseIterable, Codable, Sendable {
         switch self {
         case .gemini: "Google Gemini Live"
         case .openai: "OpenAI Realtime"
-        case .local: "Scowld Local"
+        case .local: "Scowld Premium"
         case .qwen: "Alibaba Qwen Realtime"
         case .nova: "Amazon Nova Sonic"
         case .openaiLive: "OpenAI GPT-Live"
@@ -36,7 +36,7 @@ nonisolated enum AIProvider: String, CaseIterable, Codable, Sendable {
         switch self {
         case .gemini: "Gemini"
         case .openai: "OpenAI"
-        case .local: "Scowld Local"
+        case .local: "Scowld Premium"
         case .qwen: "Qwen"
         case .nova: "AWS"
         case .openaiLive: "OpenAI Live"
@@ -46,7 +46,11 @@ nonisolated enum AIProvider: String, CaseIterable, Codable, Sendable {
         }
     }
 
-    var availableModels: [String] {
+    /// The first one is what new users get.
+    var availableModels: [String] { LiveModelList.entry(for: self)?.models ?? builtInModels }
+
+    /// Keep the same as web/public/ai-models/v1.json; see `LiveModelList`.
+    var builtInModels: [String] {
         switch self {
         case .gemini:
             ["gemini-live-1", "gemini-4-live", "gemini-3.8-live", "gemini-3.8-live-extended-thinking"]
@@ -267,7 +271,9 @@ nonisolated enum AIProvider: String, CaseIterable, Codable, Sendable {
     /// Retired or incompatible model IDs, including ones previously discoverable,
     /// mapped to their replacement. A saved selection moves to the replacement (see
     /// `HostedServiceConfig.selectedModel(for:)`).
-    var retiredModels: [String: String] {
+    var retiredModels: [String: String] { LiveModelList.entry(for: self)?.retired ?? builtInRetiredModels }
+
+    var builtInRetiredModels: [String: String] {
         switch self {
         case .gemini:
             [

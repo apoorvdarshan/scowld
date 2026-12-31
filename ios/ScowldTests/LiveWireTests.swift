@@ -559,7 +559,7 @@ final class LiveWireTests: XCTestCase {
         XCTAssertNil(LocalFriendScript.sentenceEnd(in: "Aww! How", from: 0), "a lone interjection waits for the rest")
         XCTAssertEqual(LocalFriendScript.speakable("*giggles* Hi **you** 😊 [softly]"), "Hi you")
         XCTAssertEqual(LocalFriendScript.sentenceEnd(in: "つらかったね。話して", from: 0), 7)
-        XCTAssertEqual(LocalFriendScript.sentenceEnd(in: "ये तो बहुत बुरा हुआ। चलो", from: 0), 20)
+        XCTAssertEqual(LocalFriendScript.sentenceEnd(in: "ये तो बहुत बुरा हुआ। चलो", from: 0), 14)
     }
 
     func testOnDeviceNoticesRiskInEveryLanguage() throws {

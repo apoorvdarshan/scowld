@@ -34,7 +34,7 @@ final class LiveConversation {
 
     /// What the status line calls the connection: Scowld Premium or the provider.
     var connectionName: String {
-        mode == .premium ? NSLocalizedString("Scowld Premium", comment: "Product name") : provider.shortName
+        mode == .ownKey ? provider.shortName : NSLocalizedString("Scowld Premium", comment: "Product name")
     }
 
     var isActive: Bool { phase != .idle }
@@ -119,7 +119,7 @@ final class LiveConversation {
             credential = userID
         case .onDevice:
             guard LocalFriendSetup.shared.ready else {
-                showError("Set up Scowld Local in Settings")
+                showError(NSLocalizedString("Finish setting up Scowld Premium in Settings.", comment: "Premium needs its download"))
                 return
             }
             wire = provider.wire

@@ -1,0 +1,92 @@
+{
+  "revision": 2026123101,
+  "providers": {
+    "gemini": {
+      "models": [
+        "gemini-live-1",
+        "gemini-4-live",
+        "gemini-3.8-live",
+        "gemini-3.8-live-extended-thinking"
+      ],
+      "retired": {
+        "genie-4": "gemini-live-1",
+        "gemini-robotics-er-2-streaming-preview": "gemini-live-1",
+        "gemini-3.1-flash-live-preview": "gemini-live-1",
+        "gemini-2.5-flash-native-audio-latest": "gemini-live-1",
+        "gemini-2.5-flash-native-audio-preview-12-2025": "gemini-live-1",
+        "gemini-2.5-flash-native-audio-preview-09-2025": "gemini-live-1",
+        "gemini-2.5-flash-preview-native-audio-dialog": "gemini-live-1",
+        "gemini-2.0-flash-live-001": "gemini-live-1",
+        "gemini-2.0-live-001": "gemini-live-1",
+        "gemini-live-2.5-flash-preview": "gemini-live-1"
+      }
+    },
+    "openai": {
+      "models": [
+        "gpt-realtime-2.1-mini",
+        "gpt-realtime-2.1"
+      ],
+      "retired": {
+        "gpt-realtime": "gpt-realtime-2.1",
+        "gpt-realtime-2025-08-28": "gpt-realtime-2.1",
+        "gpt-4o-realtime": "gpt-realtime-2.1",
+        "gpt-4o-realtime-preview": "gpt-realtime-2.1",
+        "gpt-4o-realtime-preview-2024-10-01": "gpt-realtime-2.1",
+        "gpt-4o-realtime-preview-2024-12-17": "gpt-realtime-2.1",
+        "gpt-4o-realtime-preview-2025-06-03": "gpt-realtime-2.1",
+        "gpt-realtime-mini": "gpt-realtime-2.1-mini",
+        "gpt-realtime-mini-2025-10-06": "gpt-realtime-2.1-mini",
+        "gpt-realtime-mini-2025-12-15": "gpt-realtime-2.1-mini",
+        "gpt-4o-mini-realtime": "gpt-realtime-2.1-mini",
+        "gpt-4o-mini-realtime-preview": "gpt-realtime-2.1-mini",
+        "gpt-4o-mini-realtime-preview-2024-12-17": "gpt-realtime-2.1-mini"
+      }
+    },
+    "xai": {
+      "models": [
+        "grok-voice-latest",
+        "grok-voice-3.0",
+        "grok-voice-2.0"
+      ]
+    },
+    "elevenlabs": {
+      "models": [
+        "eleven_realtime_v1_mini",
+        "eleven_realtime_v1_max"
+      ]
+    },
+    "qwen": {
+      "models": [
+        "qwen3.8-omni-flash-realtime"
+      ],
+      "retired": {
+        "qwen3-omni-flash-realtime": "qwen3.8-omni-flash-realtime",
+        "qwen3-omni-flash-realtime-2025-12-01": "qwen3.8-omni-flash-realtime",
+        "qwen-omni-turbo-realtime": "qwen3.8-omni-flash-realtime",
+        "qwen-omni-turbo-realtime-latest": "qwen3.8-omni-flash-realtime",
+        "qwen-omni-turbo-realtime-2025-05-08": "qwen3.8-omni-flash-realtime"
+      }
+    },
+    "nova": {
+      "models": [
+        "amazon.nova-2-5-sonic",
+        "amazon.nova-2-sonic-v1:0"
+      ],
+      "retired": {
+        "amazon.nova-sonic-v1:0": "amazon.nova-2-5-sonic"
+      }
+    },
+    "openaiLive": {
+      "models": [
+        "gpt-live-1.2",
+        "gpt-live-1.1",
+        "gpt-live-1"
+      ]
+    },
+    "meta": {
+      "models": [
+        "muse-realtime-voice-1.0"
+      ]
+    }
+  }
+}

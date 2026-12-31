@@ -94,19 +94,18 @@ struct StartupOnboardingView: View {
 
                 VStack(spacing: 0) {
                     ForEach(LiveMode.offered, id: \.self) { mode in
-                        if mode != .premium { Divider().padding(.leading, 52) }
+                        if mode != LiveMode.offered.first { Divider().padding(.leading, 52) }
                         VoiceConnectionChoice(mode: mode, selected: connection == mode) { connection = mode }
                             .accessibilityIdentifier("onboarding.mode." + mode.rawValue)
                         if connection == mode && mode == .ownKey {
                             providerMenu.padding([.horizontal, .bottom], 14)
                         }
-                        if connection == mode && mode == .onDevice {
-                            LocalFriendRows()
-                        }
                     }
                 }
                 .background(.white.opacity(0.055), in: .rect(cornerRadius: 20))
                 .overlay { RoundedRectangle(cornerRadius: 20).strokeBorder(.white.opacity(0.1)) }
+
+                if !LocalFriendSetup.supported { PremiumRequirement() }
 
                 if connection != nil {
                     DisclosureGroup {

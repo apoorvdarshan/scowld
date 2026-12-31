@@ -1,51 +1,51 @@
 import SwiftUI
 
-/// The test card for Scowld Local in the On Device settings. Not translated: it's only in
-/// the test version.
+/// What a Premium subscriber can change: her language, her voice and how smart she is.
 struct LocalFriendRows: View {
+    var openSetup: () -> Void = {}
     @State private var voice = LocalFriendCast.voice(for: CharacterPack.selected.id, in: .chosen)
     @State private var previewer = LocalVoicePreviewer()
-    private var setup: LocalFriendSetup { .shared }
+    @State private var confirmsRemoval = false
+    private var setup: PremiumSetup { .shared }
     private var languages: LocalLanguageSetup { .shared }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            Text(verbatim: "Test version. She hears, thinks and speaks on this iPhone; nothing is sent anywhere.")
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
-            if setup.ready {
-                languageRows
-                if languages.hasVoice {
-                    Text(verbatim: "\(CharacterPack.resolveCharacterName())'s voice")
-                        .font(.headline)
-                    VStack(spacing: 0) {
-                        ForEach(LocalFriendCast.voices(in: languages.chosen), id: \.id) { voiceRow($0.id, name: $0.name) }
-                    }
+        VStack(alignment: .leading, spacing: 16) {
+            if setup.isReady {
+                languageRow
+                if PremiumSetup.canBeSmarter { smarterRow }
+                if setup.isWorking {
+                    PremiumProgress()
+                } else {
+                    downloadRow
                 }
-                if previewer.failed {
-                    Text(verbatim: "Couldn't play the voice. Try again.")
-                        .font(.caption)
-                        .foregroundStyle(.red)
-                }
-                if LocalBrain.offered.contains(.gemma) { thinkingRows }
-                Button(role: .destructive) { previewer.stop(); languages.remove(); setup.remove() } label: { Text(verbatim: "Delete the voice files") }
+                if languages.hasVoice { voices }
+                Button("Remove downloads", role: .destructive) { confirmsRemoval = true }
                     .font(.subheadline)
-            } else if setup.isWorking {
-                ProgressView(value: setup.fraction).tint(.scowldBlue)
-                Text(verbatim: setup.fraction < 0.99 ? "Downloading… keep Scowld open" : "Getting it ready, up to two minutes…")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .disabled(setup.isWorking)
+                    .confirmationDialog("Remove downloads?", isPresented: $confirmsRemoval, titleVisibility: .visible) {
+                        Button("Remove downloads", role: .destructive) {
+                            previewer.stop()
+                            setup.remove()
+                        }
+                    } message: {
+                        Text("This frees up storage. To talk again, you download everything once more.")
+                    }
             } else {
-                Button { setup.start() } label: {
-                    Label { Text(verbatim: "Set up (175 MB)") } icon: { Image(systemName: "arrow.down.circle.fill") }
-                        .frame(maxWidth: .infinity)
+                Button(action: openSetup) {
+                    Label(
+                        setup.isWorking ? "Getting \(CharacterPack.resolveCharacterName()) ready…" : "Set up \(CharacterPack.resolveCharacterName())",
+                        systemImage: "arrow.down.circle.fill"
+                    )
+                    .frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.borderedProminent)
                 .tint(.scowldBlue)
+                .accessibilityIdentifier("settings.premium.setup")
             }
             if let error = setup.error {
-                Label { Text(verbatim: error) } icon: { Image(systemName: "exclamationmark.circle") }
-                    .font(.subheadline)
+                Label(LocalizedStringKey(error), systemImage: "exclamationmark.circle")
+                    .font(.caption)
                     .foregroundStyle(.red)
             }
         }
@@ -54,102 +54,67 @@ struct LocalFriendRows: View {
         .onDisappear { previewer.stop() }
     }
 
-    @ViewBuilder private var languageRows: some View {
-        let chosen = languages.chosen
+    private var languageRow: some View {
         HStack {
-            Text("Language").font(.headline)
+            Text("Language")
             Spacer()
-            Picker("Language", selection: Binding(get: { chosen.code }, set: { code in
-                guard let language = LocalLanguage.all.first(where: { $0.code == code }) else { return }
+            LocalLanguagePicker {
                 previewer.stop()
-                languages.choose(language)
-                voice = LocalFriendCast.voice(for: CharacterPack.selected.id, in: language)
-            })) {
-                ForEach(LocalLanguage.all) { Text(LocalizedStringKey($0.name)).tag($0.code) }
+                voice = LocalFriendCast.voice(for: CharacterPack.selected.id, in: languages.chosen)
             }
-            .labelsHidden()
-            .disabled(languages.isWorking)
-            .accessibilityIdentifier("settings.local.language")
         }
-        if languages.isWorking {
-            ProgressView(value: languages.fraction).tint(.scowldBlue)
-            Text(verbatim: languages.fraction < 0.99 ? "Downloading… keep Scowld open" : "Getting it ready…")
-                .font(.caption)
-                .foregroundStyle(.secondary)
-        } else if !languages.hasVoice {
-            Button { languages.start() } label: {
-                Label { Text(verbatim: "Set up \(chosen.name) (up to 211 MB)") } icon: { Image(systemName: "arrow.down.circle.fill") }
+    }
+
+    private var smarterRow: some View {
+        let gemma = GemmaSetup.shared
+        let isNeeded = languages.chosen.needsGemma
+        return Toggle(isOn: Binding(
+            get: { gemma.installed ? gemma.selected == .gemma : isNeeded || setup.current == .smarter },
+            set: { isOn in
+                if isOn, !gemma.installed { setup.start(smarter: true) } else { gemma.select(isOn ? .gemma : .apple) }
+            }
+        )) {
+            VStack(alignment: .leading, spacing: 3) {
+                Text("Smarter replies")
+                Text(isNeeded
+                    ? "Needed for \(String(localized: String.LocalizationValue(languages.chosen.name)))."
+                    : gemma.installed ? "Understands more and remembers better. Uses more battery."
+                    : "Understands more and remembers better. Downloads \(PremiumSetup.size([.smarter])) and uses more battery.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .tint(.scowldBlue)
+        .disabled(setup.isWorking || isNeeded)
+        .accessibilityIdentifier("settings.premium.smarter")
+    }
+
+    /// What the chosen language still needs.
+    @ViewBuilder private var downloadRow: some View {
+        let missing = setup.missing(smarter: false)
+        if !missing.isEmpty {
+            Button { setup.start(smarter: false) } label: {
+                Label("Download \(String(localized: String.LocalizationValue(languages.chosen.name))) (\(PremiumSetup.size(missing)))", systemImage: "arrow.down.circle.fill")
                     .frame(maxWidth: .infinity)
             }
             .buttonStyle(.borderedProminent)
             .tint(.scowldBlue)
-        }
-        if chosen.needsGemma, !GemmaSetup.shared.installed {
-            Text(verbatim: LocalBrain.offered.contains(.gemma)
-                ? "\(chosen.name) also needs Gemma 4, below. Until then she speaks English."
-                : "\(chosen.name) needs an iPhone with more memory, so she speaks English.")
-                .font(.caption)
-                .foregroundStyle(.orange)
-        } else if !languages.hasVoice {
-            Text(verbatim: "Until it's set up, she speaks English.")
+            Text("Until then, \(CharacterPack.resolveCharacterName()) speaks English.")
                 .font(.caption)
                 .foregroundStyle(.secondary)
         }
-        if let error = languages.error {
-            Text(verbatim: error).font(.caption).foregroundStyle(.red)
-        }
     }
 
-    @ViewBuilder private var thinkingRows: some View {
-        let gemma = GemmaSetup.shared
-        Text(verbatim: "How she thinks")
-            .font(.headline)
-        brainRow(.apple, title: "Apple", detail: languages.chosen.needsGemma ? "Doesn't speak \(languages.chosen.name)." : "Light and quick. Already on this iPhone.")
-        brainRow(.gemma, title: "Gemma 4", detail: "Smarter. 2.5 GB download, uses more battery.")
-        if gemma.isPreparing {
-            HStack(spacing: 10) {
-                ProgressView()
-                Text(verbatim: "Getting it ready…").font(.caption).foregroundStyle(.secondary)
+    @ViewBuilder private var voices: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text("Voice").font(.headline)
+            ForEach(LocalFriendCast.voices(in: languages.chosen), id: \.id) { voiceRow($0.id, name: $0.name) }
+            if previewer.failed {
+                Text("Couldn't play the voice. Try again.")
+                    .font(.caption)
+                    .foregroundStyle(.red)
             }
-        } else if gemma.task != nil {
-            ProgressView(value: gemma.fraction).tint(.scowldBlue)
-            HStack {
-                Text(verbatim: "Downloading \(Int(gemma.fraction * 100))%. Keep Scowld open.")
-                    .font(.caption.monospacedDigit())
-                    .foregroundStyle(.secondary)
-                Spacer()
-                Button { gemma.cancel() } label: { Text(verbatim: "Cancel") }.font(.caption)
-            }
-        } else if gemma.installed {
-            Button(role: .destructive) { gemma.remove() } label: { Text(verbatim: "Delete Gemma 4 (2.5 GB)") }
-                .font(.subheadline)
         }
-        if let error = gemma.error {
-            Text(verbatim: error).font(.caption).foregroundStyle(.red)
-        }
-    }
-
-    private func brainRow(_ brain: LocalBrain, title: String, detail: String) -> some View {
-        let gemma = GemmaSetup.shared
-        let isSelected = gemma.selected == brain
-        let needsDownload = brain == .gemma && !gemma.installed
-        return Button {
-            if needsDownload { gemma.start() } else { gemma.select(brain) }
-        } label: {
-            HStack(spacing: 12) {
-                Image(systemName: isSelected ? "checkmark.circle.fill" : needsDownload ? "arrow.down.circle" : "circle")
-                    .foregroundStyle(isSelected || needsDownload ? Color.scowldBlue : .secondary)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(verbatim: title)
-                    Text(verbatim: detail).font(.caption).foregroundStyle(.secondary)
-                }
-                Spacer(minLength: 0)
-            }
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .disabled(gemma.task != nil || (brain == .apple && languages.chosen.needsGemma))
-        .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 
     private func voiceRow(_ id: String, name: String) -> some View {

@@ -10,12 +10,12 @@ enum HostedServiceConfig {
     static let liveModeDefaultsKey = "live_mode"
 
     /// Scowld Premium or the user's own key. People who already saved a key keep
-    /// using it; everyone else starts with Premium.
+    /// using it; everyone else starts with Premium, if this device can run it.
     static func liveMode(hasSavedKey: (AIProvider) -> Bool = { KeychainManager.exists(key: $0.keychainKey) }) -> LiveMode {
         if let saved = UserDefaults.standard.string(forKey: liveModeDefaultsKey), let mode = LiveMode(rawValue: saved), LiveMode.offered.contains(mode) {
             return mode
         }
-        return AIProvider.allCases.contains(where: hasSavedKey) ? .ownKey : .premium
+        return AIProvider.allCases.contains(where: hasSavedKey) ? .ownKey : LiveMode.offered[0]
     }
 
     static func applyBYOKDefaults() {

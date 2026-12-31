@@ -57,8 +57,21 @@ enum ScowldTestEnvironment {
         !isUITesting
     }
 
+    /// Debug simulator only: acts as a device that can run Premium (`--premium-device`), and
+    /// as one with a plan (`--premium-plan`). Simulators have no speech recognizer.
+    static let actsAsPremiumDevice = has("--premium-device")
+    static let actsAsSubscribed = has("--premium-plan")
+
+    private static func has(_ argument: String) -> Bool {
+        #if DEBUG && targetEnvironment(simulator)
+        CommandLine.arguments.contains(argument)
+        #else
+        false
+        #endif
+    }
+
     /// Debug simulator only: the tab (or Premium screen) to open at launch, for
-    /// screenshots (`--preview-tab chat|chats|settings|about|paywall|minutes`).
+    /// screenshots (`--preview-tab chat|chats|settings|about|paywall|setup`).
     static var previewTab: String? {
         #if DEBUG && targetEnvironment(simulator)
         let arguments = CommandLine.arguments

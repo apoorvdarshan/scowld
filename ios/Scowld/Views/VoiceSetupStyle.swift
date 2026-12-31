@@ -29,6 +29,16 @@ struct CompanionCover: View {
     UIDevice.current.userInterfaceIdiom == .pad ? text.replacingOccurrences(of: "iPhone", with: "iPad") : text
 }
 
+/// Shown where Premium can't run, so nobody wonders where it is.
+struct PremiumRequirement: View {
+    var body: some View {
+        Label("Scowld Premium needs iOS 26 and a device with Apple Intelligence, such as iPhone 15 Pro or newer.", systemImage: "info.circle")
+            .font(.footnote)
+            .foregroundStyle(.secondary)
+            .fixedSize(horizontal: false, vertical: true)
+    }
+}
+
 struct VoiceConnectionChoice: View {
     let mode: LiveMode
     let selected: Bool
@@ -36,9 +46,9 @@ struct VoiceConnectionChoice: View {
 
     private var content: (LocalizedStringKey, String, String) {
         switch mode {
-        case .premium: ("Scowld Premium", String(localized: "Talk without your own API key."), "sparkles")
+        case .onDevice: ("Scowld Premium", String(localized: "Unlimited talking. No API key needed."), "sparkles")
         case .ownKey: ("Own API Key", String(localized: "Add your API key in Settings."), "key.fill")
-        case .onDevice: ("On Device", namingThisDevice(String(localized: "Voice runs on this iPhone. No API key is required.")), "cpu")
+        case .premium: ("Online Minutes", String(localized: "Use the minutes you already bought."), "clock")
         }
     }
 

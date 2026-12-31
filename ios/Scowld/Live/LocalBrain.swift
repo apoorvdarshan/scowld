@@ -2,6 +2,7 @@ import CryptoKit
 import Foundation
 import FoundationModels
 import LiteRTLM
+import os
 
 /// Who thinks up the replies in On Device mode.
 nonisolated enum LocalBrain: String, CaseIterable, Sendable {
@@ -144,19 +145,42 @@ actor GemmaEngine {
         if let engine { return engine }
         if let loading { return try await loading.value }
         let task = Task {
-            let cache = GemmaFile.directory.appending(path: "cache")
-            try FileManager.default.createDirectory(at: cache, withIntermediateDirectories: true)
-            let engine = Engine(engineConfig: try EngineConfig(
-                modelPath: GemmaFile.url.path, backend: .gpu, maxNumTokens: 4_096, cacheDir: cache.path
-            ))
-            try await engine.initialize()
-            return engine
+            var failure: Error = LiveSocketError.closed("There isn't enough free memory for smarter replies. Close Scowld completely, open it and try again.")
+            for backend in Self.backends(availableMemory: Self.availableMemory) {
+                do {
+                    let cache = GemmaFile.directory.appending(path: backend == .gpu ? "cache" : "cache-cpu")
+                    try FileManager.default.createDirectory(at: cache, withIntermediateDirectories: true)
+                    let engine = Engine(engineConfig: try EngineConfig(
+                        modelPath: GemmaFile.url.path, backend: backend, maxNumTokens: 4_096, cacheDir: cache.path
+                    ))
+                    try await engine.initialize()
+                    return engine
+                } catch { failure = error }
+            }
+            throw failure
         }
         loading = task
         defer { loading = nil }
         let loaded = try await task.value
         engine = loaded
         return loaded
+    }
+
+    /// What fits in the memory iOS still allows, the quickest first. Going over it closes the
+    /// app, and no error can be caught then. The figures are Google's for an iPhone, plus room
+    /// for the rest of the app. 0 means the limit isn't known, as on a Mac.
+    static func backends(availableMemory: Int) -> [Backend] {
+        guard availableMemory > 0 else { return [.gpu, .cpu()] }
+        let usable = availableMemory - 512 * 1_024 * 1_024
+        return (usable >= 1_450_000_000 ? [.gpu] : []) + (usable >= 607_000_000 ? [.cpu()] : [])
+    }
+
+    private static var availableMemory: Int {
+        #if os(iOS)
+        os_proc_available_memory()
+        #else
+        0
+        #endif
     }
 
     func releaseSoon() {
@@ -198,13 +222,29 @@ nonisolated enum GemmaFile {
         try? files.removeItem(at: staged)
         defer { try? files.removeItem(at: staged) }
 
-        try await FileDownload(destination: staged) { progress(min(1, Double($0) / Double(bytes))) }.run(remote)
+        // A download that was cut off goes on where it stopped.
+        let saved = folder.appending(path: "resume")
+        let resume = try? Data(contentsOf: saved)
+        try? files.removeItem(at: saved)
+        let download = { FileDownload(destination: staged, resumeFile: saved) { progress(min(1, Double($0) / Double(bytes))) } }
+        do { try await download().run(remote, resuming: resume) } catch {
+            // The saved part can be too old to go on with.
+            guard resume != nil, !Task.isCancelled, (error as? URLError)?.code == .badServerResponse else { throw error }
+            try? files.removeItem(at: staged)
+            try await download().run(remote, resuming: nil)
+        }
         let handle = try FileHandle(forReadingFrom: staged)
         defer { try? handle.close() }
         var digest = SHA256()
-        while let data = try handle.read(upToCount: 1 << 22), !data.isEmpty {
+        var isAtEnd = false
+        while !isAtEnd {
             try Task.checkCancellation()
-            digest.update(data: data)
+            // Frees each piece before the next one. Otherwise the whole file stays in memory
+            // until the end, and iOS closes the app.
+            try autoreleasepool {
+                guard let data = try handle.read(upToCount: 1 << 22), !data.isEmpty else { return isAtEnd = true }
+                digest.update(data: data)
+            }
         }
         guard digest.finalize().map({ String(format: "%02x", $0) }).joined() == hash else { throw URLError(.cannotDecodeContentData) }
         try? files.removeItem(at: url)
@@ -214,25 +254,27 @@ nonisolated enum GemmaFile {
 
 nonisolated private final class FileDownload: NSObject, URLSessionDownloadDelegate, @unchecked Sendable {
     private let destination: URL
+    private let resumeFile: URL
     private let progress: @Sendable (Int64) -> Void
     private let result = AsyncThrowingStream<Void, Error>.makeStream()
 
-    init(destination: URL, progress: @escaping @Sendable (Int64) -> Void) {
+    init(destination: URL, resumeFile: URL, progress: @escaping @Sendable (Int64) -> Void) {
         self.destination = destination
+        self.resumeFile = resumeFile
         self.progress = progress
     }
 
-    func run(_ url: URL) async throws {
+    func run(_ url: URL, resuming data: Data?) async throws {
         let session = URLSession(configuration: .default, delegate: self, delegateQueue: nil)
         defer { session.invalidateAndCancel() }
-        let task = session.downloadTask(with: url)
+        let task = data.map { session.downloadTask(withResumeData: $0) } ?? session.downloadTask(with: url)
         // Even after a cancellation, wait until the delegate is done with the file.
         let completion = Task { for try await _ in result.stream {} }
         try await withTaskCancellationHandler {
             task.resume()
             try await completion.value
         } onCancel: {
-            task.cancel()
+            task.cancel { _ in }
         }
         try Task.checkCancellation()
     }
@@ -244,12 +286,13 @@ nonisolated private final class FileDownload: NSObject, URLSessionDownloadDelega
 
     func urlSession(_ session: URLSession, downloadTask: URLSessionDownloadTask, didFinishDownloadingTo location: URL) {
         do {
-            guard (downloadTask.response as? HTTPURLResponse)?.statusCode == 200 else { throw URLError(.badServerResponse) }
+            guard let code = (downloadTask.response as? HTTPURLResponse)?.statusCode, code == 200 || code == 206 else { throw URLError(.badServerResponse) }
             try FileManager.default.moveItem(at: location, to: destination)
         } catch { result.continuation.finish(throwing: error) }
     }
 
     func urlSession(_ session: URLSession, task: URLSessionTask, didCompleteWithError error: Error?) {
+        if let data = (error as NSError?)?.userInfo[NSURLSessionDownloadTaskResumeData] as? Data { try? data.write(to: resumeFile) }
         result.continuation.finish(throwing: error)
     }
 }

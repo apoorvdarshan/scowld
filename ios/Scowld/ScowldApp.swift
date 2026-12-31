@@ -56,6 +56,7 @@ struct ScowldRootView: View {
     @State private var appUpdateState: AppUpdateState = .idle
     @State private var premium = PremiumModel()
     @State private var premiumSheet: PremiumSheet?
+    @State private var justSubscribed = false
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
@@ -66,8 +67,10 @@ struct ScowldRootView: View {
                     if mode == .ownKey, !KeychainManager.exists(key: HostedServiceConfig.selectedProvider().keychainKey) {
                         selectedTab = .settings
                     }
-                    if mode == .premium, !premium.isSubscribed {
+                    if mode == .onDevice, !premium.isSubscribed {
                         premiumSheet = .paywall
+                    } else if mode == .onDevice, !PremiumSetup.shared.isReady {
+                        premiumSheet = .setup
                     }
                 }
             } else {
@@ -75,15 +78,13 @@ struct ScowldRootView: View {
             }
         }
         .environment(premium)
-        .sheet(item: $premiumSheet) { sheet in
+        .sheet(item: $premiumSheet, onDismiss: setUpAfterSubscribing) { sheet in
             switch sheet {
             case .paywall:
-                PremiumPaywallView(onUseOwnKey: useOwnKey)
+                PremiumPaywallView(onUseOwnKey: useOwnKey) { justSubscribed = true }
                     .environment(premium)
-            case .minutes:
-                MinutePacksView()
-                    .environment(premium)
-                    .presentationDetents([.medium, .large])
+            case .setup:
+                PremiumSetupView(isNewForOldPlan: premium.hasRetiredPlan) { selectedTab = .chat }
             }
         }
         .task {
@@ -92,19 +93,49 @@ struct ScowldRootView: View {
                 premiumSheet = sheet
             }
             await premium.load()
+            moveOldPlanToUnlimited()
+            await LiveModelList.checkIfDue()
             await checkForAppUpdateIfNeeded()
         }
         .onChange(of: scenePhase) {
             if scenePhase == .active {
-                Task { await premium.refresh() }
+                Task {
+                    await premium.refresh()
+                    moveOldPlanToUnlimited()
+                    await LiveModelList.checkIfDue()
+                }
             }
         }
     }
 
+    /// A new subscriber goes straight on to the download.
+    private func setUpAfterSubscribing() {
+        guard justSubscribed else { return }
+        justSubscribed = false
+        choose(.onDevice)
+        if !PremiumSetup.shared.isReady { premiumSheet = .setup }
+    }
+
+    /// People with one of the earlier plans get unlimited talking with it. Once, so whoever
+    /// goes back to their online minutes stays there.
+    private func moveOldPlanToUnlimited() {
+        let defaults = UserDefaults.standard
+        guard hasCompletedStartupOnboarding, premium.hasRetiredPlan, LocalFriendSetup.supported,
+              !defaults.bool(forKey: OnlineMinutes.movedKey) else { return }
+        defaults.set(true, forKey: OnlineMinutes.movedKey)
+        guard HostedServiceConfig.liveMode() != .ownKey else { return }
+        choose(.onDevice)
+        if premiumSheet == nil, !PremiumSetup.shared.isReady { premiumSheet = .setup }
+    }
+
+    private func choose(_ mode: LiveMode) {
+        UserDefaults.standard.set(mode.rawValue, forKey: HostedServiceConfig.liveModeDefaultsKey)
+        NotificationCenter.default.post(name: .scowldSettingsChanged, object: nil)
+    }
+
     /// Leaves Premium for the user's own API key and opens Settings to add it.
     private func useOwnKey() {
-        UserDefaults.standard.set(LiveMode.ownKey.rawValue, forKey: HostedServiceConfig.liveModeDefaultsKey)
-        NotificationCenter.default.post(name: .scowldSettingsChanged, object: nil)
+        choose(.ownKey)
         selectedTab = .settings
     }
 
@@ -129,7 +160,7 @@ struct ScowldRootView: View {
             }
             .tag(ScowldTab.pastChats)
 
-            SettingsView(showsDismissControls: false)
+            SettingsView(showsDismissControls: false, openPremium: { premiumSheet = $0 })
                 .tabItem {
                     Label("Settings", systemImage: "gearshape.fill")
                 }
@@ -282,6 +313,12 @@ struct AboutView: View {
                             title: NSLocalizedString("Characters", comment: "Credits row"),
                             subtitle: NSLocalizedString("Sample models by pixiv's VRoid Project", comment: "Who made the characters"),
                             systemImage: "cube.fill"
+                        )
+                        linkRow(
+                            title: NSLocalizedString("Open-source software", comment: "Credits row"),
+                            subtitle: NSLocalizedString("What Scowld Premium is built with", comment: "Credits row"),
+                            systemImage: "shippingbox.fill",
+                            url: URL(string: "https://github.com/apoorvdarshan/scowld#credits")!
                         )
                     }
 

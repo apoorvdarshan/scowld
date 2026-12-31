@@ -20,7 +20,7 @@ final class ScowldUITests: XCTestCase {
     @MainActor
     private func launchApp(onboarded: Bool = true, seedChat: Bool = false) -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchArguments = ["--ui-testing", "--ui-testing-reset", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        app.launchArguments = ["--ui-testing", "--ui-testing-reset", "--premium-device", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
         if onboarded { app.launchArguments.append("--ui-testing-onboarded") }
         if seedChat { app.launchArguments.append("--ui-testing-seed-chat") }
         app.launch()
@@ -151,9 +151,7 @@ final class ScowldUITests: XCTestCase {
         next.tap()
         waitUntil(app.staticTexts["Choose your voice connection"], "hittable == true")
         XCTAssertFalse(next.isEnabled)
-        // Simulators without Apple's speech recognizer don't offer On Device.
-        let onDevice = app.buttons["onboarding.mode.onDevice"].exists
-        app.buttons[onDevice ? "onboarding.mode.onDevice" : "onboarding.mode.ownKey"].tap()
+        app.buttons["onboarding.mode.onDevice"].tap()
         next.tap()
         waitUntil(next, "label BEGINSWITH %@", "Accept to Continue")
         XCTAssertFalse(next.isEnabled, "Continuing requires accepting the Privacy Policy and Terms")
@@ -170,12 +168,13 @@ final class ScowldUITests: XCTestCase {
         waitUntil(next, "enabled == true")
         next.tap()
 
+        XCTAssertTrue(app.staticTexts["premium.title"].waitForExistence(timeout: 20), "Choosing Premium shows the plans")
+        app.buttons["premium.close"].tap()
         XCTAssertTrue(app.tabBars.buttons["Chat"].waitForExistence(timeout: 20))
         relaunchPreservingData(app)
         XCTAssertTrue(app.tabBars.buttons["Chat"].waitForExistence(timeout: 20))
         XCTAssertFalse(app.staticTexts["Welcome to Scowld"].exists, "Onboarding is shown only once")
         openTab("Settings", in: app)
-        if onDevice { XCTAssertTrue(app.buttons["Set up (175 MB)"].waitForExistence(timeout: 5)) }
         let avatar = app.buttons["settings.avatar"]
         reveal(avatar, in: app)
         XCTAssertEqual(avatar.value as? String, "Ciel")
@@ -236,7 +235,7 @@ final class ScowldUITests: XCTestCase {
         let paywall = app.staticTexts["premium.title"]
         XCTAssertTrue(paywall.waitForExistence(timeout: 5), "The mic opens the plans")
         XCTAssertTrue(app.buttons["premium.plan.yearly"].exists)
-        XCTAssertTrue(app.buttons["premium.plan.weekly"].exists)
+        XCTAssertTrue(app.buttons["premium.plan.monthly"].exists)
         XCTAssertEqual(app.buttons["premium.subscribe"].label, "Subscribe")
         XCTAssertTrue(app.buttons["premium.plan.yearly"].label.contains("Best value"))
         XCTAssertFalse(app.staticTexts["3-day free trial"].exists)
@@ -277,31 +276,32 @@ final class ScowldUITests: XCTestCase {
     }
 
     @MainActor
-    func testPremiumSettingsShowThePlanAndOpenThePlans() throws {
+    func testPremiumSettingsOpenThePlansThenTheSetup() throws {
         let app = launchApp()
         openTab("Settings", in: app)
-        let status = app.descendants(matching: .any)["settings.premium.status"]
-        reveal(status, in: app)
-        XCTAssertTrue(status.label.hasPrefix("No plan yet"))
-        XCTAssertTrue(app.buttons["settings.premium.voice"].exists)
-        XCTAssertEqual(app.buttons["settings.premium.voice"].value as? String, "Leda - Youthful")
         XCTAssertFalse(app.buttons["settings.ai.provider"].exists, "Premium has no provider or key to set")
         XCTAssertFalse(app.secureTextFields["settings.ai.apiKey"].exists)
-
-        let minutes = app.buttons["settings.premium.minutes"]
-        reveal(minutes, in: app)
-        minutes.tap()
-        XCTAssertTrue(app.buttons["premium.pack.20"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.buttons["premium.pack.150"].exists)
-        app.buttons["Done"].tap()
-
+        XCTAssertFalse(app.buttons["settings.ai.mode.premium"].exists, "Online minutes are only for people who have some")
         let plans = app.buttons["settings.premium.plans"]
         reveal(plans, in: app)
-        XCTAssertTrue(plans.label.contains("Weekly or yearly plans"))
         plans.tap()
         XCTAssertTrue(app.staticTexts["premium.title"].waitForExistence(timeout: 5))
         app.buttons["premium.close"].tap()
         waitUntil(app.staticTexts["premium.title"], "exists == false")
+
+        app.terminate()
+        app.launchArguments.append("--premium-plan")
+        app.launch()
+        let hint = app.buttons["chat.status"]
+        XCTAssertTrue(hint.waitForExistence(timeout: 20))
+        XCTAssertEqual(hint.label, "Finish setting up Bella")
+        hint.tap()
+        XCTAssertTrue(app.buttons["setup.download"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["setup.download"].label.contains("175 MB"))
+        app.buttons["setup.close"].tap()
+        openTab("Settings", in: app)
+        let setup = app.buttons["settings.premium.setup"]
+        reveal(setup, in: app)
     }
 
     @MainActor
@@ -419,7 +419,7 @@ final class ScowldUITests: XCTestCase {
         let camera = app.switches["settings.camera"].firstMatch
         reveal(camera, in: app)
         XCTAssertEqual(camera.value as? String, "0")
-        let premium = app.buttons["settings.ai.mode.premium"]
+        let premium = app.buttons["settings.ai.mode.onDevice"]
         app.swipeDown()
         app.swipeDown()
         premium.tap()

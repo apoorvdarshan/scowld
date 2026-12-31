@@ -171,7 +171,7 @@ so they render it in software: with it loaded, every UI query took 10–60 secon
 and an app relaunch timed out. The unit and companion tests cover it instead.
 
 For screenshots, a Debug simulator build also accepts `--preview-tab
-chat|chats|settings|about|paywall|minutes`, which opens that tab (or the Premium
+chat|chats|settings|about|paywall|setup`, which opens that tab (or the Premium
 plans or minute packs screen) at launch with the companion loaded and without
 prompting for microphone or speech-recognition permission.
 

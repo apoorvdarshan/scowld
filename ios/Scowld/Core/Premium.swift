@@ -7,41 +7,35 @@ private let logger = Logger(subsystem: "com.apoorvdarshan.Scowld", category: "Pr
 
 // MARK: - Catalog
 
-/// Scowld Premium plans: talk without an API key. Scowld's server
-/// (web/src/premium.js) holds the same minutes and decides what each plan allows.
+/// Scowld Premium plans: unlimited talking, with everything running on the device.
 nonisolated enum PremiumPlan: String, CaseIterable, Identifiable, Sendable {
     case yearly
-    case weekly
+    case monthly
 
     var id: String { rawValue }
 
     var productID: String {
         switch self {
-        case .yearly: "com.apoorvdarshan.Scowld.premium.yearly"
-        case .weekly: "com.apoorvdarshan.Scowld.premium.weekly"
+        case .yearly: "com.apoorvdarshan.Scowld.unlimited.yearly"
+        case .monthly: "com.apoorvdarshan.Scowld.unlimited.monthly"
         }
     }
 
-    /// Minutes included each month (yearly) or each week (weekly).
-    var minutes: Int {
-        switch self {
-        case .yearly: 50
-        case .weekly: 20
-        }
-    }
+    /// The plans sold up to 2.2.0, which came with online minutes. No longer offered; whoever
+    /// has one gets everything Premium has now, and keeps the minutes until the plan ends.
+    static let retiredProductIDs: Set = [
+        "com.apoorvdarshan.Scowld.premium.yearly",
+        "com.apoorvdarshan.Scowld.premium.weekly",
+    ]
 }
 
-/// Extra minutes bought once. They never expire and are used after a plan's minutes.
-nonisolated struct MinutePack: Identifiable, Equatable, Sendable {
-    let productID: String
-    let minutes: Int
-    var id: String { productID }
+/// Conversations through Scowld's server (web/src/premium.js), paid for in minutes up to
+/// 2.2.0. Only people who still have minutes, or a plan that brings more, see them.
+nonisolated enum OnlineMinutes {
+    static let availableKey = "online_minutes_available"
+    static let movedKey = "online_minutes_moved_to_unlimited"
 
-    static let all: [MinutePack] = [
-        MinutePack(productID: "com.apoorvdarshan.Scowld.minutes.20", minutes: 20),
-        MinutePack(productID: "com.apoorvdarshan.Scowld.minutes.60", minutes: 60),
-        MinutePack(productID: "com.apoorvdarshan.Scowld.minutes.150", minutes: 150),
-    ]
+    static var available: Bool { UserDefaults.standard.bool(forKey: availableKey) }
 }
 
 /// The RevenueCat app user ID that identifies the app to Scowld's server, or nil
@@ -53,17 +47,21 @@ nonisolated enum PremiumIdentity {
     }
 }
 
-/// How live conversations connect: through Scowld Premium, or straight to a
-/// provider with the user's own API key.
+/// How live conversations run: on the device with Scowld Premium, straight to a provider
+/// with the user's own API key, or on the online minutes sold before.
 nonisolated enum LiveMode: String, CaseIterable, Sendable {
-    case premium
-    case ownKey
+    /// Scowld Premium.
     case onDevice
+    case ownKey
+    /// The earlier Premium's minutes. The name stays because it's saved on people's phones.
+    case premium
 
-    /// On Device needs iOS 26 and a phone that runs Apple's speech recognizer.
-    static var offered: [LiveMode] { LocalFriendSetup.supported ? allCases : [.premium, .ownKey] }
+    /// What can be chosen here. Premium needs a device that can run it.
+    static var offered: [LiveMode] {
+        (LocalFriendSetup.supported ? [.onDevice, .ownKey] : [.ownKey]) + (OnlineMinutes.available ? [.premium] : [])
+    }
 
-    /// Who speaks in this mode. Premium is Gemini Live through Scowld's relay.
+    /// Who speaks in this mode. Online minutes are Gemini Live through Scowld's relay.
     func provider(ownKey: AIProvider) -> AIProvider {
         switch self {
         case .premium: .gemini
@@ -143,7 +141,8 @@ nonisolated protocol PremiumStore: Sendable {
     func products(_ productIDs: [String]) async -> [PremiumProduct]
     func purchase(_ productID: String) async throws -> TipPurchaseOutcome
     func restore() async throws
-    func activeSubscriptions() async -> Set<String>
+    /// `nil` when it couldn't be found out, which doesn't mean a plan has ended.
+    func activeSubscriptions() async -> Set<String>?
     func showManageSubscriptions() async
 }
 
@@ -190,8 +189,8 @@ actor RevenueCatPremiumStore: PremiumStore {
         _ = try await Purchases.shared.restorePurchases()
     }
 
-    func activeSubscriptions() async -> Set<String> {
-        guard Purchases.isConfigured, let info = try? await Purchases.shared.customerInfo() else { return [] }
+    func activeSubscriptions() async -> Set<String>? {
+        guard Purchases.isConfigured, let info = try? await Purchases.shared.customerInfo() else { return nil }
         return info.activeSubscriptions
     }
 
@@ -210,7 +209,7 @@ nonisolated enum PremiumError: LocalizedError {
 
 // MARK: - Model
 
-/// Plans, prices and minutes left for the paywall, Settings and the Chat screen.
+/// Plans, prices and earlier minutes for the paywall, Settings and the Chat screen.
 @MainActor
 @Observable
 final class PremiumModel {
@@ -226,6 +225,9 @@ final class PremiumModel {
     private(set) var activeSubscriptions: Set<String> = []
     private(set) var balance: PremiumBalance?
     private(set) var userID: String?
+    /// Whether the store has said which plans are active, so nobody is asked to buy before that.
+    private(set) var isLoaded = false
+    private(set) var isUnlockedForTesting = PremiumModel.isTestInstall && UserDefaults.standard.bool(forKey: PremiumModel.testUnlockKey)
     var status: Status = .idle
 
     /// `nil` while tests run, so nothing reaches the store or the server.
@@ -244,9 +246,21 @@ final class PremiumModel {
         self.fetchBalance = fetchBalance
     }
 
-    var isSubscribed: Bool {
-        !activeSubscriptions.isDisjoint(with: PremiumPlan.allCases.map(\.productID))
+    /// Installed straight from Xcode, before the plans exist in the App Store. Apps from the
+    /// App Store and TestFlight never carry this file.
+    static let isTestInstall = Bundle.main.url(forResource: "embedded", withExtension: "mobileprovision") != nil
+    static let testUnlockKey = "premium_unlocked_for_testing"
+
+    /// Lets a test install go through the purchase without a store.
+    func unlockForTesting(_ unlocked: Bool) {
+        guard Self.isTestInstall else { return }
+        UserDefaults.standard.set(unlocked, forKey: Self.testUnlockKey)
+        isUnlockedForTesting = unlocked
     }
+
+    var isSubscribed: Bool { isUnlockedForTesting || ScowldTestEnvironment.actsAsSubscribed || activePlan != nil || hasRetiredPlan }
+
+    var hasRetiredPlan: Bool { !activeSubscriptions.isDisjoint(with: PremiumPlan.retiredProductIDs) }
 
     var activePlan: PremiumPlan? {
         PremiumPlan.allCases.first { activeSubscriptions.contains($0.productID) }
@@ -259,27 +273,33 @@ final class PremiumModel {
         }
     }
 
-    /// Whether a Premium conversation can start: unknown counts as yes, so the
+    /// Whether a conversation on online minutes can start: unknown counts as yes, so the
     /// server (which knows best) answers when the balance couldn't be loaded.
-    var canTalk: Bool {
-        balance?.canTalk ?? isSubscribed
+    var canTalkOnline: Bool {
+        balance?.canTalk ?? OnlineMinutes.available
     }
 
     func load() async {
         guard let store else { return }
+        // Plans first: they're known without a connection, the prices aren't.
+        await refreshSubscriptions()
         if products.isEmpty {
-            let ids = PremiumPlan.allCases.map(\.productID) + MinutePack.all.map(\.productID)
-            let fetched = await store.products(ids)
+            let fetched = await store.products(PremiumPlan.allCases.map(\.productID))
             products = Dictionary(fetched.map { ($0.productID, $0) }, uniquingKeysWith: { first, _ in first })
         }
-        await refresh()
+        await refreshBalance()
     }
 
     /// Reloads the active subscriptions and the minutes left.
     func refresh() async {
-        guard let store else { return }
-        activeSubscriptions = await store.activeSubscriptions()
+        await refreshSubscriptions()
         await refreshBalance()
+    }
+
+    private func refreshSubscriptions() async {
+        guard let store, let active = await store.activeSubscriptions() else { return }
+        activeSubscriptions = active
+        isLoaded = true
     }
 
     func refreshBalance() async {
@@ -289,13 +309,19 @@ final class PremiumModel {
         }
         guard let userID else { return }
         do {
-            balance = try await fetchBalance(userID)
+            let balance = try await fetchBalance(userID)
+            self.balance = balance
+            let available = balance.canTalk || balance.plan != nil
+            if available != OnlineMinutes.available {
+                UserDefaults.standard.set(available, forKey: OnlineMinutes.availableKey)
+                NotificationCenter.default.post(name: .scowldSettingsChanged, object: nil)
+            }
         } catch {
             logger.error("[Premium] Couldn't load the balance: \(error.localizedDescription, privacy: .public)")
         }
     }
 
-    /// Buys a plan or a minute pack. Returns true once the purchase went through.
+    /// Buys a plan. Returns true once the purchase went through.
     @discardableResult
     func purchase(_ productID: String) async -> Bool {
         guard let store, products[productID] != nil, !isBusy else { return false }

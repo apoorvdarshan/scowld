@@ -12,8 +12,9 @@ import UIKit
     nonisolated static let readyKey = "local_friend_ready"
 
     nonisolated static var supported: Bool {
-        guard #available(iOS 26.0, *) else { return false }
-        return SpeechTranscriber.isAvailable
+        if ScowldTestEnvironment.actsAsPremiumDevice { return true }
+        guard #available(iOS 26.0, *), SpeechTranscriber.isAvailable else { return false }
+        return SystemLanguageModel.default.availability != .unavailable(.deviceNotEligible)
     }
 
     /// Frees the 1.27 GB of LFM3, the on-device model up to 2.2.0.
@@ -28,12 +29,12 @@ import UIKit
     private(set) var fraction = 0.0
     private(set) var error: String?
 
-    func start() {
-        guard !isWorking, !ready, #available(iOS 26.0, *) else { return }
+    @discardableResult func start() -> Task<Void, Never>? {
+        guard !isWorking, !ready, #available(iOS 26.0, *) else { return nil }
         isWorking = true
         fraction = 0
         error = nil
-        Task {
+        return Task {
             do {
                 try Self.checkModel()
                 let transcriber = SpeechTranscriber(
@@ -69,11 +70,11 @@ import UIKit
         switch SystemLanguageModel.default.availability {
         case .available: return
         case .unavailable(.appleIntelligenceNotEnabled):
-            throw LiveSocketError.closed("Turn on Apple Intelligence in iPhone Settings first.")
+            throw LiveSocketError.closed("Turn on Apple Intelligence in iPhone Settings, then try again.")
         case .unavailable(.modelNotReady):
-            throw LiveSocketError.closed("Apple Intelligence is still downloading. Try again in a while.")
+            throw LiveSocketError.closed("Your iPhone is still getting Apple Intelligence ready. Try again in a while.")
         case .unavailable:
-            throw LiveSocketError.closed("This device can't run Apple Intelligence.")
+            throw LiveSocketError.closed("Scowld Premium needs a device with Apple Intelligence.")
         }
     }
 
@@ -105,12 +106,12 @@ import UIKit
         NotificationCenter.default.post(name: .scowldSettingsChanged, object: nil)
     }
 
-    func start() {
-        guard task == nil, !installed, #available(iOS 26.0, *) else { return }
+    @discardableResult func start() -> Task<Void, Never>? {
+        guard task == nil, !installed, #available(iOS 26.0, *) else { return task }
         let free = (try? URL.applicationSupportDirectory.resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey]).volumeAvailableCapacityForImportantUsage) ?? .max
         guard free > GemmaFile.bytes + 2_000_000_000 else {
-            error = "Free up about 5 GB on this iPhone first."
-            return
+            error = "Free up about 5 GB of storage first."
+            return nil
         }
         error = nil
         fraction = 0
@@ -118,7 +119,10 @@ import UIKit
         task = Task {
             do {
                 try await GemmaFile.download { fraction in
-                    Task { @MainActor in self.fraction = fraction }
+                    Task { @MainActor in
+                        // Once per percent, so Settings isn't redrawn thousands of times.
+                        if abs(fraction - self.fraction) >= 0.01 || fraction == 1 { self.fraction = fraction }
+                    }
                 }
                 isPreparing = true
                 _ = try await GemmaEngine.shared.ready()
@@ -133,6 +137,7 @@ import UIKit
             UIApplication.shared.isIdleTimerDisabled = false
             task = nil
         }
+        return task
     }
 
     func cancel() { task?.cancel() }
@@ -172,14 +177,14 @@ import UIKit
         NotificationCenter.default.post(name: .scowldSettingsChanged, object: nil)
     }
 
-    func start() {
+    @discardableResult func start() -> Task<Void, Never>? {
         let language = chosen
-        guard !isWorking, !language.hasVoice, #available(iOS 26.0, *) else { return }
+        guard !isWorking, !language.hasVoice, #available(iOS 26.0, *) else { return nil }
         isWorking = true
         fraction = 0
         error = nil
         UIApplication.shared.isIdleTimerDisabled = true
-        Task {
+        return Task {
             do {
                 let transcriber = SpeechTranscriber(
                     locale: await language.locale(), transcriptionOptions: [],
@@ -211,6 +216,118 @@ import UIKit
             await WorldVoice.shared.forget()
             try? FileManager.default.removeItem(at: WorldVoice.directory)
         }
+    }
+}
+
+/// Everything Premium downloads, as one thing: her voice, the chosen language and, when
+/// it's wanted, the smarter replies.
+@MainActor @Observable final class PremiumSetup {
+    static let shared = PremiumSetup()
+
+    enum Part: CaseIterable {
+        case voice, language, smarter
+
+        var megabytes: Double {
+            switch self {
+            case .voice: 175
+            case .language: 211
+            case .smarter: 2_482
+            }
+        }
+    }
+
+    private(set) var parts: [Part] = []
+    private(set) var current: Part?
+    private(set) var error: String?
+    private var task: Task<Void, Never>?
+
+    var isWorking: Bool { current != nil }
+    /// She can talk once the first part is there; the rest makes her better.
+    var isReady: Bool { LocalFriendSetup.shared.ready }
+    static var canBeSmarter: Bool { LocalBrain.offered.contains(.gemma) }
+
+    /// What's still missing.
+    func missing(smarter: Bool) -> [Part] {
+        let language = LocalLanguageSetup.shared
+        return Part.allCases.filter {
+            switch $0 {
+            case .voice: !LocalFriendSetup.shared.ready
+            case .language: !language.hasVoice
+            case .smarter: Self.canBeSmarter && (smarter || language.chosen.needsGemma) && !GemmaSetup.shared.installed
+            }
+        }
+    }
+
+    static func size(_ parts: [Part]) -> String {
+        Int64(parts.reduce(0) { $0 + $1.megabytes } * 1_000_000).formatted(.byteCount(style: .file))
+    }
+
+    var fraction: Double {
+        guard let current, let index = parts.firstIndex(of: current) else { return isReady ? 1 : 0 }
+        let done = parts[..<index].reduce(0) { $0 + $1.megabytes }
+        return min(1, (done + current.megabytes * partFraction) / parts.reduce(0) { $0 + $1.megabytes })
+    }
+
+    /// The download of this part is over and the device is preparing it.
+    var isFinishing: Bool { current != nil && partFraction > 0.99 }
+
+    private var partFraction: Double {
+        switch current {
+        case .voice: LocalFriendSetup.shared.fraction
+        case .language: LocalLanguageSetup.shared.fraction
+        case .smarter: GemmaSetup.shared.fraction
+        case nil: 0
+        }
+    }
+
+    func start(smarter: Bool) {
+        guard task == nil else { return }
+        parts = missing(smarter: smarter)
+        error = nil
+        guard let first = parts.first else { return }
+        current = first
+        task = Task {
+            for part in parts {
+                current = part
+                UIApplication.shared.isIdleTimerDisabled = true
+                switch part {
+                case .voice:
+                    await LocalFriendSetup.shared.start()?.value
+                    error = LocalFriendSetup.shared.error
+                case .language:
+                    await LocalLanguageSetup.shared.start()?.value
+                    error = LocalLanguageSetup.shared.error
+                case .smarter:
+                    await GemmaSetup.shared.start()?.value
+                    error = GemmaSetup.shared.error
+                }
+                if error != nil || Task.isCancelled || missing(smarter: smarter).contains(part) { break }
+            }
+            UIApplication.shared.isIdleTimerDisabled = false
+            current = nil
+            task = nil
+            NotificationCenter.default.post(name: .scowldSettingsChanged, object: nil)
+        }
+    }
+
+    /// Only the big download can be stopped; the others are over quickly.
+    var canCancel: Bool { current == .smarter && !GemmaSetup.shared.isPreparing }
+    func cancel() { GemmaSetup.shared.cancel() }
+
+    func remove() {
+        guard task == nil else { return }
+        GemmaSetup.shared.remove()
+        LocalLanguageSetup.shared.remove()
+        LocalFriendSetup.shared.remove()
+        NotificationCenter.default.post(name: .scowldSettingsChanged, object: nil)
+    }
+
+    /// Starts with the phone's language when she can speak it.
+    func suggestLanguage() {
+        guard !isReady, !isWorking, UserDefaults.standard.string(forKey: LocalLanguage.defaultsKey) == nil,
+              let code = Locale.preferredLanguages.first.flatMap({ Locale(identifier: $0).language.languageCode?.identifier }),
+              let language = LocalLanguage.offered.first(where: { $0.code == code }) else { return }
+        LocalLanguageSetup.shared.choose(language)
     }
 }
 

@@ -38,7 +38,7 @@ struct HomeView: View {
     @State private var showHomeTips = false
     @State private var hasProviderKey = true
     @State private var selectedProvider = AIProvider.gemini
-    @State private var liveMode = LiveMode.premium
+    @State private var liveMode = LiveMode.onDevice
     @AppStorage(LiveCamera.enabledKey) private var cameraOn = false
     @AppStorage("show_ai_caption") private var showAICaption = false
     @AppStorage("hands_free_mode_enabled") private var handsFreeModeEnabled = true
@@ -165,7 +165,7 @@ struct HomeView: View {
             // Out of minutes mid-conversation: offer more right away.
             if live.ranOutOfMinutes {
                 live.ranOutOfMinutes = false
-                openPremium(premium.isSubscribed ? .minutes : .paywall)
+                if LocalFriendSetup.supported { openPremium(premium.isSubscribed ? .setup : .paywall) }
             }
         }
         .onChange(of: supportsCamera) { updateCamera() }
@@ -297,14 +297,29 @@ struct HomeView: View {
         var action: StatusAction?
     }
 
-    /// What a Premium user needs before talking: a plan, or more minutes.
+    /// What's needed before talking with Premium: a plan, or the download.
     private var premiumNeed: (text: String, sheet: PremiumSheet)? {
-        guard liveMode == .premium, !premium.canTalk else { return nil }
         let name = CharacterPack.resolveCharacterName()
-        if premium.isSubscribed || premium.balance?.plan != nil {
-            return (NSLocalizedString("You're out of minutes. Get more to keep talking.", comment: "Premium minutes ran out"), .minutes)
+        switch liveMode {
+        case .ownKey:
+            return nil
+        case .premium:
+            guard !premium.canTalkOnline, LocalFriendSetup.supported else { return nil }
+            return (NSLocalizedString("You're out of online minutes. Talk without limits instead.", comment: "Online minutes ran out"), premium.isSubscribed ? .setup : .paywall)
+        case .onDevice:
+            let setup = PremiumSetup.shared
+            if premium.isSubscribed {
+                if setup.isReady { return nil }
+                if setup.isWorking {
+                    let percent = setup.fraction.formatted(.percent.precision(.fractionLength(0)))
+                    return (String.localizedStringWithFormat(NSLocalizedString("Getting %1$@ ready… %2$@", comment: "Name, percent"), name, percent), .setup)
+                }
+                return (String.localizedStringWithFormat(NSLocalizedString("Finish setting up %@", comment: "Premium needs its download"), name), .setup)
+            }
+            // Until the store answers, someone who already pays isn't asked to.
+            guard premium.isLoaded || ScowldTestEnvironment.isRunningTests || PremiumModel.isTestInstall else { return nil }
+            return (String.localizedStringWithFormat(NSLocalizedString("Start Scowld Premium to talk to %@.", comment: "Premium needed"), name), .paywall)
         }
-        return (String.localizedStringWithFormat(NSLocalizedString("Start Scowld Premium to talk to %@.", comment: "Premium needed"), name), .paywall)
     }
 
     private var liveStatus: LiveStatus? {
@@ -319,12 +334,9 @@ struct HomeView: View {
         }
         switch live.phase {
         case .idle:
-            if liveMode == .premium {
+            if liveMode != .ownKey {
                 guard let need = premiumNeed else { return nil }
-                return LiveStatus(icon: "sparkles", text: need.text, isError: false, isBusy: false, action: .premium(need.sheet))
-            }
-            if liveMode == .onDevice {
-                return LocalFriendSetup.shared.ready ? nil : LiveStatus(icon: "arrow.down.circle", text: "Set up Scowld Local in Settings", isError: false, isBusy: false, action: .settings)
+                return LiveStatus(icon: need.sheet == .setup ? "arrow.down.circle.fill" : "sparkles", text: need.text, isError: false, isBusy: false, action: .premium(need.sheet))
             }
             // Until a key is saved, say so up front and link to Settings.
             guard !hasProviderKey else { return nil }
@@ -444,6 +456,14 @@ struct HomeView: View {
         if let need = premiumNeed {
             InteractionFeedback.tap()
             openPremium(need.sheet)
+            return
+        }
+        // The store hasn't said yet whether there's a plan: ask it again.
+        if liveMode == .onDevice, !premium.isSubscribed {
+            Task {
+                await premium.refresh()
+                if premium.isSubscribed { toggleLiveConversation() } else { openPremium(.paywall) }
+            }
             return
         }
         guard !ScowldTestEnvironment.isRunningTests else { return }

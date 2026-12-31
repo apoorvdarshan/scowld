@@ -177,3 +177,40 @@ final class VoicePreviewerTests: XCTestCase {
         XCTAssertTrue(audio()?.isStopped == true)
     }
 }
+
+// MARK: - Model lists from the website
+
+final class LiveModelListTests: XCTestCase {
+    private func list(_ providers: String, revision: Int = .max) -> LiveModelList? {
+        LiveModelList.usable(Data(#"{"revision":\#(revision),"providers":{\#(providers)}}"#.utf8))
+    }
+
+    func testTheWebsiteOffersTheSameModelsAsTheApp() throws {
+        let file = URL(filePath: #filePath).deletingLastPathComponent().appending(path: "../../web/public/ai-models/v1.json")
+        let data = try Data(contentsOf: file)
+        let website = try XCTUnwrap(LiveModelList.usable(data, newerThan: 0))
+        XCTAssertEqual(website.revision, LiveModelList.builtInRevision)
+        XCTAssertNil(LiveModelList.usable(data), "The same edition changes nothing")
+        XCTAssertEqual(Set(website.providers.keys), Set(AIProvider.allCases.filter { $0 != .local }.map(\.rawValue)))
+        for provider in AIProvider.allCases where provider != .local {
+            XCTAssertEqual(website.providers[provider.rawValue]?.models, provider.builtInModels)
+            XCTAssertEqual(website.providers[provider.rawValue]?.retired ?? [:], provider.builtInRetiredModels)
+        }
+    }
+
+    func testANewerListIsRead() {
+        let new = list(#""openai":{"models":["gpt-realtime-3"],"retired":{"gpt-realtime-2.1":"gpt-realtime-3"}},"later":{"models":["x"]}"#)
+        XCTAssertEqual(new?.providers["openai"]?.models, ["gpt-realtime-3"])
+        XCTAssertNil(list(#""openai":{"models":["gpt-realtime-3"]}"#, revision: LiveModelList.builtInRevision))
+    }
+
+    func testOneBadPartRejectsTheWholeList() {
+        for entry in [
+            #"{"models":[]}"#, #"{"models":["a b"]}"#, #"{"models":["../a"]}"#, #"{"models":["a","a"]}"#, #"{"models":"a"}"#,
+            #"{"models":["a"],"retired":{"b":"c"}}"#, #"{"models":["a"],"retired":{"a":"a"}}"#,
+        ] {
+            XCTAssertNil(list(#""gemini":{"models":["good"]},"openai":\#(entry)"#), entry)
+        }
+        XCTAssertNil(LiveModelList.usable(Data("<html>".utf8)))
+    }
+}

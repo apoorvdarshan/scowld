@@ -9,10 +9,9 @@ final class PremiumTests: XCTestCase {
         var userID: String? = "$RCAnonymousID:0123456789abcdef0123456789abcdef"
         var available: [PremiumProduct] = [
             PremiumProduct(productID: PremiumPlan.yearly.productID, localizedPrice: "$99.99", localizedMonthlyPrice: "$8.33"),
-            PremiumProduct(productID: PremiumPlan.weekly.productID, localizedPrice: "$6.99", localizedMonthlyPrice: nil),
-            PremiumProduct(productID: MinutePack.all[0].productID, localizedPrice: "$6.99", localizedMonthlyPrice: nil),
+            PremiumProduct(productID: PremiumPlan.monthly.productID, localizedPrice: "$9.99", localizedMonthlyPrice: nil),
         ]
-        var subscriptions: Set<String> = []
+        var subscriptions: Set<String>? = []
         var outcome: Result<TipPurchaseOutcome, Error> = .success(.completed)
         var subscribesOnPurchase: String?
         var restored = false
@@ -25,11 +24,11 @@ final class PremiumTests: XCTestCase {
         func purchase(_ productID: String) async throws -> TipPurchaseOutcome {
             purchased.append(productID)
             let result = try outcome.get()
-            if result == .completed, let subscribesOnPurchase { subscriptions.insert(subscribesOnPurchase) }
+            if result == .completed, let subscribesOnPurchase { subscriptions?.insert(subscribesOnPurchase) }
             return result
         }
         func restore() async throws { restored = true }
-        func activeSubscriptions() async -> Set<String> { subscriptions }
+        func activeSubscriptions() async -> Set<String>? { subscriptions }
         func showManageSubscriptions() async {}
     }
 
@@ -41,55 +40,82 @@ final class PremiumTests: XCTestCase {
         PremiumBalance(plan: plan, planMinutes: 50, planSecondsLeft: planLeft, planRenewsAt: nil, packSecondsLeft: packLeft)
     }
 
-    func testLoadingReadsPricesSubscriptionsAndMinutesLeft() async {
+    private func cleanDefaults() {
+        let defaults = DefaultsSnapshot()
+        defaults.clear()
+        addTeardownBlock { defaults.restore() }
+    }
+
+    func testLoadingReadsPricesAndThePlan() async {
+        cleanDefaults()
         let store = FakeStore()
-        store.subscriptions = [PremiumPlan.weekly.productID]
-        var askedFor: [String] = []
-        let model = PremiumModel(store: store) { userID in
-            askedFor.append(userID)
-            return self.balance(plan: "weekly", planLeft: 600, packLeft: 120)
-        }
+        let model = PremiumModel(store: store) { _ in self.balance(plan: nil, planLeft: 0) }
+        XCTAssertFalse(model.isLoaded)
         await model.load()
+        XCTAssertTrue(model.isLoaded)
+        XCTAssertFalse(model.isSubscribed)
+        XCTAssertFalse(OnlineMinutes.available, "New people never see online minutes")
+
+        store.subscribesOnPurchase = PremiumPlan.monthly.productID
+        let bought = await model.purchase(PremiumPlan.monthly.productID)
+        XCTAssertTrue(bought)
         XCTAssertEqual(model.products[PremiumPlan.yearly.productID]?.localizedPrice, "$99.99")
         XCTAssertTrue(model.isSubscribed)
-        XCTAssertEqual(model.activePlan, .weekly)
-        XCTAssertEqual(model.balance?.minutesLeft, 12)
-        XCTAssertTrue(model.canTalk)
-        XCTAssertEqual(askedFor, [store.userID!])
+        XCTAssertEqual(model.activePlan, .monthly)
+        XCTAssertFalse(model.hasRetiredPlan)
     }
 
-    func testCanTalkFollowsTheServerOrElseTheSubscription() async {
-        let store = FakeStore()
-        var serverBalance: PremiumBalance?
-        let model = PremiumModel(store: store) { _ in
-            guard let serverBalance else { throw URLError(.notConnectedToInternet) }
-            return serverBalance
+    func testEarlierPlansGetPremiumAndKeepTheirMinutes() async {
+        for productID in ["com.apoorvdarshan.Scowld.premium.yearly", "com.apoorvdarshan.Scowld.premium.weekly"] {
+            cleanDefaults()
+            let store = FakeStore()
+            store.subscriptions = [productID]
+            var askedFor: [String] = []
+            let model = PremiumModel(store: store) { userID in
+                askedFor.append(userID)
+                return self.balance(plan: "yearly", planLeft: 600, packLeft: 120)
+            }
+            await model.load()
+            XCTAssertTrue(model.isSubscribed)
+            XCTAssertTrue(model.hasRetiredPlan)
+            XCTAssertNil(model.activePlan)
+            XCTAssertEqual(model.balance?.minutesLeft, 12)
+            XCTAssertTrue(model.canTalkOnline)
+            XCTAssertTrue(LiveMode.offered.contains(.premium))
+            XCTAssertEqual(askedFor, [store.userID!])
         }
-        await model.load()
-        XCTAssertNil(model.balance)
-        XCTAssertFalse(model.canTalk, "No plan and no balance")
+    }
 
+    func testOnlineMinutesDisappearWhenTheyAreUsedUp() async {
+        cleanDefaults()
+        var left = 600
+        let model = PremiumModel(store: FakeStore()) { _ in self.balance(plan: nil, planLeft: 0, packLeft: left) }
+        await model.load()
+        XCTAssertFalse(model.isSubscribed, "Extra minutes alone aren't a plan")
+        XCTAssertTrue(LiveMode.offered.contains(.premium))
+        left = 0
+        await model.refresh()
+        XCTAssertFalse(model.canTalkOnline)
+        XCTAssertFalse(LiveMode.offered.contains(.premium))
+    }
+
+    func testAStoreThatDoesNotAnswerNeverEndsAPlan() async {
+        cleanDefaults()
+        let store = FakeStore()
+        store.subscriptions = nil
+        let model = PremiumModel(store: store) { _ in throw URLError(.notConnectedToInternet) }
+        await model.load()
+        XCTAssertFalse(model.isLoaded)
+        XCTAssertFalse(model.isSubscribed)
         store.subscriptions = [PremiumPlan.yearly.productID]
         await model.refresh()
-        XCTAssertTrue(model.canTalk, "A subscriber can try while the balance is unknown; the server decides")
-
-        serverBalance = balance(plan: "yearly", planLeft: 0)
-        await model.refresh()
-        XCTAssertFalse(model.canTalk, "Out of minutes")
-    }
-
-    func testExistingTrialEntitlementRemainsUsableAfterPurchaseRefresh() async {
-        let store = FakeStore()
-        store.subscribesOnPurchase = PremiumPlan.yearly.productID
-        let model = PremiumModel(store: store) { _ in self.balance(plan: "trial", planLeft: 600) }
-        await model.load()
-        XCTAssertFalse(model.isSubscribed)
-
-        let bought = await model.purchase(PremiumPlan.yearly.productID)
-        XCTAssertTrue(bought)
-        XCTAssertEqual(model.status, .idle)
         XCTAssertTrue(model.isSubscribed)
-        XCTAssertEqual(model.balance?.plan, "trial")
+        store.subscriptions = nil
+        await model.refresh()
+        XCTAssertTrue(model.isSubscribed)
+        store.subscriptions = []
+        await model.refresh()
+        XCTAssertFalse(model.isSubscribed, "The store says it ended")
     }
 
     func testCancelledPendingAndFailedPurchases() async {
@@ -98,22 +124,22 @@ final class PremiumTests: XCTestCase {
         await model.load()
 
         store.outcome = .success(.cancelled)
-        var bought = await model.purchase(PremiumPlan.weekly.productID)
+        var bought = await model.purchase(PremiumPlan.monthly.productID)
         XCTAssertFalse(bought)
         XCTAssertEqual(model.status, .idle)
 
         store.outcome = .success(.pending)
-        bought = await model.purchase(PremiumPlan.weekly.productID)
+        bought = await model.purchase(PremiumPlan.monthly.productID)
         XCTAssertFalse(bought)
         XCTAssertEqual(model.status, .pending)
 
         store.outcome = .failure(Failure())
-        bought = await model.purchase(PremiumPlan.weekly.productID)
+        bought = await model.purchase(PremiumPlan.monthly.productID)
         XCTAssertFalse(bought)
         XCTAssertEqual(model.status, .failed("The store is down."))
 
         // A product the store didn't return can't be bought.
-        bought = await model.purchase(MinutePack.all[2].productID)
+        bought = await model.purchase("com.apoorvdarshan.Scowld.minutes.150")
         XCTAssertFalse(bought)
         XCTAssertEqual(store.purchased.count, 3)
     }
@@ -177,30 +203,23 @@ final class PremiumTests: XCTestCase {
     // MARK: Connection
 
     func testNewUsersStartWithPremiumAndKeyHoldersKeepTheirKey() {
-        let defaults = DefaultsSnapshot()
-        defaults.clear()
-        addTeardownBlock { defaults.restore() }
-
-        XCTAssertEqual(HostedServiceConfig.liveMode(hasSavedKey: { _ in false }), .premium)
+        cleanDefaults()
+        // Where Premium can't run, an own key is what's left.
+        let first: LiveMode = LocalFriendSetup.supported ? .onDevice : .ownKey
+        XCTAssertEqual(HostedServiceConfig.liveMode(hasSavedKey: { _ in false }), first)
         XCTAssertEqual(HostedServiceConfig.liveMode(hasSavedKey: { $0 == .xai }), .ownKey)
 
         UserDefaults.standard.set(LiveMode.premium.rawValue, forKey: HostedServiceConfig.liveModeDefaultsKey)
-        XCTAssertEqual(HostedServiceConfig.liveMode(hasSavedKey: { _ in true }), .premium, "A chosen mode is kept")
+        XCTAssertEqual(HostedServiceConfig.liveMode(hasSavedKey: { _ in false }), first, "Without minutes, the earlier Premium is gone")
+        UserDefaults.standard.set(true, forKey: OnlineMinutes.availableKey)
+        XCTAssertEqual(HostedServiceConfig.liveMode(hasSavedKey: { _ in true }), .premium, "Whoever has minutes keeps using them")
         UserDefaults.standard.set("nonsense", forKey: HostedServiceConfig.liveModeDefaultsKey)
-        XCTAssertEqual(HostedServiceConfig.liveMode(hasSavedKey: { _ in false }), .premium)
+        XCTAssertEqual(HostedServiceConfig.liveMode(hasSavedKey: { _ in false }), first)
     }
 
-    func testCatalogMatchesScowldsServer() {
-        // web/src/premium.js holds the same products and minutes.
-        XCTAssertEqual(PremiumPlan.weekly.productID, "com.apoorvdarshan.Scowld.premium.weekly")
-        XCTAssertEqual(PremiumPlan.yearly.productID, "com.apoorvdarshan.Scowld.premium.yearly")
-        XCTAssertEqual(PremiumPlan.weekly.minutes, 20)
-        XCTAssertEqual(PremiumPlan.yearly.minutes, 50)
-        XCTAssertEqual(MinutePack.all.map(\.minutes), [20, 60, 150])
-        XCTAssertEqual(MinutePack.all.map(\.productID), [
-            "com.apoorvdarshan.Scowld.minutes.20",
-            "com.apoorvdarshan.Scowld.minutes.60",
-            "com.apoorvdarshan.Scowld.minutes.150",
-        ])
+    func testCatalog() {
+        XCTAssertEqual(PremiumPlan.monthly.productID, "com.apoorvdarshan.Scowld.unlimited.monthly")
+        XCTAssertEqual(PremiumPlan.yearly.productID, "com.apoorvdarshan.Scowld.unlimited.yearly")
+        XCTAssertTrue(PremiumPlan.retiredProductIDs.isDisjoint(with: PremiumPlan.allCases.map(\.productID)))
     }
 }

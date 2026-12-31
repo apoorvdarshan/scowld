@@ -14,7 +14,7 @@ final class VoiceTableTests: XCTestCase {
     func testTheBestVoiceComesFirst() {
         let expected: [AIProvider: String] = [
             .gemini: "Leda", .openai: "marin", .openaiLive: "marin", .qwen: "Tina", .nova: "tiffany",
-            .meta: "jade", .elevenlabs: "OZ0L6eISlOejga3XjDFt", .xai: "ara", .local: "female",
+            .meta: "jade", .elevenlabs: "OZ0L6eISlOejga3XjDFt", .xai: "ara", .local: "en_us_Everly",
         ]
         for provider in AIProvider.allCases {
             XCTAssertEqual(provider.defaultVoice, expected[provider], provider.rawValue)

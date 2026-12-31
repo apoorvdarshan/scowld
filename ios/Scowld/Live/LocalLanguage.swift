@@ -28,6 +28,9 @@ nonisolated struct LocalLanguage: Identifiable, Sendable {
 
     static let defaultsKey = "local_friend_language"
 
+    /// The ones this device can manage.
+    static var offered: [LocalLanguage] { all.filter { !$0.needsGemma || LocalBrain.offered.contains(.gemma) } }
+
     /// What was chosen, whether or not it can be used yet.
     static var chosen: LocalLanguage {
         let code = UserDefaults.standard.string(forKey: defaultsKey) ?? "en"

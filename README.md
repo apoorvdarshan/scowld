@@ -245,6 +245,7 @@ See [web/.env.example](web/.env.example) for defaults.
 - Characters: Bella and Ciel are `AvatarSample_B` and `AvatarSample_C`, sample models by pixiv's [VRoid Project](https://vroid.com/en/studio)
 - Character rendering: [three.js](https://threejs.org) and pixiv's [three-vrm](https://github.com/pixiv/three-vrm) (MIT)
 - Idle motion: from pixiv's [ChatVRM](https://github.com/pixiv/ChatVRM) (MIT)
+- Scowld Premium: [Gemma 4](https://huggingface.co/litert-community/gemma-4-E2B-it-litert-lm) by Google (Apache 2.0) running on [LiteRT-LM](https://github.com/google-ai-edge/LiteRT-LM) (Apache 2.0), [Phonon](https://huggingface.co/gradium/phonon-31m-en) by Gradium and [Supertonic 3](https://huggingface.co/Supertone/supertonic-3) by Supertone (OpenRAIL-M) through [FluidAudio](https://github.com/FluidInference/FluidAudio) (Apache 2.0), and Apple's speech recognition and language model
 - Versions up to 2.1.5 showed the characters with [Amica](https://github.com/semperai/amica) by Arbius AI (MIT)
 - Developer: Apoorv Darshan, ad13dtu@gmail.com
 

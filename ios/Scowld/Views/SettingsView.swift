@@ -24,9 +24,8 @@ struct SettingsView: View {
     @State private var voicePreviewer = VoicePreviewer()
     @AppStorage(LiveCamera.enabledKey) private var cameraOn = false
     @State private var cameraDenied = false
-    @State private var liveMode: LiveMode = .premium
+    @State private var liveMode: LiveMode = .onDevice
     @State private var premiumVoice = AIProvider.gemini.defaultVoice
-    @State private var premiumSheet: PremiumSheet?
     @Environment(PremiumModel.self) private var premium
     // MARK: - Secret visibility
     @State private var revealAIKey = false
@@ -40,6 +39,7 @@ struct SettingsView: View {
     @State private var savedSystemPrompt: String = ""
 
     var showsDismissControls = true
+    var openPremium: (PremiumSheet) -> Void = { _ in }
 
     var body: some View {
         NavigationStack {
@@ -50,7 +50,7 @@ struct SettingsView: View {
                         icon: "bubble.left.and.bubble.right",
                         footer: liveMode == .onDevice ? nil : "Choose the language of the replies. Captions show each reply as it's spoken."
                     ) {
-                        // On Device has its own list, with what each language still needs.
+                        // Premium has its own list, with what each language still needs.
                         if liveMode != .onDevice {
                             menuRow("Language", value: selectedLanguageName, identifier: "settings.language") {
                                 Picker("Language", selection: shownLanguageID) {
@@ -206,18 +206,17 @@ struct SettingsView: View {
         }
         .onAppear { loadSettings() }
         .onDisappear { voicePreviewer.stop() }
-        .sheet(item: $premiumSheet) { sheet in
-            switch sheet {
-            case .paywall:
-                PremiumPaywallView()
-            case .minutes:
-                MinutePacksView()
-                    .presentationDetents([.medium, .large])
-            }
-        }
         .onReceive(NotificationCenter.default.publisher(for: .scowldSettingsChanged)) { _ in
             // The paywall can switch to the user's own key.
             liveMode = HostedServiceConfig.liveMode()
+        }
+    }
+
+    private var connectionFooter: LocalizedStringKey {
+        switch liveMode {
+        case .onDevice: "\(namingThisDevice(String(localized: "What you say stays on this iPhone.")))"
+        case .ownKey: "Scowld streams your voice to the provider you choose and plays the reply back. Your API key stays in the iOS Keychain and is sent only to that provider."
+        case .premium: "Online minutes relay your conversation to Google Gemini Live with Scowld's own key. Nothing is stored on the way. They're no longer sold, but yours still work."
         }
     }
 
@@ -225,9 +224,7 @@ struct SettingsView: View {
         settingsSection(
             "Live Voice",
             icon: "waveform.and.mic",
-            footer: liveMode == .premium
-                ? "Scowld Premium relays your conversation to Google Gemini Live with Scowld's own key, so you don't need one. Nothing is stored on the way."
-                : liveMode == .onDevice ? "\(namingThisDevice(String(localized: "Voice runs on this iPhone. No API key is required.")))" : "Scowld streams your voice to the provider you choose and plays the reply back. Your API key stays in the iOS Keychain and is sent only to that provider."
+            footer: connectionFooter
         ) {
             settingRow {
                 VStack(spacing: 8) {
@@ -235,6 +232,7 @@ struct SettingsView: View {
                         VoiceConnectionChoice(mode: mode, selected: mode == liveMode) { liveMode = mode }
                             .accessibilityIdentifier("settings.ai.mode." + mode.rawValue)
                     }
+                    if !LocalFriendSetup.supported { PremiumRequirement() }
                 }
             }
             .onChange(of: liveMode) {
@@ -245,9 +243,9 @@ struct SettingsView: View {
             }
 
             if liveMode == .premium {
-                premiumRows
+                onlineRows
             } else if liveMode == .onDevice {
-                LocalFriendRows()
+                premiumRows
             } else {
                 ownKeyRows
             }
@@ -299,16 +297,84 @@ struct SettingsView: View {
 
     @ViewBuilder
     private var premiumRows: some View {
+        if premium.isSubscribed {
+            settingRow {
+                Image(systemName: "infinity")
+                    .font(.headline)
+                    .foregroundStyle(Color.scowldBlue)
+                    .frame(width: 34, height: 34)
+                    .background(.white.opacity(0.08), in: Circle())
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(premiumPlanTitle).font(.body.weight(.medium))
+                    Text("Unlimited talking").font(.caption).foregroundStyle(.secondary)
+                }
+                .accessibilityElement(children: .combine)
+                .accessibilityIdentifier("settings.premium.status")
+            }
+            LocalFriendRows { openPremium(.setup) }
+            if premium.isUnlockedForTesting {
+                settingsActionRow(title: "Test version: lock Premium again", systemImage: "lock.fill") {
+                    premium.unlockForTesting(false)
+                }
+            } else {
+                settingsActionRow(
+                    title: NSLocalizedString("Manage Subscription", comment: "Settings row"),
+                    subtitle: NSLocalizedString("Change or cancel your plan", comment: "Settings row subtitle"),
+                    systemImage: "creditcard.fill"
+                ) {
+                    Task { await premium.manageSubscription() }
+                }
+            }
+        } else {
+            settingsActionRow(
+                title: NSLocalizedString("See Premium Plans", comment: "Settings row"),
+                subtitle: NSLocalizedString("Talk as long as you like", comment: "Settings row subtitle"),
+                systemImage: "sparkles",
+                tint: .scowldBlue
+            ) {
+                openPremium(.paywall)
+            }
+            .accessibilityIdentifier("settings.premium.plans")
+        }
+
+        settingsActionRow(
+            title: NSLocalizedString("Restore Purchases", comment: "Settings row"),
+            systemImage: "arrow.clockwise",
+            isDisabled: premium.isBusy
+        ) {
+            Task { await premium.restore() }
+        }
+        .accessibilityIdentifier("settings.premium.restore")
+    }
+
+    private var premiumPlanTitle: String {
+        switch premium.activePlan {
+        case .yearly: NSLocalizedString("Yearly plan", comment: "Premium plan name")
+        case .monthly: NSLocalizedString("Monthly plan", comment: "Premium plan name")
+        case nil: NSLocalizedString("Scowld Premium", comment: "Product name")
+        }
+    }
+
+    // MARK: Online minutes
+
+    /// Minutes sold up to 2.2.0. There's nothing left to buy here.
+    @ViewBuilder
+    private var onlineRows: some View {
         settingRow {
             VStack(alignment: .leading, spacing: 3) {
-                Text(premiumPlanTitle)
+                Text(onlineMinutesText)
                     .font(.body.weight(.medium))
-                Text(premiumMinutesText)
+                if let renews = premium.balance?.planRenewsAt, premium.balance?.plan != nil {
+                    Text(String.localizedStringWithFormat(
+                        NSLocalizedString("more on %@", comment: "When plan minutes renew"),
+                        renews.formatted(date: .abbreviated, time: .omitted)
+                    ))
                     .font(.caption)
                     .foregroundStyle(.secondary)
+                }
             }
             .accessibilityElement(children: .combine)
-            .accessibilityIdentifier("settings.premium.status")
+            .accessibilityIdentifier("settings.online.status")
             Spacer(minLength: 0)
         }
 
@@ -335,67 +401,11 @@ struct SettingsView: View {
         if case .failed(let message) = voicePreviewer.state {
             settingsInfoRow(title: message, systemImage: "exclamationmark.triangle.fill", color: .red)
         }
-
-        if premium.isSubscribed {
-            settingsActionRow(
-                title: NSLocalizedString("Manage Subscription", comment: "Settings row"),
-                subtitle: NSLocalizedString("Change or cancel your plan", comment: "Settings row subtitle"),
-                systemImage: "creditcard.fill"
-            ) {
-                Task { await premium.manageSubscription() }
-            }
-        } else {
-            settingsActionRow(
-                title: NSLocalizedString("See Premium Plans", comment: "Settings row"),
-                subtitle: NSLocalizedString("Weekly or yearly plans", comment: "Settings row subtitle"),
-                systemImage: "sparkles",
-                tint: .scowldBlue
-            ) {
-                premiumSheet = .paywall
-            }
-            .accessibilityIdentifier("settings.premium.plans")
-        }
-
-        settingsActionRow(
-            title: NSLocalizedString("Buy More Minutes", comment: "Settings row"),
-            subtitle: NSLocalizedString("Extra minutes never expire", comment: "Settings row subtitle"),
-            systemImage: "plus.circle.fill"
-        ) {
-            premiumSheet = .minutes
-        }
-        .accessibilityIdentifier("settings.premium.minutes")
-
-        settingsActionRow(
-            title: NSLocalizedString("Restore Purchases", comment: "Settings row"),
-            systemImage: "arrow.clockwise",
-            isDisabled: premium.isBusy
-        ) {
-            Task { await premium.restore() }
-        }
-        .accessibilityIdentifier("settings.premium.restore")
     }
 
-    private var premiumPlanTitle: String {
-        switch premium.balance?.plan ?? premium.activePlan?.rawValue {
-        case "yearly": NSLocalizedString("Yearly plan", comment: "Premium plan name")
-        case "weekly": NSLocalizedString("Weekly plan", comment: "Premium plan name")
-        case "trial": NSLocalizedString("Free trial", comment: "Premium plan name")
-        default: NSLocalizedString("No plan yet", comment: "Premium plan name")
-        }
-    }
-
-    private var premiumMinutesText: String {
-        guard let balance = premium.balance else {
-            return NSLocalizedString("Talk without your own API key.", comment: "Premium status")
-        }
-        var text = String.localizedStringWithFormat(NSLocalizedString("Minutes left: %d", comment: "Premium minutes left"), balance.minutesLeft)
-        if let renews = balance.planRenewsAt, balance.plan != nil {
-            text += " · " + String.localizedStringWithFormat(
-                NSLocalizedString("more on %@", comment: "When plan minutes renew"),
-                renews.formatted(date: .abbreviated, time: .omitted)
-            )
-        }
-        return text
+    private var onlineMinutesText: String {
+        guard let balance = premium.balance else { return NSLocalizedString("Online Minutes", comment: "Minutes bought earlier") }
+        return String.localizedStringWithFormat(NSLocalizedString("Minutes left: %d", comment: "Premium minutes left"), balance.minutesLeft)
     }
 
     private var premiumVoiceTitle: String {
@@ -406,7 +416,7 @@ struct SettingsView: View {
     private var premiumPreviewButton: some View {
         let isBusy = voicePreviewer.voice == premiumVoice &&
             (voicePreviewer.state == .loading || voicePreviewer.state == .playing)
-        let canPlay = premium.canTalk
+        let canPlay = premium.canTalkOnline
         return Button {
             if isBusy {
                 voicePreviewer.stop()
