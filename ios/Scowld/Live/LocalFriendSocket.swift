@@ -453,6 +453,10 @@ actor LocalFriend {
 
     // MARK: Speaking
 
+    static func pcm16(_ samples: [Float]) -> Data {
+        samples.map { Int16(max(-1, min(1, $0)) * 32_767).littleEndian }.withUnsafeBytes { Data($0) }
+    }
+
     private func say(_ script: LocalFriendScript, from speaker: PocketTtsSmallSession, id: String, timing: LocalFriendTiming) async throws -> LocalFriendTiming {
         var timing = timing
         var samples = 0
@@ -473,10 +477,7 @@ actor LocalFriend {
                 }
             }
             samples += frame.samples.count
-            var pcm = Data(capacity: frame.samples.count * 2)
-            for sample in frame.samples {
-                withUnsafeBytes(of: Int16(max(-1, min(1, sample)) * 32_767).littleEndian) { pcm.append(contentsOf: $0) }
-            }
+            let pcm = Self.pcm16(frame.samples)
             events.yield(LiveJSON.string(["type": "response.audio.delta", "item_id": id, "delta": pcm.base64EncodedString()]))
         }
         timing.lastSound = .now
