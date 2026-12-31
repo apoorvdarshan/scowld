@@ -112,7 +112,7 @@ struct StartupOnboardingView: View {
                     DisclosureGroup {
                         VStack(alignment: .leading, spacing: 14) {
                             Toggle("Interrupt replies by speaking", isOn: $allowsInterruption)
-                            if connection == .premium || (connection == .ownKey && provider.cameraSupport != .unsupported) {
+                            if connection?.seesCamera(with: provider) == true {
                                 Label("Turn on the camera and talk about what it sees.", systemImage: "video")
                                     .font(.footnote).foregroundStyle(.secondary)
                             }

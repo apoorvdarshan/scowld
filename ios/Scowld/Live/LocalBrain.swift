@@ -19,6 +19,7 @@ nonisolated enum LocalBrain: String, CaseIterable, Sendable {
 
     /// Apple's, unless Gemma was chosen and is still here.
     static var selected: LocalBrain {
+        if LocalLanguage.active.needsGemma { return .gemma }
         let saved = UserDefaults.standard.string(forKey: defaultsKey).flatMap(LocalBrain.init) ?? .apple
         return saved == .gemma && offered.contains(.gemma) && GemmaFile.installed ? .gemma : .apple
     }
@@ -86,9 +87,11 @@ nonisolated final class GemmaBrainSession: LocalBrainSession, @unchecked Sendabl
     /// Past this the conversation is rebuilt from its latest lines.
     private static let tokenLimit = 3_000
     /// Without this on every turn, Gemma talks for a paragraph.
-    private static let reminder = "\n\n(Answer in one or two short spoken sentences, unless they asked for a story.)"
+    private let reminder: String
 
     init(engine: Engine, instructions: String, lines: [LocalBrainLine]) async throws {
+        let language = LocalLanguage.active
+        reminder = "\n\n(Answer in one or two short spoken sentences, unless they asked for a story.\(language.isEnglish ? "" : " " + language.instruction))"
         conversation = try await engine.createConversation(with: ConversationConfig(
             systemMessage: Message(instructions, role: .system),
             initialMessages: lines.map { Message($0.text, role: $0.isUser ? .user : .model) },
@@ -103,11 +106,12 @@ nonisolated final class GemmaBrainSession: LocalBrainSession, @unchecked Sendabl
 
     func reply(to text: String) -> AsyncThrowingStream<String, Error> {
         let conversation = conversation
+        let reminder = reminder
         return AsyncThrowingStream { continuation in
             let task = Task {
                 do {
                     var written = ""
-                    for try await piece in conversation.sendMessageStream(Message(text + Self.reminder), maxOutputTokens: 300) {
+                    for try await piece in conversation.sendMessageStream(Message(text + reminder), maxOutputTokens: 300) {
                         written += piece.toString
                         continuation.yield(written)
                     }

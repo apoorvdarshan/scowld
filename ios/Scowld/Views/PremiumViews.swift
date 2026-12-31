@@ -87,7 +87,6 @@ struct PremiumPaywallView: View {
         VStack(alignment: .leading, spacing: 16) {
             benefit("waveform", "Natural live voice", "Speak, hear the answer out loud and interrupt anytime.")
             benefit("sparkles", "No API key needed", "Tap the mic and talk. Scowld takes care of the rest.")
-            benefit("eye.fill", "Show things on camera", "Turn on the camera and talk about what it sees.")
             benefit("plus.circle.fill", "Top up anytime", "Extra minutes never expire.")
         }
         .padding(18)

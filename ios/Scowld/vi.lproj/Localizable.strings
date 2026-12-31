@@ -85,7 +85,6 @@
 "Listening..." = "Đang nghe...";
 "Allow microphone access in iPhone Settings to talk with %@." = "Cho phép truy cập micrô trong Cài đặt iPhone để trò chuyện với %@.";
 "Get your %@ API key" = "Lấy khóa API %@ của bạn";
-"%@ can't see the camera." = "%@ không thể nhìn thấy camera.";
 "Replies are in %@." = "Câu trả lời bằng %@.";
 "This iPhone language isn't in the list, so replies are in the language you speak." = "Ngôn ngữ của iPhone này không có trong danh sách, nên câu trả lời sẽ bằng ngôn ngữ bạn nói.";
 "Allow camera access in iPhone Settings so %@ can see." = "Cho phép truy cập camera trong Cài đặt iPhone để %@ có thể nhìn thấy.";

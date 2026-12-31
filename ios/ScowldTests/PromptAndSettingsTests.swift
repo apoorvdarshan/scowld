@@ -192,6 +192,21 @@ final class ServiceSettingsTests: XCTestCase {
         }
     }
 
+    func testOnlyLanguagesTheProviderSpeaksAreOffered() {
+        cleanDefaults()
+        let codes = { (provider: AIProvider) in ScowldLanguageLibrary.options(for: provider).map(\.code) }
+        XCTAssertEqual(codes(.gemini), ScowldLanguageLibrary.options.map(\.code))
+        XCTAssertEqual(Set(codes(.nova)), ["en", "fr", "it", "de", "es", "pt", "hi"])
+        XCTAssertFalse(codes(.qwen).contains("uk"))
+        for provider in AIProvider.allCases {
+            XCTAssertTrue(codes(provider).contains("en"))
+            XCTAssertEqual(codes(provider).count, provider.languages?.count ?? ScowldLanguageLibrary.options.count)
+        }
+        UserDefaults.standard.set("pl", forKey: HostedServiceConfig.serviceLanguageDefaultsKey)
+        XCTAssertEqual(HostedServiceConfig.selectedServiceLanguageID(for: .gemini), "pl")
+        XCTAssertEqual(HostedServiceConfig.selectedServiceLanguageID(for: .nova), HostedServiceConfig.deviceLanguageID)
+    }
+
     func testServiceLanguageSelection() {
         cleanDefaults()
         let defaults = UserDefaults.standard
@@ -326,6 +341,10 @@ final class ProviderCatalogTests: XCTestCase {
         XCTAssertEqual(AIProvider.gemini.cameraSupport, .continuous)
         XCTAssertEqual(AIProvider.openai.cameraSupport, .perTurn)
         XCTAssertEqual(AIProvider.xai.cameraSupport, .unsupported)
+        XCTAssertTrue(LiveMode.ownKey.seesCamera(with: .gemini))
+        XCTAssertFalse(LiveMode.ownKey.seesCamera(with: .xai))
+        XCTAssertFalse(LiveMode.premium.seesCamera(with: .gemini))
+        XCTAssertFalse(LiveMode.onDevice.seesCamera(with: .local))
         XCTAssertEqual(LiveVoice(id: "marin", style: "").name, "Marin")
         XCTAssertEqual(LiveVoice(id: "Leda", style: "").name, "Leda")
     }

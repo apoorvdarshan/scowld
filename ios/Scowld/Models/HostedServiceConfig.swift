@@ -52,12 +52,16 @@ enum HostedServiceConfig {
         return provider.voices.contains { $0.id == saved } ? saved : provider.defaultVoice
     }
 
-    static func selectedServiceLanguageID() -> String {
+    /// Who will speak, going by the saved settings.
+    static func currentProvider() -> AIProvider { liveMode().provider(ownKey: selectedProvider()) }
+
+    /// The saved language, if the provider speaks it.
+    static func selectedServiceLanguageID(for provider: AIProvider = currentProvider()) -> String {
         let saved = UserDefaults.standard.string(forKey: serviceLanguageDefaultsKey) ?? deviceLanguageID
         if saved == autoLanguageID || saved == deviceLanguageID {
             return deviceLanguageID
         }
-        return ScowldLanguageLibrary.option(for: saved) == nil ? deviceLanguageID : saved
+        return ScowldLanguageLibrary.options(for: provider).contains { $0.code == saved } ? saved : deviceLanguageID
     }
 
     static func selectedServiceLanguageCode() -> String? {
@@ -75,7 +79,12 @@ enum HostedServiceConfig {
         }
     }
 
-    static func currentDeviceLanguageCode() -> String? {
+    /// The phone's language, if the provider speaks it.
+    static func currentDeviceLanguageCode(for provider: AIProvider = currentProvider()) -> String? {
+        deviceLanguageCode().flatMap { code in ScowldLanguageLibrary.options(for: provider).contains { $0.code == code } ? code : nil }
+    }
+
+    private static func deviceLanguageCode() -> String? {
         guard let preferred = Locale.preferredLanguages.first else { return nil }
         let normalized = preferred.replacingOccurrences(of: "_", with: "-").lowercased()
         if normalized.hasPrefix("zh-hant") || normalized.hasPrefix("zh-tw") || normalized.hasPrefix("zh-hk") {
@@ -100,13 +109,13 @@ enum HostedServiceConfig {
     }
 }
 
-struct ScowldLanguageOption: Identifiable, Hashable {
+nonisolated struct ScowldLanguageOption: Identifiable, Hashable {
     var id: String { code }
     let name: String
     let code: String
 }
 
-enum ScowldLanguageLibrary {
+nonisolated enum ScowldLanguageLibrary {
     static let options: [ScowldLanguageOption] = [
         ScowldLanguageOption(name: "Arabic", code: "ar"),
         ScowldLanguageOption(name: "Chinese Simplified", code: "zh"),
@@ -131,6 +140,11 @@ enum ScowldLanguageLibrary {
         ScowldLanguageOption(name: "Ukrainian", code: "uk"),
         ScowldLanguageOption(name: "Vietnamese", code: "vi"),
     ]
+
+    static func options(for provider: AIProvider) -> [ScowldLanguageOption] {
+        guard let spoken = provider.languages else { return options }
+        return options.filter { spoken.contains($0.code) }
+    }
 
     static func option(for code: String) -> ScowldLanguageOption? {
         options.first { $0.code == code }

@@ -239,11 +239,9 @@ struct HomeView: View {
         .accessibilityHint("Talk out loud. Speak anytime to interrupt.")
     }
 
-    private var cameraProvider: AIProvider {
-        live.isActive ? live.provider : liveMode.provider(ownKey: selectedProvider)
+    private var supportsCamera: Bool {
+        live.isActive ? live.mode.seesCamera(with: live.provider) : liveMode.seesCamera(with: selectedProvider)
     }
-
-    private var supportsCamera: Bool { cameraProvider.cameraSupport != .unsupported }
 
     private var composerBar: some View {
         HStack(spacing: 7) {
@@ -427,8 +425,9 @@ struct HomeView: View {
         live.captureCameraFrame = { [camera] in
             camera.latestJPEG()
         }
-        live.isCameraOn = {
-            UserDefaults.standard.bool(forKey: LiveCamera.enabledKey)
+        live.isCameraOn = { [weak live] in
+            guard let live, live.mode.seesCamera(with: live.provider) else { return false }
+            return UserDefaults.standard.bool(forKey: LiveCamera.enabledKey)
         }
         live.onEnded = {
             updateHandsFreeWakeListener()

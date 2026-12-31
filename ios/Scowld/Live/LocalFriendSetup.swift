@@ -1,3 +1,4 @@
+import FluidAudio
 import Foundation
 import FoundationModels
 import Observation
@@ -36,12 +37,10 @@ import UIKit
             do {
                 try Self.checkModel()
                 let transcriber = SpeechTranscriber(
-                    locale: await LocalFriend.locale(), transcriptionOptions: [],
+                    locale: await LocalLanguage.all[0].locale(), transcriptionOptions: [],
                     reportingOptions: [.volatileResults, .fastResults], attributeOptions: []
                 )
-                if let assets = try await AssetInventory.assetInstallationRequest(supporting: [transcriber]) {
-                    try await assets.downloadAndInstall()
-                }
+                try await LocalLanguage.all[0].installRecognizer(transcriber)
                 _ = try await LocalFriendVoice.shared.ready { fraction in
                     Task { @MainActor in self.fraction = fraction }
                 }
@@ -97,6 +96,9 @@ import UIKit
     private(set) var error: String?
     private(set) var selected = LocalBrain.selected
 
+    /// What's used can change with the language too.
+    func refresh() { selected = LocalBrain.selected }
+
     func select(_ brain: LocalBrain) {
         UserDefaults.standard.set(brain.rawValue, forKey: LocalBrain.defaultsKey)
         selected = LocalBrain.selected
@@ -146,6 +148,72 @@ import UIKit
     }
 }
 
+/// The other languages: one voice file for all of them, plus Apple's speech files for each.
+@MainActor @Observable final class LocalLanguageSetup {
+    static let shared = LocalLanguageSetup()
+
+    private(set) var chosen = LocalLanguage.chosen
+    private(set) var hasVoice = LocalLanguage.chosen.hasVoice
+    private(set) var isWorking = false
+    private(set) var fraction = 0.0
+    private(set) var error: String?
+
+    func choose(_ language: LocalLanguage) {
+        guard !isWorking else { return }
+        UserDefaults.standard.set(language.code, forKey: LocalLanguage.defaultsKey)
+        error = nil
+        update()
+    }
+
+    private func update() {
+        chosen = LocalLanguage.chosen
+        hasVoice = chosen.hasVoice
+        GemmaSetup.shared.refresh()
+        NotificationCenter.default.post(name: .scowldSettingsChanged, object: nil)
+    }
+
+    func start() {
+        let language = chosen
+        guard !isWorking, !language.hasVoice, #available(iOS 26.0, *) else { return }
+        isWorking = true
+        fraction = 0
+        error = nil
+        UIApplication.shared.isIdleTimerDisabled = true
+        Task {
+            do {
+                let transcriber = SpeechTranscriber(
+                    locale: await language.locale(), transcriptionOptions: [],
+                    reportingOptions: [.volatileResults, .fastResults], attributeOptions: []
+                )
+                try await language.installRecognizer(transcriber)
+                let manager = try await WorldVoice.shared.ready { fraction in
+                    Task { @MainActor in self.fraction = fraction }
+                }
+                for voice in LocalFriendCast.worldVoices { _ = try await WorldVoice.shared.style(voice.id) }
+                // The first sentence prepares the voice for this phone's chip.
+                _ = try await manager.synthesize(text: language.sayAgain, language: language.code, style: WorldVoice.shared.style("F1"))
+                UserDefaults.standard.set(true, forKey: language.readyKey)
+            } catch {
+                self.error = error.localizedDescription
+            }
+            UIApplication.shared.isIdleTimerDisabled = false
+            isWorking = false
+            update()
+        }
+    }
+
+    func remove() {
+        guard !isWorking, #available(iOS 26.0, *) else { return }
+        for language in LocalLanguage.all { UserDefaults.standard.removeObject(forKey: language.readyKey) }
+        UserDefaults.standard.set("en", forKey: LocalLanguage.defaultsKey)
+        update()
+        Task {
+            await WorldVoice.shared.forget()
+            try? FileManager.default.removeItem(at: WorldVoice.directory)
+        }
+    }
+}
+
 // MARK: - Voices and prompt
 
 /// The voices worth comparing. Each character starts with the one that fits best.
@@ -156,7 +224,22 @@ nonisolated enum LocalFriendCast {
         ("en_us_Harper", "Harper · confident"), ("en_gb_Imogen", "Imogen · warm, British"), ("en_gb_Freya", "Freya · bubbly, British"),
     ]
 
-    static func voice(for characterID: String) -> String {
+    /// Supertonic's women, for every language but English.
+    static let worldVoices: [(id: String, name: String)] = (1...5).map { ("F\($0)", "Voice \($0)") }
+
+    static func voices(in language: LocalLanguage) -> [(id: String, name: String)] {
+        language.isEnglish ? voices : worldVoices
+    }
+
+    static func key(for characterID: String, in language: LocalLanguage) -> String {
+        "\(voiceKey)_\(characterID)\(language.isEnglish ? "" : "_world")"
+    }
+
+    static func voice(for characterID: String, in language: LocalLanguage = .active) -> String {
+        guard language.isEnglish else {
+            let saved = UserDefaults.standard.string(forKey: key(for: characterID, in: language)) ?? ""
+            return worldVoices.contains { $0.id == saved } ? saved : characterID == "ciel" ? "F2" : "F1"
+        }
         let saved = UserDefaults.standard.string(forKey: "\(voiceKey)_\(characterID)") ?? ""
         return voices.contains { $0.id == saved } ? saved : characterID == "ciel" ? "en_us_Zoey" : "en_us_Everly"
     }
@@ -188,7 +271,7 @@ enum LocalFriendPrompt {
         - Work out sums carefully before you say the answer. If you aren't sure of a fact, say so.
         - Plain speech only. No lists, emoji, asterisks or "...".
 
-        Today is \(DateFormatter.localizedString(from: Date(), dateStyle: .full, timeStyle: .short)). Speak English.
+        Today is \(DateFormatter.localizedString(from: Date(), dateStyle: .full, timeStyle: .short)). \(LocalLanguage.active.instruction)
         """
         if !conversationContext.isEmpty {
             prompt += "\n\nWhat you two said earlier:\n" + conversationContext.suffix(8).map { String($0.prefix(300)) }.joined(separator: "\n")

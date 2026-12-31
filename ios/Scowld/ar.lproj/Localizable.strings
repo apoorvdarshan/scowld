@@ -85,7 +85,6 @@
 "Listening..." = "جارٍ الاستماع...";
 "Allow microphone access in iPhone Settings to talk with %@." = "اسمح بالوصول إلى الميكروفون في إعدادات iPhone للتحدث مع %@.";
 "Get your %@ API key" = "احصل على مفتاح %@ API";
-"%@ can't see the camera." = "لا يستطيع %@ رؤية الكاميرا.";
 "Replies are in %@." = "الردود باللغة %@.";
 "This iPhone language isn't in the list, so replies are in the language you speak." = "لغة هذا الـ iPhone غير موجودة في القائمة، لذا تكون الردود باللغة التي تتحدث بها.";
 "Allow camera access in iPhone Settings so %@ can see." = "فعّل الوصول إلى الكاميرا في إعدادات iPhone لكي تتاح الرؤية لـ %@.";

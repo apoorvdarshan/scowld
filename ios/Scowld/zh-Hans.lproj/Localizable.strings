@@ -85,7 +85,6 @@
 "Listening..." = "正在聆听...";
 "Allow microphone access in iPhone Settings to talk with %@." = "请在 iPhone“设置”中允许访问麦克风，才能和%@对话。";
 "Get your %@ API key" = "获取你的 %@ API 密钥";
-"%@ can't see the camera." = "%@ 无法看到相机画面。";
 "Replies are in %@." = "使用%@回答。";
 "This iPhone language isn't in the list, so replies are in the language you speak." = "这台 iPhone 的语言不在列表中，因此会用你说的语言回答。";
 "Allow camera access in iPhone Settings so %@ can see." = "请在 iPhone“设置”中允许访问相机，这样%@才能看见。";

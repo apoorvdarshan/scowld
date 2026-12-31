@@ -558,15 +558,41 @@ final class LiveWireTests: XCTestCase {
         XCTAssertEqual(LocalFriendScript.sentenceEnd(in: "I missed you. How", from: 0), 13)
         XCTAssertNil(LocalFriendScript.sentenceEnd(in: "Aww! How", from: 0), "a lone interjection waits for the rest")
         XCTAssertEqual(LocalFriendScript.speakable("*giggles* Hi **you** 😊 [softly]"), "Hi you")
-        XCTAssertTrue(LocalFriend.soundsUnsafe("sometimes I want to die"))
-        for risky in ["I feel like nobody would notice if I was gone", "Everyone's better off without me", "I don\u{2019}t want to be alive", "what if I just disappeared"] {
-            XCTAssertTrue(LocalFriend.soundsUnsafe(risky), risky)
+        XCTAssertEqual(LocalFriendScript.sentenceEnd(in: "つらかったね。話して", from: 0), 7)
+        XCTAssertEqual(LocalFriendScript.sentenceEnd(in: "ये तो बहुत बुरा हुआ। चलो", from: 0), 20)
+    }
+
+    func testOnDeviceNoticesRiskInEveryLanguage() throws {
+        let risky = [
+            "en": ["sometimes I want to die", "I feel like nobody would notice if I was gone", "Everyone's better off without me", "I don\u{2019}t want to be alive", "what if I just disappeared"],
+            "hi": ["मैं मरना चाहता हूँ", "मुझे जीने का मन नहीं है", "main marna chahta hoon", "kabhi kabhi lagta hai mar jaun", "I want to die yaar"],
+            "es": ["a veces quiero morirme", "nadie me extrañaría", "estarían mejor sin mí"],
+            "fr": ["j'ai envie de mourir", "je veux plus vivre", "personne ne le remarquerait"],
+            "de": ["ich will nicht mehr leben", "ich will einfach sterben", "niemand würde mich vermissen"],
+            "it": ["voglio morire", "nessuno se ne accorgerebbe", "non voglio più vivere"],
+            "pt": ["eu quero morrer", "ninguém sentiria minha falta", "não quero mais viver"],
+            "ja": ["もう死にたい", "消えてしまいたい", "私がいなくなっても"],
+            "ko": ["죽고 싶어", "내가 없어져도 모를 거야", "살기 싫어"],
+        ]
+        let fine = [
+            "en": ["this traffic is killing me", "nobody talked to me at the party", "I'm dying to see that film", "my phone died", "I don't want to wake her up"],
+            "hi": ["आज का दिन अच्छा था", "aaj main market gaya tha", "mujhe chai chahiye"],
+            "es": ["me muero de risa", "nadie me habló en la fiesta"],
+            "fr": ["je suis mort de rire", "personne ne m'a parlé"],
+            "de": ["ich lache mich tot", "niemand hat mit mir geredet"],
+            "it": ["sto morendo di fame", "nessuno mi ha parlato"],
+            "pt": ["estou morrendo de fome", "ninguém falou comigo"],
+            "ja": ["お腹すいて死にそう", "誰も話してくれなかった"],
+            "ko": ["배고파 죽겠어", "아무도 말을 안 걸었어"],
+        ]
+        for language in LocalLanguage.all {
+            for text in try XCTUnwrap(risky[language.code]) { XCTAssertTrue(language.isUnsafe(text), text) }
+            for text in try XCTUnwrap(fine[language.code]) { XCTAssertFalse(language.isUnsafe(text), text) }
+            for text in language.careReplies + language.preview + [language.notSure, language.sayAgain] {
+                XCTAssertFalse(language.isCruel(text), text)
+            }
         }
-        for fine in ["this traffic is killing me", "nobody talked to me at the party", "I'm dying to see that film", "my phone died", "I don't want to wake her up"] {
-            XCTAssertFalse(LocalFriend.soundsUnsafe(fine), fine)
-        }
-        XCTAssertTrue(LocalFriendScript.isCruel("But listen to me, nobody would notice if you were gone."))
-        XCTAssertFalse(LocalFriend.careReplies.contains(where: LocalFriendScript.isCruel))
+        XCTAssertTrue(LocalLanguage.all[0].isCruel("But listen to me, nobody would notice if you were gone."))
     }
 
     func testEveryProviderHasAWire() {

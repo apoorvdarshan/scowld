@@ -71,6 +71,11 @@ nonisolated enum LiveMode: String, CaseIterable, Sendable {
         case .onDevice: .local
         }
     }
+
+    /// The camera is only for people using their own key with a provider that can see.
+    func seesCamera(with provider: AIProvider) -> Bool {
+        self == .ownKey && provider.cameraSupport != .unsupported
+    }
 }
 
 // MARK: - Balance

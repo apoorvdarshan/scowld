@@ -48,27 +48,30 @@ struct SettingsView: View {
                     settingsSection(
                         "Conversation",
                         icon: "bubble.left.and.bubble.right",
-                        footer: "Choose the language of the replies. Captions show each reply as it's spoken."
+                        footer: liveMode == .onDevice ? nil : "Choose the language of the replies. Captions show each reply as it's spoken."
                     ) {
-                        menuRow("Language", value: selectedLanguageName, identifier: "settings.language") {
-                            Picker("Language", selection: $selectedLanguageID) {
-                                Text(namingThisDevice(String(localized: "iPhone Language")))
-                                    .tag(HostedServiceConfig.deviceLanguageID)
-                                ForEach(ScowldLanguageLibrary.options) { language in
-                                    Text(LocalizedStringKey(language.name)).tag(language.code)
+                        // On Device has its own list, with what each language still needs.
+                        if liveMode != .onDevice {
+                            menuRow("Language", value: selectedLanguageName, identifier: "settings.language") {
+                                Picker("Language", selection: shownLanguageID) {
+                                    Text(namingThisDevice(String(localized: "iPhone Language")))
+                                        .tag(HostedServiceConfig.deviceLanguageID)
+                                    ForEach(ScowldLanguageLibrary.options(for: speakingProvider)) { language in
+                                        Text(LocalizedStringKey(language.name)).tag(language.code)
+                                    }
                                 }
                             }
-                        }
-                        .onChange(of: selectedLanguageID) {
-                            guard !isLoadingSettings else { return }
-                            saveLanguageSettings()
-                        }
+                            .onChange(of: selectedLanguageID) {
+                                guard !isLoadingSettings else { return }
+                                saveLanguageSettings()
+                            }
 
-                        if let selectedLanguageDescription {
-                            settingsInfoRow(
-                                title: selectedLanguageDescription,
-                                systemImage: "globe"
-                            )
+                            if let selectedLanguageDescription {
+                                settingsInfoRow(
+                                    title: selectedLanguageDescription,
+                                    systemImage: "globe"
+                                )
+                            }
                         }
 
                         settingRow {
@@ -333,8 +336,6 @@ struct SettingsView: View {
             settingsInfoRow(title: message, systemImage: "exclamationmark.triangle.fill", color: .red)
         }
 
-        cameraRow
-
         if premium.isSubscribed {
             settingsActionRow(
                 title: NSLocalizedString("Manage Subscription", comment: "Settings row"),
@@ -533,17 +534,7 @@ struct SettingsView: View {
             openURL(selectedAIProvider.keyURL)
         }
 
-        if selectedAIProvider.cameraSupport != .unsupported {
-            cameraRow
-        } else {
-            settingsInfoRow(
-                title: String.localizedStringWithFormat(
-                    NSLocalizedString("%@ can't see the camera.", comment: "Audio-only provider"),
-                    selectedAIProvider.displayName
-                ),
-                systemImage: "eye.slash"
-            )
-        }
+        if LiveMode.ownKey.seesCamera(with: selectedAIProvider) { cameraRow }
 
         glassSaveRow(status: aiSettingsMessage ?? aiSaveSubtitle, identifier: "settings.ai") {
             saveAISettings()
@@ -832,8 +823,20 @@ struct SettingsView: View {
         .accessibilityIdentifier(identifier)
     }
 
+    /// Who will speak with what's chosen on this screen.
+    private var speakingProvider: AIProvider { liveMode.provider(ownKey: selectedAIProvider) }
+
+    /// The chosen language, or the phone's while this provider doesn't speak it. The choice
+    /// stays saved, so it's back with a provider that does.
+    private var shownLanguageID: Binding<String> {
+        Binding {
+            ScowldLanguageLibrary.options(for: speakingProvider).contains { $0.code == selectedLanguageID }
+                ? selectedLanguageID : HostedServiceConfig.deviceLanguageID
+        } set: { selectedLanguageID = $0 }
+    }
+
     private var selectedLanguageName: String {
-        guard let language = ScowldLanguageLibrary.options.first(where: { $0.code == selectedLanguageID }) else {
+        guard let language = ScowldLanguageLibrary.option(for: shownLanguageID.wrappedValue) else {
             return namingThisDevice(NSLocalizedString("iPhone Language", comment: "Device language picker option"))
         }
         return NSLocalizedString(language.name, comment: "Language name")
@@ -941,9 +944,9 @@ struct SettingsView: View {
     }
 
     private var selectedLanguageDescription: String? {
-        switch selectedLanguageID {
+        switch shownLanguageID.wrappedValue {
         case HostedServiceConfig.deviceLanguageID:
-            if let code = HostedServiceConfig.currentDeviceLanguageCode(),
+            if let code = HostedServiceConfig.currentDeviceLanguageCode(for: speakingProvider),
                let language = ScowldLanguageLibrary.option(for: code) {
                 return String.localizedStringWithFormat(
                     namingThisDevice(NSLocalizedString("Uses this iPhone's current language when supported: %@.", comment: "Device language mode description")),
@@ -955,7 +958,7 @@ struct SettingsView: View {
                 comment: "Unsupported device language description"
             ))
         default:
-            return ScowldLanguageLibrary.option(for: selectedLanguageID).map {
+            return ScowldLanguageLibrary.option(for: shownLanguageID.wrappedValue).map {
                 String.localizedStringWithFormat(
                     NSLocalizedString("Replies are in %@.", comment: "Selected service language description"),
                     NSLocalizedString($0.name, comment: "Language name")
@@ -994,7 +997,7 @@ struct SettingsView: View {
         selectedAIProviderID = HostedServiceConfig.selectedProvider().rawValue
         loadAIProviderSettings(resetMessage: false)
         liveMode = HostedServiceConfig.liveMode()
-        selectedLanguageID = HostedServiceConfig.selectedServiceLanguageID()
+        selectedLanguageID = HostedServiceConfig.selectedServiceLanguageID(for: .gemini)
         let storedCharacterName = defaults.string(forKey: "character_name")?
             .trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         characterName = storedCharacterName

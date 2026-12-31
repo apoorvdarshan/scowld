@@ -1,4 +1,3 @@
-import FluidAudio
 import Foundation
 import Observation
 
@@ -18,11 +17,12 @@ import Observation
         guard !wasOn, #available(iOS 26.0, *) else { return }
         self.voice = voice
         failed = false
+        let language = LocalLanguage.chosen
         task = Task {
             do {
-                let speaker = try await LocalFriendVoice.shared.ready().makeSession(voice: voice)
-                speaker.enqueue("Hi, I'm \(name)! This is my voice.")
-                speaker.enqueue("So, how was your day? Tell me everything.")
+                let speaker = try await LocalVoices.speaker(voice: voice, language: language)
+                if language.isEnglish { speaker.enqueue("Hi, I'm \(name)! This is my voice.") }
+                for line in language.preview { speaker.enqueue(line) }
                 speaker.finish()
                 var pcm = Data()
                 for try await frame in speaker.frames { pcm.append(LocalFriend.pcm16(frame.samples)) }

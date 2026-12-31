@@ -85,7 +85,6 @@
 "Listening..." = "Lyssnar...";
 "Allow microphone access in iPhone Settings to talk with %@." = "Tillåt mikrofonåtkomst i iPhone-inställningarna för att prata med %@.";
 "Get your %@ API key" = "Hämta din %@-API-nyckel";
-"%@ can't see the camera." = "%@ kan inte se kameran.";
 "Replies are in %@." = "Svaren är på %@.";
 "This iPhone language isn't in the list, so replies are in the language you speak." = "Den här iPhonens språk finns inte i listan, så svaren är på det språk du talar.";
 "Allow camera access in iPhone Settings so %@ can see." = "Tillåt kameraåtkomst i iPhone-inställningarna så att %@ kan se.";

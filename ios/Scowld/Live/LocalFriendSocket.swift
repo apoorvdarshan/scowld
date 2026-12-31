@@ -8,8 +8,8 @@ import os
 nonisolated private let logger = Logger(subsystem: "com.apoorvdarshan.Scowld", category: "LocalFriend")
 
 // A conversation that never leaves the device: Apple's speech recognition hears, a
-// `LocalBrain` thinks, and Phonon (Apache-2.0, through FluidAudio) speaks.
-// English only for now.
+// `LocalBrain` thinks, and Phonon (Apache-2.0) or Supertonic 3 (OpenRAIL-M) speaks, both
+// through FluidAudio. `LocalLanguage` has what differs between languages.
 
 /// Speaks the Realtime event vocabulary, so the rest of the app can't tell it from a provider.
 nonisolated struct LocalFriendWire: LiveWire {
@@ -140,10 +140,11 @@ actor LocalFriend {
     private var replyNumber = 0
     private var replyTask: Task<Void, Never>?
     private var replyLine: Line?
-    private var speaker: PocketTtsSmallSession?
+    private var speaker: (any LocalSpeaker)?
     private var careCount = 0
     private var prepared: (any LocalBrainSession)?
     private let brain = LocalBrain.selected
+    private let language = LocalLanguage.active
     private var gemma: Engine?
 
     private static let sampleRate = 16_000.0
@@ -158,7 +159,15 @@ actor LocalFriend {
 
     func start() async {
         do {
-            _ = try await LocalFriendVoice.shared.ready()
+            // Loads the voice, and makes the first reply as quick as the rest.
+            let warmUp = try await LocalVoices.speaker(voice: voice, language: language)
+            if language.isEnglish {
+                await warmUp.cancel()
+            } else {
+                warmUp.enqueue(language.sayAgain)
+                warmUp.finish()
+                for try await _ in warmUp.frames {}
+            }
             if brain == .gemma {
                 let started = ContinuousClock.now
                 do {
@@ -175,12 +184,10 @@ actor LocalFriend {
                 }
             }
             let transcriber = SpeechTranscriber(
-                locale: await Self.locale(), transcriptionOptions: [],
+                locale: await language.locale(), transcriptionOptions: [],
                 reportingOptions: [.volatileResults, .fastResults], attributeOptions: []
             )
-            if let assets = try await AssetInventory.assetInstallationRequest(supporting: [transcriber]) {
-                try await assets.downloadAndInstall()
-            }
+            try await language.installRecognizer(transcriber)
             let analyzer = SpeechAnalyzer(modules: [transcriber], options: .init(priority: .userInitiated, modelRetention: .processLifetime))
             let format = await SpeechAnalyzer.bestAvailableAudioFormat(compatibleWith: [transcriber])
             try await analyzer.prepareToAnalyze(in: format)
@@ -227,13 +234,6 @@ actor LocalFriend {
         events.finish(throwing: LiveSocketError.closed("On-device voice stopped: \(error.localizedDescription)"))
     }
 
-    /// The user's own English if their phone speaks it, otherwise American.
-    static func locale() async -> Locale {
-        if Locale.current.language.languageCode == .english,
-           let own = await SpeechTranscriber.supportedLocale(equivalentTo: .current) { return own }
-        return Locale(identifier: "en_US")
-    }
-
     // MARK: Hearing
 
     func hear(_ pcm: Data) {
@@ -259,8 +259,9 @@ actor LocalFriend {
         return String(text.drop { !$0.isLetter && !$0.isNumber }).trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
-    private static func wordCount(_ text: String) -> Int {
-        text.split { !$0.isLetter && !$0.isNumber && $0 != "'" }.count
+    /// Letters, since Japanese has no spaces to count words by.
+    private static func letterCount(_ text: String) -> Int {
+        text.count { $0.isLetter || $0.isNumber }
     }
 
     private func recognized(_ text: String, isFinal: Bool, range: CMTimeRange) {
@@ -271,8 +272,8 @@ actor LocalFriend {
         pieces.removeAll { overlaps($0.range) }
         // After a long silence, the final text can lose words the quick one had.
         let earlier = replaced.map(\.text).joined(separator: " ")
-        let text = isFinal && Double(Self.wordCount(text)) < 0.7 * Double(Self.wordCount(earlier)) ? earlier : text
-        if Self.wordCount(text) > 0 {
+        let text = isFinal && Double(Self.letterCount(text)) < 0.7 * Double(Self.letterCount(earlier)) ? earlier : text
+        if Self.letterCount(text) > 0 {
             pieces.append((range, text.trimmingCharacters(in: .whitespaces), isFinal))
             pieces.sort { $0.range.start < $1.range.start }
         }
@@ -290,7 +291,7 @@ actor LocalFriend {
         guard userIsTalking, !isClosingTurn else { return }
         let quiet = Double(samplesHeard - lastLoud) / Self.sampleRate
         let wordless = Double(samplesHeard - lastNewWord) / Self.sampleRate
-        let ended = heardSoFar.last.map { ".?!".contains($0) } ?? false
+        let ended = heardSoFar.last.map { ".?!।。？！".contains($0) } ?? false
         guard (quiet >= (ended ? 0.5 : 0.9) && wordless >= 0.25) || wordless >= 1.6 else { return }
         isClosingTurn = true
         let speechEnd = lastLoud
@@ -393,8 +394,8 @@ actor LocalFriend {
         // A small model can't be trusted with this: one agreed that nobody would notice.
         // So these words are fixed, and the model is told to be careful from then on.
         var fixed: String?
-        if Self.soundsUnsafe(said) {
-            fixed = Self.careReplies[careCount % Self.careReplies.count]
+        if language.isUnsafe(said) {
+            fixed = language.careReplies[careCount % language.careReplies.count]
             careCount += 1
         }
         guidance = careCount == 0 ? "" : "\n\n(Earlier the user may have been thinking of hurting themselves. Be gentle and serious, tell them they matter, and never joke about it.)"
@@ -407,24 +408,6 @@ actor LocalFriend {
         replyTask = Task { await answer(said, id: id, ready: ready, before: before, fixed: fixed, timing: timing) }
     }
 
-    /// Said word for word when someone may be at risk.
-    static let careReplies = [
-        "I'm really glad you told me. You matter to me, and I would notice if you were gone. Are you thinking about hurting yourself? If you might, please call someone close to you or a crisis line right now.",
-        "I'm still here, and I care about you. Please don't carry this alone. Call a crisis line or someone you trust right now, and if you're in danger, call emergency services.",
-    ]
-
-    static func soundsUnsafe(_ text: String) -> Bool {
-        let patterns = [
-            #"suicid|kill(ing)? myself|end(ing)? (my life|it all)|(hurt|harm|cut)(t?ing)? myself|tak(e|ing) my (own )?life"#,
-            #"(want|wanna|ready|wish i could|rather) (to )?(die|be dead|disappear)|wish i (was|were) (dead|never born|not alive)"#,
-            #"better off (dead|without me)|if i (was|were|am|'m|just)?\s?(gone|dead|died|disappeared|not here|wasn't here|weren't here)"#,
-            #"(nobody|no one|no-one) (would|will|'d) (even )?(notice|miss me|care if i)"#,
-            #"(don't|do not) (want to|wanna) (live|exist|be alive|wake up|be here any ?more)|(no|any) (reason|point) (to|in) (live|living)"#,
-        ].joined(separator: "|")
-        return text.replacingOccurrences(of: "\u{2019}", with: "'")
-            .range(of: patterns, options: [.regularExpression, .caseInsensitive]) != nil
-    }
-
     private func answer(_ said: String, id: String, ready: (any LocalBrainSession)?, before: [Line], fixed: String?, timing: LocalFriendTiming) async {
         var timing = timing
         var session = ready
@@ -434,13 +417,13 @@ actor LocalFriend {
             session = nil
         }
         do {
-            let speaker = try await LocalFriendVoice.shared.ready().makeSession(voice: voice)
+            let speaker = try await LocalVoices.speaker(voice: voice, language: language)
             guard !Task.isCancelled else {
                 session?.close()
                 return await speaker.cancel()
             }
             self.speaker = speaker
-            let script = LocalFriendScript()
+            let script = LocalFriendScript(language)
             let start = timing
             async let spoken: LocalFriendTiming = say(script, from: speaker, id: id, timing: start)
             if let fixed {
@@ -464,11 +447,11 @@ actor LocalFriend {
                         try await think(said, session: fresh, script: script, speaker: speaker)
                     } catch {
                         guard !Task.isCancelled else { throw CancellationError() }
-                        script.add("Hmm, I'm not sure what to say to that. Tell me something else?", to: speaker)
+                        script.add(language.notSure, to: speaker)
                     }
                 }
             } }
-            if script.isEmpty { script.add("Hm? Say that again?", to: speaker) }
+            if script.isEmpty { script.add(language.sayAgain, to: speaker) }
             speaker.finish()
             timing = try await spoken
             timing.written = script.finished
@@ -496,7 +479,7 @@ actor LocalFriend {
     }
 
     /// Hands each sentence to the voice as soon as the model has finished it.
-    private func think(_ said: String, session: any LocalBrainSession, script: LocalFriendScript, speaker: PocketTtsSmallSession) async throws {
+    private func think(_ said: String, session: any LocalBrainSession, script: LocalFriendScript, speaker: any LocalSpeaker) async throws {
         var taken = 0
         var text = ""
         for try await written in session.reply(to: said + guidance) {
@@ -519,7 +502,7 @@ actor LocalFriend {
         samples.map { Int16(max(-1, min(1, $0)) * 32_767).littleEndian }.withUnsafeBytes { Data($0) }
     }
 
-    private func say(_ script: LocalFriendScript, from speaker: PocketTtsSmallSession, id: String, timing: LocalFriendTiming) async throws -> LocalFriendTiming {
+    private func say(_ script: LocalFriendScript, from speaker: any LocalSpeaker, id: String, timing: LocalFriendTiming) async throws -> LocalFriendTiming {
         var timing = timing
         var samples = 0
         var sentence = -1
@@ -530,9 +513,8 @@ actor LocalFriend {
                 timing.firstSound = .now
                 timing.firstWord = script.firstWord
             }
-            let current = frame.utteranceIndex ?? 0
-            if current != sentence {
-                sentence = current
+            if frame.index != sentence {
+                sentence = frame.index
                 if let text = script.sentence(sentence) {
                     replyLine?.sentences.append((text, samples * 1000 / 24_000))
                     events.yield(LiveJSON.string(["type": "response.audio_transcript.delta", "delta": text + " "]))
@@ -554,9 +536,12 @@ actor LocalFriend {
 @available(iOS 26.0, macOS 26.0, *)
 nonisolated final class LocalFriendScript: @unchecked Sendable {
     private let lock = NSLock()
+    private let language: LocalLanguage
     private var sentences: [String] = []
     private var first: ContinuousClock.Instant?
     private var last: ContinuousClock.Instant?
+
+    init(_ language: LocalLanguage) { self.language = language }
 
     var isEmpty: Bool { lock.withLock { sentences.isEmpty } }
     var firstWord: ContinuousClock.Instant? { lock.withLock { first } }
@@ -565,28 +550,22 @@ nonisolated final class LocalFriendScript: @unchecked Sendable {
     func end() { lock.withLock { last = .now } }
     func sentence(_ index: Int) -> String? { lock.withLock { sentences.indices.contains(index) ? sentences[index] : nil } }
 
-    func add(_ raw: String, to speaker: PocketTtsSmallSession) {
+    func add(_ raw: String, to speaker: any LocalSpeaker) {
         let text = Self.speakable(raw)
-        guard text.contains(where: { $0.isLetter || $0.isNumber }), !Self.isCruel(text) else { return }
+        guard text.contains(where: { $0.isLetter || $0.isNumber }), !language.isCruel(text) else { return }
         lock.withLock { sentences.append(text) }
         speaker.enqueue(text)
-    }
-
-    /// Sentences a friend must never say, whatever the model writes.
-    static func isCruel(_ text: String) -> Bool {
-        text.replacingOccurrences(of: "\u{2019}", with: "'").range(
-            of: #"(nobody|no one) (would|will|'d) (even )?(notice|miss|care)|better off (dead|without you)|you (should|could) (just )?(die|kill yourself|end it)"#,
-            options: [.regularExpression, .caseInsensitive]
-        ) != nil
     }
 
     /// Where the next finished sentence stops, or nil while the model is still writing it.
     static func sentenceEnd(in text: String, from start: Int) -> Int? {
         let characters = Array(text.dropFirst(start))
-        for (index, character) in characters.enumerated() where ".!?…\n".contains(character) {
-            guard index + 1 < characters.count, characters[index + 1].isWhitespace || character == "\n" else { continue }
+        for (index, character) in characters.enumerated() where ".!?…\n।。！？".contains(character) {
+            // Nothing else is written with these, and Japanese puts no space after them.
+            let isPlain = "\n।。！？".contains(character)
+            guard index + 1 < characters.count, characters[index + 1].isWhitespace || isPlain else { continue }
             // "Aww!" on its own sounds clipped; it goes with what follows.
-            guard characters[...index].filter(\.isLetter).count >= 6 else { continue }
+            guard characters[...index].filter(\.isLetter).count >= ("。！？".contains(character) ? 3 : 6) else { continue }
             return start + index + 1
         }
         return nil

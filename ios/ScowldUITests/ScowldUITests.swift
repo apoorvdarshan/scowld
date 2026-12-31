@@ -400,7 +400,7 @@ final class ScowldUITests: XCTestCase {
     }
 
     @MainActor
-    func testGrokVoiceExplainsThatItCannotSeeTheCamera() throws {
+    func testGrokVoiceHasNoCameraSwitch() throws {
         let app = launchApp()
         useOwnKey(in: app)
         let provider = app.buttons["settings.ai.provider"]
@@ -409,21 +409,21 @@ final class ScowldUITests: XCTestCase {
         waitUntil(provider, "value == %@", "xAI Grok Voice")
         XCTAssertEqual(app.buttons["settings.ai.model"].value as? String, "grok-voice-latest")
         XCTAssertEqual(app.buttons["settings.ai.voice"].value as? String, "Ara - Warm, friendly")
-        XCTAssertTrue(app.staticTexts["xAI Grok Voice can't see the camera."].exists)
+        XCTAssertFalse(app.switches["settings.camera"].exists)
     }
 
     @MainActor
-    func testCameraIsOffUntilTurnedOnInSettingsAndHiddenOnDevice() throws {
+    func testCameraIsOffAndOnlyOfferedWithAnOwnKey() throws {
         let app = launchApp()
-        openTab("Settings", in: app)
-        app.buttons["settings.ai.mode.premium"].tap()
+        useOwnKey(in: app)
         let camera = app.switches["settings.camera"].firstMatch
         reveal(camera, in: app)
         XCTAssertEqual(camera.value as? String, "0")
-        guard app.buttons["settings.ai.mode.onDevice"].exists else { return }
-        app.buttons["settings.ai.mode.onDevice"].tap()
-        XCTAssertTrue(app.buttons["Set up (175 MB)"].waitForExistence(timeout: 5))
-        XCTAssertFalse(camera.exists)
+        let premium = app.buttons["settings.ai.mode.premium"]
+        app.swipeDown()
+        app.swipeDown()
+        premium.tap()
+        waitUntil(camera, "exists == false")
     }
 
     @MainActor

@@ -218,6 +218,19 @@ nonisolated enum AIProvider: String, CaseIterable, Codable, Sendable {
         }
     }
 
+    /// The app's languages this provider says it speaks, or nil for all of them. Checked in
+    /// each provider's documentation in December 2026; OpenAI publishes no list.
+    var languages: Set<String>? {
+        switch self {
+        case .gemini, .openai, .openaiLive, .elevenlabs: nil
+        case .xai: ["ar", "zh", "zh-TW", "en", "fr", "de", "hi", "id", "it", "ja", "ko", "pt", "ru", "es", "tr", "vi"]
+        case .nova: ["en", "fr", "it", "de", "es", "pt", "hi"]
+        case .meta: ["en", "fr", "de", "es", "pt", "it", "zh", "zh-TW", "ja", "ko", "hi"]
+        case .qwen: Set(ScowldLanguageLibrary.options.map(\.code)).subtracting(["uk"])
+        case .local: Set(LocalLanguage.all.map(\.code))
+        }
+    }
+
     /// Keychain key for this provider's API key. These match the keys earlier
     /// versions used, so a saved Gemini, OpenAI or xAI key keeps working.
     var keychainKey: String {

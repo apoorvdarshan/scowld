@@ -143,7 +143,7 @@ final class LiveConversation {
             voice: wire is LocalFriendWire ? LocalFriendCast.voice(for: CharacterPack.selected.id) : HostedServiceConfig.selectedVoice(for: provider),
             apiKey: credential,
             instructions: wire is LocalFriendWire ? LocalFriendPrompt.build(conversationContext: memoryStore.buildContextFromActiveSlot(limit: 8)) : ContextBuilder(memoryStore: memoryStore)
-                .buildSystemPrompt(cameraAvailable: provider.cameraSupport != .unsupported),
+                .buildSystemPrompt(cameraAvailable: mode.seesCamera(with: provider)),
             language: HostedServiceConfig.selectedServiceLanguageCode(),
             allowsInterruption: UserDefaults.standard.object(forKey: Self.interruptionKey) as? Bool ?? true
         )
