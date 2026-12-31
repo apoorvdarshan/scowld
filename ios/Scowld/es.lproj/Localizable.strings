@@ -171,8 +171,6 @@
 "Say \"%1$@\" or \"hey %1$@\" while hands-free is on. \"Bella\" still works too." = "Di «%1$@» o «hey %1$@» con el modo manos libres activado. «Bella» también sigue funcionando.";
 "Live voice" = "Voz en directo";
 "Starts a live conversation. Talk naturally and speak anytime to interrupt. Tap stop to end it." = "Inicia una conversación en directo. Habla con naturalidad e interrumpe cuando quieras. Toca detener para terminarla.";
-"Eye" = "Ojo";
-"Lets your companion see through the front camera during a conversation. Works with Gemini and OpenAI. It's off until you turn it on." = "Permite que tu personaje vea por la cámara frontal durante una conversación. Funciona con Gemini y OpenAI. Está desactivado hasta que lo actives.";
 "Hands-free only listens when the app is open, idle, and the hands-free icon is enabled. A live conversation ends by itself after 90 seconds of silence." = "El modo manos libres solo escucha cuando la app está abierta e inactiva y el icono de manos libres está activado. Una conversación en directo termina sola tras 90 segundos de silencio.";
 "Characters" = "Personajes";
 "Sample models by pixiv's VRoid Project" = "Modelos de muestra de VRoid Project, de pixiv";

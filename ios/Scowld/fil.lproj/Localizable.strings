@@ -171,8 +171,6 @@
 "Say \"%1$@\" or \"hey %1$@\" while hands-free is on. \"Bella\" still works too." = "Sabihin ang \"%1$@\" o \"hey %1$@\" habang naka-on ang hands-free. Gumagana pa rin ang \"Bella\".";
 "Live voice" = "Live na boses";
 "Starts a live conversation. Talk naturally and speak anytime to interrupt. Tap stop to end it." = "Nagsisimula ng live na usapan. Magsalita nang natural at sumingit anumang oras. I-tap ang stop para tapusin ito.";
-"Eye" = "Mata";
-"Lets your companion see through the front camera during a conversation. Works with Gemini and OpenAI. It's off until you turn it on." = "Hinahayaang makakita ang kasama mo sa front camera habang nag-uusap. Gumagana sa Gemini at OpenAI. Naka-off ito hanggang i-on mo.";
 "Hands-free only listens when the app is open, idle, and the hands-free icon is enabled. A live conversation ends by itself after 90 seconds of silence." = "Nakikinig lang ang hands-free kapag bukas at walang ginagawa ang app at naka-on ang icon ng hands-free. Kusang natatapos ang live na usapan pagkatapos ng 90 segundong katahimikan.";
 "Characters" = "Mga Karakter";
 "Sample models by pixiv's VRoid Project" = "Mga sample na modelo mula sa VRoid Project ng pixiv";

@@ -212,12 +212,7 @@ final class ScowldUITests: XCTestCase {
         XCTAssertEqual(live.label, "Start live conversation")
         XCTAssertFalse(app.textFields["chat.messageField"].exists, "Conversations are voice only")
         XCTAssertFalse(app.buttons["chat.send"].exists)
-        let camera = app.buttons["chat.camera"]
-        XCTAssertEqual(camera.label, "Turn on camera vision", "The camera is off until turned on")
-        camera.tap()
-        waitUntil(camera, "label == %@", "Turn off camera vision")
-        camera.tap()
-        waitUntil(camera, "label == %@", "Turn on camera vision")
+        XCTAssertFalse(app.buttons["chat.camera"].exists, "The camera is turned on in Settings")
 
         let handsFree = app.buttons["chat.handsFree"]
         XCTAssertEqual(handsFree.label, "Turn off hands-free mode", "Hands-free is on by default")
@@ -418,23 +413,17 @@ final class ScowldUITests: XCTestCase {
     }
 
     @MainActor
-    func testOnDeviceVoiceRequiresDownloadAndTurnsCameraOff() throws {
+    func testCameraIsOffUntilTurnedOnInSettingsAndHiddenOnDevice() throws {
         let app = launchApp()
-        let camera = app.buttons["chat.camera"]
-        XCTAssertTrue(camera.waitForExistence(timeout: 20))
-        camera.tap()
-        openTab("Settings", in: app)
-        guard app.buttons["settings.ai.mode.onDevice"].waitForExistence(timeout: 5) else { throw XCTSkip("On Device isn't offered here") }
-        app.buttons["settings.ai.mode.onDevice"].tap()
-        XCTAssertTrue(app.buttons["Set up (175 MB)"].waitForExistence(timeout: 5))
-        openTab("Chat", in: app)
-        XCTAssertFalse(camera.isEnabled)
-        XCTAssertTrue(app.staticTexts["Scowld Local can't see the camera."].exists)
         openTab("Settings", in: app)
         app.buttons["settings.ai.mode.premium"].tap()
-        openTab("Chat", in: app)
-        XCTAssertTrue(camera.isEnabled)
-        XCTAssertEqual(camera.label, "Turn on camera vision")
+        let camera = app.switches["settings.camera"].firstMatch
+        reveal(camera, in: app)
+        XCTAssertEqual(camera.value as? String, "0")
+        guard app.buttons["settings.ai.mode.onDevice"].exists else { return }
+        app.buttons["settings.ai.mode.onDevice"].tap()
+        XCTAssertTrue(app.buttons["Set up (175 MB)"].waitForExistence(timeout: 5))
+        XCTAssertFalse(camera.exists)
     }
 
     @MainActor

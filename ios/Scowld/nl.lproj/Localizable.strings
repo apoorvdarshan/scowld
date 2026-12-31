@@ -171,8 +171,6 @@
 "Say \"%1$@\" or \"hey %1$@\" while hands-free is on. \"Bella\" still works too." = "Zeg ‘%1$@’ of ‘hey %1$@’ terwijl handsfree aanstaat. ‘Bella’ werkt ook nog steeds.";
 "Live voice" = "Livestem";
 "Starts a live conversation. Talk naturally and speak anytime to interrupt. Tap stop to end it." = "Start een livegesprek. Praat gewoon en onderbreek wanneer je wilt. Tik op stop om het te beëindigen.";
-"Eye" = "Oog";
-"Lets your companion see through the front camera during a conversation. Works with Gemini and OpenAI. It's off until you turn it on." = "Laat je personage tijdens een gesprek meekijken via de frontcamera. Werkt met Gemini en OpenAI. Staat uit tot je het aanzet.";
 "Hands-free only listens when the app is open, idle, and the hands-free icon is enabled. A live conversation ends by itself after 90 seconds of silence." = "Handsfree luistert alleen als de app open en inactief is en het handsfree-symbool aanstaat. Een livegesprek stopt vanzelf na 90 seconden stilte.";
 "Characters" = "Personages";
 "Sample models by pixiv's VRoid Project" = "Voorbeeldmodellen van het VRoid Project van pixiv";

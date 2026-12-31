@@ -23,6 +23,7 @@ struct LocalFriendRows: View {
                         .font(.caption)
                         .foregroundStyle(.red)
                 }
+                if LocalBrain.offered.contains(.gemma) { thinkingRows }
                 Button(role: .destructive) { previewer.stop(); setup.remove() } label: { Text(verbatim: "Delete the voice files") }
                     .font(.subheadline)
             } else if setup.isWorking {
@@ -47,6 +48,58 @@ struct LocalFriendRows: View {
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
         .onDisappear { previewer.stop() }
+    }
+
+    @ViewBuilder private var thinkingRows: some View {
+        let gemma = GemmaSetup.shared
+        Text(verbatim: "How she thinks")
+            .font(.headline)
+        brainRow(.apple, title: "Apple", detail: "Light and quick. Already on this iPhone.")
+        brainRow(.gemma, title: "Gemma 4", detail: "Smarter. 2.5 GB download, uses more battery.")
+        if gemma.isPreparing {
+            HStack(spacing: 10) {
+                ProgressView()
+                Text(verbatim: "Getting it ready…").font(.caption).foregroundStyle(.secondary)
+            }
+        } else if gemma.task != nil {
+            ProgressView(value: gemma.fraction).tint(.scowldBlue)
+            HStack {
+                Text(verbatim: "Downloading \(Int(gemma.fraction * 100))%. Keep Scowld open.")
+                    .font(.caption.monospacedDigit())
+                    .foregroundStyle(.secondary)
+                Spacer()
+                Button { gemma.cancel() } label: { Text(verbatim: "Cancel") }.font(.caption)
+            }
+        } else if gemma.installed {
+            Button(role: .destructive) { gemma.remove() } label: { Text(verbatim: "Delete Gemma 4 (2.5 GB)") }
+                .font(.subheadline)
+        }
+        if let error = gemma.error {
+            Text(verbatim: error).font(.caption).foregroundStyle(.red)
+        }
+    }
+
+    private func brainRow(_ brain: LocalBrain, title: String, detail: String) -> some View {
+        let gemma = GemmaSetup.shared
+        let isSelected = gemma.selected == brain
+        let needsDownload = brain == .gemma && !gemma.installed
+        return Button {
+            if needsDownload { gemma.start() } else { gemma.select(brain) }
+        } label: {
+            HStack(spacing: 12) {
+                Image(systemName: isSelected ? "checkmark.circle.fill" : needsDownload ? "arrow.down.circle" : "circle")
+                    .foregroundStyle(isSelected || needsDownload ? Color.scowldBlue : .secondary)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(verbatim: title)
+                    Text(verbatim: detail).font(.caption).foregroundStyle(.secondary)
+                }
+                Spacer(minLength: 0)
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .disabled(gemma.task != nil)
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 
     private func voiceRow(_ id: String, name: String) -> some View {

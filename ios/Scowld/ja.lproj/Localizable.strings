@@ -171,8 +171,6 @@
 "Say \"%1$@\" or \"hey %1$@\" while hands-free is on. \"Bella\" still works too." = "ハンズフリーがオンのときに「%1$@」または「hey %1$@」と言ってください。「Bella」も引き続き使えます。";
 "Live voice" = "ライブ音声";
 "Starts a live conversation. Talk naturally and speak anytime to interrupt. Tap stop to end it." = "ライブ会話を始めます。自然に話しかけ、いつでも割り込めます。終了するには停止をタップします。";
-"Eye" = "目";
-"Lets your companion see through the front camera during a conversation. Works with Gemini and OpenAI. It's off until you turn it on." = "会話中、キャラクターが前面カメラを通して見られるようにします。GeminiとOpenAIで使えます。オンにするまではオフです。";
 "Hands-free only listens when the app is open, idle, and the hands-free icon is enabled. A live conversation ends by itself after 90 seconds of silence." = "ハンズフリーは、アプリを開いていて会話中ではなく、ハンズフリーのアイコンがオンのときだけ聞き取ります。ライブ会話は90秒間無音が続くと自動的に終了します。";
 "Characters" = "キャラクター";
 "Sample models by pixiv's VRoid Project" = "pixivのVRoidプロジェクトによるサンプルモデル";

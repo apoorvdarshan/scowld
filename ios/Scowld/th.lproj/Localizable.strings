@@ -171,8 +171,6 @@
 "Say \"%1$@\" or \"hey %1$@\" while hands-free is on. \"Bella\" still works too." = "พูดว่า \"%1$@\" หรือ \"hey %1$@\" ขณะเปิดแฮนด์ฟรี และ \"Bella\" ก็ยังใช้ได้เช่นกัน";
 "Live voice" = "เสียงสด";
 "Starts a live conversation. Talk naturally and speak anytime to interrupt. Tap stop to end it." = "เริ่มการสนทนาสด พูดตามธรรมชาติและพูดแทรกได้ทุกเมื่อ แตะหยุดเพื่อจบการสนทนา";
-"Eye" = "ดวงตา";
-"Lets your companion see through the front camera during a conversation. Works with Gemini and OpenAI. It's off until you turn it on." = "ให้เพื่อนคุยของคุณมองเห็นผ่านกล้องหน้าระหว่างการสนทนา ใช้ได้กับ Gemini และ OpenAI ปิดอยู่จนกว่าคุณจะเปิด";
 "Hands-free only listens when the app is open, idle, and the hands-free icon is enabled. A live conversation ends by itself after 90 seconds of silence." = "แฮนด์ฟรีจะฟังเฉพาะเมื่อแอปเปิดอยู่ ไม่ได้สนทนา และเปิดไอคอนแฮนด์ฟรีไว้ การสนทนาสดจะจบเองหลังจากเงียบไป 90 วินาที";
 "Characters" = "ตัวละคร";
 "Sample models by pixiv's VRoid Project" = "โมเดลตัวอย่างจาก VRoid Project ของ pixiv";

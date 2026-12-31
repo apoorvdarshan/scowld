@@ -2,6 +2,7 @@ import Foundation
 import FoundationModels
 import Observation
 import Speech
+import UIKit
 
 /// Fetches the voice (about 175 MB) and Apple's English speech files, then loads everything
 /// once, so the first conversation doesn't wait for it.
@@ -84,6 +85,67 @@ import Speech
     }
 }
 
+/// Downloads Gemma when it's asked for, and loads it once so the graphics chip's version
+/// of it is ready before the first conversation.
+@MainActor @Observable final class GemmaSetup {
+    static let shared = GemmaSetup()
+
+    private(set) var installed = GemmaFile.installed
+    private(set) var fraction = 0.0
+    private(set) var isPreparing = false
+    private(set) var task: Task<Void, Never>?
+    private(set) var error: String?
+    private(set) var selected = LocalBrain.selected
+
+    func select(_ brain: LocalBrain) {
+        UserDefaults.standard.set(brain.rawValue, forKey: LocalBrain.defaultsKey)
+        selected = LocalBrain.selected
+        NotificationCenter.default.post(name: .scowldSettingsChanged, object: nil)
+    }
+
+    func start() {
+        guard task == nil, !installed, #available(iOS 26.0, *) else { return }
+        let free = (try? URL.applicationSupportDirectory.resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey]).volumeAvailableCapacityForImportantUsage) ?? .max
+        guard free > GemmaFile.bytes + 2_000_000_000 else {
+            error = "Free up about 5 GB on this iPhone first."
+            return
+        }
+        error = nil
+        fraction = 0
+        UIApplication.shared.isIdleTimerDisabled = true
+        task = Task {
+            do {
+                try await GemmaFile.download { fraction in
+                    Task { @MainActor in self.fraction = fraction }
+                }
+                isPreparing = true
+                _ = try await GemmaEngine.shared.ready()
+                await GemmaEngine.shared.releaseSoon()
+                installed = true
+                select(.gemma)
+            } catch {
+                if !Task.isCancelled { self.error = error.localizedDescription }
+                installed = false
+            }
+            isPreparing = false
+            UIApplication.shared.isIdleTimerDisabled = false
+            task = nil
+        }
+    }
+
+    func cancel() { task?.cancel() }
+
+    func remove() {
+        guard task == nil, #available(iOS 26.0, *) else { return }
+        select(.apple)
+        installed = false
+        Task {
+            await GemmaEngine.shared.releaseNow()
+            try? FileManager.default.removeItem(at: GemmaFile.directory)
+        }
+    }
+}
+
 // MARK: - Voices and prompt
 
 /// The voices worth comparing. Each character starts with the one that fits best.
@@ -119,11 +181,11 @@ enum LocalFriendPrompt {
         Who you are: \(person)
 
         How you talk:
-        - Like a real friend: relaxed, simple words, contractions. One to three short sentences.
-        - React to the exact thing the user just said, using their details. Then add something of your own: an opinion, an idea or a joke. Ask a question only sometimes.
-        - When the user asks for something, do it right away: tell the story, give the advice, pick a side. If they ask for a story, tell a whole one in about eight sentences.
-        - When the user is sad, name what hurt and stay with them.
-        - If you aren't sure of a fact or a sum, say so.
+        - Like a real friend on the phone: relaxed, simple words, contractions. Say one or two short sentences, under 35 words, then stop and let them talk.
+        - React to the exact thing the user just said, using their details. Give your own opinion or a joke. Ask at most one question, and not every time.
+        - When the user asks for something, do it right away: tell the story, give the advice, pick a side. Only a story may be longer, about eight sentences.
+        - When the user is sad, name what hurt and stay with them. Never agree that they don't matter.
+        - Work out sums carefully before you say the answer. If you aren't sure of a fact, say so.
         - Plain speech only. No lists, emoji, asterisks or "...".
 
         Today is \(DateFormatter.localizedString(from: Date(), dateStyle: .full, timeStyle: .short)). Speak English.

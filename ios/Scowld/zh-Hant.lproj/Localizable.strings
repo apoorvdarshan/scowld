@@ -171,8 +171,6 @@
 "Say \"%1$@\" or \"hey %1$@\" while hands-free is on. \"Bella\" still works too." = "開啟免手動模式後，說「%1$@」或「hey %1$@」。說「Bella」也仍然有效。";
 "Live voice" = "即時語音";
 "Starts a live conversation. Talk naturally and speak anytime to interrupt. Tap stop to end it." = "開始即時對話。自然地說話，隨時可以打斷。點一下停止即可結束。";
-"Eye" = "眼睛";
-"Lets your companion see through the front camera during a conversation. Works with Gemini and OpenAI. It's off until you turn it on." = "讓你的夥伴在對話時透過前置相機看見畫面。支援 Gemini 和 OpenAI。開啟之前保持關閉。";
 "Hands-free only listens when the app is open, idle, and the hands-free icon is enabled. A live conversation ends by itself after 90 seconds of silence." = "只有當 App 已開啟、沒有對話進行且免手動圖示已開啟時，免手動模式才會聆聽。即時對話在靜默 90 秒後會自動結束。";
 "Characters" = "角色";
 "Sample models by pixiv's VRoid Project" = "pixiv VRoid Project 的範例模型";

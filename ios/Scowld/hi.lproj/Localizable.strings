@@ -171,8 +171,6 @@
 "Say \"%1$@\" or \"hey %1$@\" while hands-free is on. \"Bella\" still works too." = "हैंड्स-फ़्री चालू होने पर \"%1$@\" या \"hey %1$@\" कहें। \"Bella\" भी काम करता रहता है।";
 "Live voice" = "लाइव आवाज़";
 "Starts a live conversation. Talk naturally and speak anytime to interrupt. Tap stop to end it." = "लाइव बातचीत शुरू करता है। सामान्य ढंग से बात करें और कभी भी बीच में टोकें। खत्म करने के लिए स्टॉप पर टैप करें।";
-"Eye" = "आँख";
-"Lets your companion see through the front camera during a conversation. Works with Gemini and OpenAI. It's off until you turn it on." = "बातचीत के दौरान आपके साथी को सामने वाले कैमरे से देखने देता है। Gemini और OpenAI के साथ काम करता है। जब तक आप चालू न करें, यह बंद रहता है।";
 "Hands-free only listens when the app is open, idle, and the hands-free icon is enabled. A live conversation ends by itself after 90 seconds of silence." = "हैंड्स-फ़्री तभी सुनता है जब ऐप खुला और खाली हो और हैंड्स-फ़्री आइकन चालू हो। 90 सेकंड की चुप्पी के बाद लाइव बातचीत अपने आप खत्म हो जाती है।";
 "Characters" = "कैरेक्टर";
 "Sample models by pixiv's VRoid Project" = "pixiv के VRoid Project के सैंपल मॉडल";

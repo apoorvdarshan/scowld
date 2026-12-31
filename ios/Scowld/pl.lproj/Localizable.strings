@@ -171,8 +171,6 @@
 "Say \"%1$@\" or \"hey %1$@\" while hands-free is on. \"Bella\" still works too." = "Powiedz „%1$@” lub „hey %1$@”, gdy tryb bez użycia rąk jest włączony. „Bella” też nadal działa.";
 "Live voice" = "Głos na żywo";
 "Starts a live conversation. Talk naturally and speak anytime to interrupt. Tap stop to end it." = "Rozpoczyna rozmowę na żywo. Mów naturalnie i przerywaj w dowolnej chwili. Stuknij stop, aby ją zakończyć.";
-"Eye" = "Oko";
-"Lets your companion see through the front camera during a conversation. Works with Gemini and OpenAI. It's off until you turn it on." = "Pozwala Twojej postaci widzieć przez przedni aparat podczas rozmowy. Działa z Gemini i OpenAI. Jest wyłączone, dopóki go nie włączysz.";
 "Hands-free only listens when the app is open, idle, and the hands-free icon is enabled. A live conversation ends by itself after 90 seconds of silence." = "Tryb bez użycia rąk słucha tylko wtedy, gdy aplikacja jest otwarta i bezczynna, a jego ikona jest włączona. Rozmowa na żywo kończy się sama po 90 sekundach ciszy.";
 "Characters" = "Postacie";
 "Sample models by pixiv's VRoid Project" = "Przykładowe modele z VRoid Project firmy pixiv";

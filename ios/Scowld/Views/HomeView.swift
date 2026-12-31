@@ -17,11 +17,6 @@ private enum InteractionFeedback {
         AudioServicesPlaySystemSound(SystemSoundID(1114))
         UIImpactFeedbackGenerator(style: .light).impactOccurred(intensity: 0.6)
     }
-
-    static func camera(isOn: Bool) {
-        AudioServicesPlaySystemSound(SystemSoundID(isOn ? 1104 : 1103))
-        UIImpactFeedbackGenerator(style: .light).impactOccurred(intensity: isOn ? 0.55 : 0.75)
-    }
 }
 
 // MARK: - Home View
@@ -44,7 +39,7 @@ struct HomeView: View {
     @State private var hasProviderKey = true
     @State private var selectedProvider = AIProvider.gemini
     @State private var liveMode = LiveMode.premium
-    @AppStorage("camera_enabled") private var cameraOn = false
+    @AppStorage(LiveCamera.enabledKey) private var cameraOn = false
     @AppStorage("show_ai_caption") private var showAICaption = false
     @AppStorage("hands_free_mode_enabled") private var handsFreeModeEnabled = true
     @Environment(\.scenePhase) private var scenePhase
@@ -125,10 +120,6 @@ struct HomeView: View {
             .safeAreaInset(edge: .bottom, spacing: 0) {
                 VStack(spacing: 8) {
                     statusPill
-                    if !supportsCamera {
-                        Label(cameraUnavailableMessage, systemImage: "eye.slash")
-                            .font(.caption)
-                    }
                     composerBar
                 }
                 .padding(.horizontal, 14)
@@ -177,10 +168,7 @@ struct HomeView: View {
                 openPremium(premium.isSubscribed ? .minutes : .paywall)
             }
         }
-        .onChange(of: supportsCamera) {
-            if !supportsCamera { cameraOn = false }
-            updateCamera()
-        }
+        .onChange(of: supportsCamera) { updateCamera() }
         .onChange(of: live.isActive) {
             if !live.isActive, live.mode == .premium {
                 Task { await premium.refreshBalance() }
@@ -255,26 +243,12 @@ struct HomeView: View {
         live.isActive ? live.provider : liveMode.provider(ownKey: selectedProvider)
     }
 
-    private var cameraUnavailableMessage: String {
-        String.localizedStringWithFormat(NSLocalizedString("%@ can't see the camera.", comment: "Audio-only provider"), cameraProvider.displayName)
-    }
-
     private var supportsCamera: Bool { cameraProvider.cameraSupport != .unsupported }
 
     private var composerBar: some View {
         HStack(spacing: 7) {
-            Button {
-                toggleCamera()
-            } label: {
-                Image(systemName: supportsCamera && cameraOn ? "eye.fill" : "eye.slash")
-                    .font(.system(size: 24, weight: .semibold))
-                    .frame(width: 44, height: 48)
-                    .foregroundStyle(supportsCamera && cameraOn ? .scowldBlue : .secondary)
-            }
-            .buttonStyle(.plain)
-            .disabled(!supportsCamera)
-            .accessibilityLabel(!supportsCamera ? cameraUnavailableMessage : cameraOn ? "Turn off camera vision" : "Turn on camera vision")
-            .accessibilityIdentifier("chat.camera")
+            // Balances the hands-free button, so the microphone stays centred.
+            Color.clear.frame(width: 44, height: 48)
 
             Spacer(minLength: 12)
 
@@ -443,7 +417,7 @@ struct HomeView: View {
         selectedProvider = provider
         liveMode = HostedServiceConfig.liveMode()
         hasProviderKey = liveMode != .ownKey || KeychainManager.exists(key: provider.keychainKey)
-        if !supportsCamera { cameraOn = false; camera.stop() }
+        if !supportsCamera { camera.stop() }
     }
 
     private func connectLiveConversation() {
@@ -454,7 +428,7 @@ struct HomeView: View {
             camera.latestJPEG()
         }
         live.isCameraOn = {
-            UserDefaults.standard.bool(forKey: "camera_enabled")
+            UserDefaults.standard.bool(forKey: LiveCamera.enabledKey)
         }
         live.onEnded = {
             updateHandsFreeWakeListener()
@@ -504,30 +478,7 @@ struct HomeView: View {
         )
     }
 
-    private func toggleCamera() {
-        guard supportsCamera else { return }
-        if !cameraOn, LiveCamera.isDenied {
-            live.end(error: String.localizedStringWithFormat(
-                NSLocalizedString("Allow camera access in iPhone Settings so %@ can see.", comment: "Camera denied"),
-                CharacterPack.resolveCharacterName()
-            ))
-            return
-        }
-        cameraOn.toggle()
-        InteractionFeedback.camera(isOn: cameraOn)
-        if cameraOn, !LiveCamera.isAuthorized, !ScowldTestEnvironment.isRunningTests {
-            Task {
-                if await LiveCamera.requestAccess() {
-                    updateCamera()
-                } else {
-                    cameraOn = false
-                }
-            }
-        }
-        updateCamera()
-    }
-
-    /// The camera runs only while the eye is on during a conversation.
+    /// The camera runs only while it's on in Settings, during a conversation.
     private func updateCamera() {
         guard !ScowldTestEnvironment.isRunningTests else { return }
         if supportsCamera && cameraOn && live.isActive && isActive {
@@ -594,7 +545,6 @@ private struct HomeTipsSheet: View {
                 Section {
                     tipRow(icon: "dot.radiowaves.left.and.right", title: "Hands-free wake", text: wakeText)
                     tipRow(icon: "mic.circle.fill", title: "Live voice", text: NSLocalizedString("Starts a live conversation. Talk naturally and speak anytime to interrupt. Tap stop to end it.", comment: "Live voice tip"))
-                    tipRow(icon: "eye.fill", title: "Eye", text: NSLocalizedString("Lets your companion see through the front camera during a conversation. Works with Gemini and OpenAI. It's off until you turn it on.", comment: "Camera tip"))
                 }
 
                 Section {

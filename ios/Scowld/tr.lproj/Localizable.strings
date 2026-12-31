@@ -171,8 +171,6 @@
 "Say \"%1$@\" or \"hey %1$@\" while hands-free is on. \"Bella\" still works too." = "Eller serbest açıkken “%1$@” veya “hey %1$@” deyin. “Bella” da çalışmaya devam eder.";
 "Live voice" = "Canlı ses";
 "Starts a live conversation. Talk naturally and speak anytime to interrupt. Tap stop to end it." = "Canlı bir konuşma başlatır. Doğal konuşun ve istediğiniz zaman araya girin. Bitirmek için durdura dokunun.";
-"Eye" = "Göz";
-"Lets your companion see through the front camera during a conversation. Works with Gemini and OpenAI. It's off until you turn it on." = "Konuşma sırasında karakterinizin ön kameradan görmesini sağlar. Gemini ve OpenAI ile çalışır. Siz açana kadar kapalıdır.";
 "Hands-free only listens when the app is open, idle, and the hands-free icon is enabled. A live conversation ends by itself after 90 seconds of silence." = "Eller serbest, yalnızca uygulama açık ve boştayken ve eller serbest simgesi etkinken dinler. Canlı konuşma 90 saniyelik sessizlikten sonra kendiliğinden biter.";
 "Characters" = "Karakterler";
 "Sample models by pixiv's VRoid Project" = "pixiv’in VRoid Project örnek modelleri";

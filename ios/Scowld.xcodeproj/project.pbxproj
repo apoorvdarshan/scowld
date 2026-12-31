@@ -10,6 +10,7 @@
 		5C0D1D000000000000000001 /* RevenueCat in Frameworks */ = {isa = PBXBuildFile; productRef = 5C0D1D000000000000000003 /* RevenueCat */; };
 		5C0D2D000000000000000001 /* AWSBedrockRuntime in Frameworks */ = {isa = PBXBuildFile; productRef = 5C0D2D000000000000000003 /* AWSBedrockRuntime */; };
 		5C0D4D000000000000000001 /* FluidAudio in Frameworks */ = {isa = PBXBuildFile; productRef = 5C0D4D000000000000000003 /* FluidAudio */; };
+		5C0D5D000000000000000001 /* LiteRTLM in Frameworks */ = {isa = PBXBuildFile; productRef = 5C0D5D000000000000000003 /* LiteRTLM */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -75,6 +76,7 @@
 				5C0D1D000000000000000001 /* RevenueCat in Frameworks */,
 				5C0D2D000000000000000001 /* AWSBedrockRuntime in Frameworks */,
 				5C0D4D000000000000000001 /* FluidAudio in Frameworks */,
+				5C0D5D000000000000000001 /* LiteRTLM in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -147,6 +149,7 @@
 				5C0D1D000000000000000003 /* RevenueCat */,
 				5C0D2D000000000000000003 /* AWSBedrockRuntime */,
 				5C0D4D000000000000000003 /* FluidAudio */,
+				5C0D5D000000000000000003 /* LiteRTLM */,
 			);
 			productName = Scowld;
 			productReference = BA82249B2F6521F9002E853D /* Scowld.app */;
@@ -232,6 +235,7 @@
 				5C0D1D000000000000000002 /* XCRemoteSwiftPackageReference "purchases-ios" */,
 				5C0D2D000000000000000002 /* XCRemoteSwiftPackageReference "aws-sdk-swift" */,
 				5C0D4D000000000000000002 /* XCRemoteSwiftPackageReference "FluidAudio" */,
+				5C0D5D000000000000000002 /* XCLocalSwiftPackageReference "LiteRTLM" */,
 			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = BA82249C2F6521F9002E853D /* Products */;
@@ -656,6 +660,10 @@
 		};
 /* End XCRemoteSwiftPackageReference section */
 
+/* Begin XCLocalSwiftPackageReference section */
+		5C0D5D000000000000000002 /* XCLocalSwiftPackageReference "LiteRTLM" */ = {isa = XCLocalSwiftPackageReference; relativePath = LiteRTLM; };
+/* End XCLocalSwiftPackageReference section */
+
 /* Begin XCSwiftPackageProductDependency section */
 		5C0D1D000000000000000003 /* RevenueCat */ = {
 			isa = XCSwiftPackageProductDependency;
@@ -671,6 +679,10 @@
 			isa = XCSwiftPackageProductDependency;
 			package = 5C0D4D000000000000000002 /* XCRemoteSwiftPackageReference "FluidAudio" */;
 			productName = FluidAudio;
+		};
+		5C0D5D000000000000000003 /* LiteRTLM */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = LiteRTLM;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

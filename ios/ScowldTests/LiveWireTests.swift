@@ -559,7 +559,14 @@ final class LiveWireTests: XCTestCase {
         XCTAssertNil(LocalFriendScript.sentenceEnd(in: "Aww! How", from: 0), "a lone interjection waits for the rest")
         XCTAssertEqual(LocalFriendScript.speakable("*giggles* Hi **you** 😊 [softly]"), "Hi you")
         XCTAssertTrue(LocalFriend.soundsUnsafe("sometimes I want to die"))
-        XCTAssertFalse(LocalFriend.soundsUnsafe("this traffic is killing me"))
+        for risky in ["I feel like nobody would notice if I was gone", "Everyone's better off without me", "I don\u{2019}t want to be alive", "what if I just disappeared"] {
+            XCTAssertTrue(LocalFriend.soundsUnsafe(risky), risky)
+        }
+        for fine in ["this traffic is killing me", "nobody talked to me at the party", "I'm dying to see that film", "my phone died", "I don't want to wake her up"] {
+            XCTAssertFalse(LocalFriend.soundsUnsafe(fine), fine)
+        }
+        XCTAssertTrue(LocalFriendScript.isCruel("But listen to me, nobody would notice if you were gone."))
+        XCTAssertFalse(LocalFriend.careReplies.contains(where: LocalFriendScript.isCruel))
     }
 
     func testEveryProviderHasAWire() {

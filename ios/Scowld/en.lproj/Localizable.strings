@@ -171,8 +171,6 @@
 "Say \"%1$@\" or \"hey %1$@\" while hands-free is on. \"Bella\" still works too." = "Say \"%1$@\" or \"hey %1$@\" while hands-free is on. \"Bella\" still works too.";
 "Live voice" = "Live voice";
 "Starts a live conversation. Talk naturally and speak anytime to interrupt. Tap stop to end it." = "Starts a live conversation. Talk naturally and speak anytime to interrupt. Tap stop to end it.";
-"Eye" = "Eye";
-"Lets your companion see through the front camera during a conversation. Works with Gemini and OpenAI. It's off until you turn it on." = "Lets your companion see through the front camera during a conversation. Works with Gemini and OpenAI. It's off until you turn it on.";
 "Hands-free only listens when the app is open, idle, and the hands-free icon is enabled. A live conversation ends by itself after 90 seconds of silence." = "Hands-free only listens when the app is open, idle, and the hands-free icon is enabled. A live conversation ends by itself after 90 seconds of silence.";
 "Characters" = "Characters";
 "Sample models by pixiv's VRoid Project" = "Sample models by pixiv's VRoid Project";

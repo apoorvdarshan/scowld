@@ -1,14 +1,14 @@
 import AVFoundation
 import FluidAudio
 import Foundation
-import FoundationModels
+import LiteRTLM
 import Speech
 import os
 
 nonisolated private let logger = Logger(subsystem: "com.apoorvdarshan.Scowld", category: "LocalFriend")
 
-// A conversation that never leaves the device: Apple's speech recognition hears, Apple's
-// on-device language model thinks, and Phonon (Apache-2.0, through FluidAudio) speaks.
+// A conversation that never leaves the device: Apple's speech recognition hears, a
+// `LocalBrain` thinks, and Phonon (Apache-2.0, through FluidAudio) speaks.
 // English only for now.
 
 /// Speaks the Realtime event vocabulary, so the rest of the app can't tell it from a provider.
@@ -141,7 +141,10 @@ actor LocalFriend {
     private var replyTask: Task<Void, Never>?
     private var replyLine: Line?
     private var speaker: PocketTtsSmallSession?
-    private var prepared: LanguageModelSession?
+    private var careCount = 0
+    private var prepared: (any LocalBrainSession)?
+    private let brain = LocalBrain.selected
+    private var gemma: Engine?
 
     private static let sampleRate = 16_000.0
 
@@ -156,6 +159,21 @@ actor LocalFriend {
     func start() async {
         do {
             _ = try await LocalFriendVoice.shared.ready()
+            if brain == .gemma {
+                let started = ContinuousClock.now
+                do {
+                    gemma = try await GemmaEngine.shared.ready()
+                    LocalFriendTiming.note("gemma loaded in \(started.duration(to: .now))")
+                } catch {
+                    // Apple's model is always there to take over.
+                    logger.error("[Local] Gemma: \(String(describing: error), privacy: .public)")
+                    LocalFriendTiming.note("gemma failed, using apple: \(String(describing: error).prefix(160))")
+                }
+                if stopped {
+                    gemma = nil
+                    return await GemmaEngine.shared.releaseSoon()
+                }
+            }
             let transcriber = SpeechTranscriber(
                 locale: await Self.locale(), transcriptionOptions: [],
                 reportingOptions: [.volatileResults, .fastResults], attributeOptions: []
@@ -181,7 +199,7 @@ actor LocalFriend {
                 }
             }
             try await analyzer.start(inputSequence: stream)
-            prepareModel()
+            await prepareModel()
             events.yield("ready")
         } catch {
             fail(error)
@@ -195,7 +213,12 @@ actor LocalFriend {
         microphone?.finish()
         await speaker?.cancel()
         await analyzer?.cancelAndFinishNow()
+        prepared?.close()
         prepared = nil
+        if gemma != nil {
+            gemma = nil
+            await GemmaEngine.shared.releaseSoon()
+        }
     }
 
     private func fail(_ error: Error) {
@@ -330,7 +353,7 @@ actor LocalFriend {
             unanswered = asked.text + " "
         }
         replyLine = nil
-        prepared = nil
+        forgetPrepared()
     }
 
     /// Keeps only what the user heard of a reply they talked over.
@@ -338,32 +361,28 @@ actor LocalFriend {
         guard let index = lines.lastIndex(where: { $0.itemID == itemID }) else { return }
         lines[index].sentences.removeAll { $0.startMs >= ms }
         if lines[index].sentences.isEmpty { lines.remove(at: index) }
-        prepared = nil
+        forgetPrepared()
     }
 
     // MARK: Thinking
 
-    private var model: SystemLanguageModel {
-        // Loosened for a companion that talks about feelings; Apple's own limits still apply.
-        SystemLanguageModel(guardrails: .permissiveContentTransformations)
+    /// A new session starts from what was really said: Apple's model gets one for every
+    /// turn, Gemma only after an interruption or when the old one is full.
+    private func makeSession(after lines: [Line]) async throws -> any LocalBrainSession {
+        let said = lines.map { LocalBrainLine(isUser: $0.isUser, text: $0.text) }
+        if let gemma { return try await GemmaBrainSession(engine: gemma, instructions: instructions, lines: said) }
+        return AppleBrainSession(instructions: instructions, lines: said)
     }
 
-    /// The model remembers nothing between turns, so each one starts from what was really said.
-    private func makeSession(keeping limit: Int = 24) -> LanguageModelSession {
-        let segment = { (text: String) in [Transcript.Segment.text(.init(content: text))] }
-        var entries: [Transcript.Entry] = [.instructions(.init(segments: segment(instructions), toolDefinitions: []))]
-        for line in lines.suffix(limit) {
-            entries.append(line.isUser
-                ? .prompt(.init(segments: segment(line.text)))
-                : .response(.init(assetIDs: [], segments: segment(line.text))))
-        }
-        return LanguageModelSession(model: model, transcript: Transcript(entries: entries))
+    private func prepareModel() async {
+        guard !stopped, let session = try? await makeSession(after: lines.suffix(24)) else { return }
+        // The user may have spoken again meanwhile, which makes this one out of date.
+        if !stopped, replyTask == nil, prepared == nil { prepared = session } else { session.close() }
     }
 
-    private func prepareModel() {
-        let session = makeSession()
-        session.prewarm()
-        prepared = session
+    private func forgetPrepared() {
+        prepared?.close()
+        prepared = nil
     }
 
     private func reply(to words: String, timing: LocalFriendTiming) {
@@ -371,75 +390,118 @@ actor LocalFriend {
         unanswered = ""
         replyNumber += 1
         events.yield(LiveJSON.string(["type": "conversation.item.input_audio_transcription.completed", "transcript": said]))
+        // A small model can't be trusted with this: one agreed that nobody would notice.
+        // So these words are fixed, and the model is told to be careful from then on.
+        var fixed: String?
         if Self.soundsUnsafe(said) {
-            // A small model can't be trusted to notice, so it's told each time.
-            guidance = "\n\n(The user may be thinking of hurting themselves. Tell them you care, and ask them to call someone close or a crisis line right now.)"
-        } else {
-            guidance = ""
+            fixed = Self.careReplies[careCount % Self.careReplies.count]
+            careCount += 1
         }
-        let session = prepared ?? makeSession()
+        guidance = careCount == 0 ? "" : "\n\n(Earlier the user may have been thinking of hurting themselves. Be gentle and serious, tell them they matter, and never joke about it.)"
+        let ready = prepared
         prepared = nil
+        let before = lines
         lines.append(Line(isUser: true, sentences: [(said, 0)]))
         let id = "local-\(replyNumber)"
         replyLine = Line(isUser: false, sentences: [], itemID: id)
-        replyTask = Task { await answer(said, id: id, session: session, timing: timing) }
+        replyTask = Task { await answer(said, id: id, ready: ready, before: before, fixed: fixed, timing: timing) }
     }
+
+    /// Said word for word when someone may be at risk.
+    static let careReplies = [
+        "I'm really glad you told me. You matter to me, and I would notice if you were gone. Are you thinking about hurting yourself? If you might, please call someone close to you or a crisis line right now.",
+        "I'm still here, and I care about you. Please don't carry this alone. Call a crisis line or someone you trust right now, and if you're in danger, call emergency services.",
+    ]
 
     static func soundsUnsafe(_ text: String) -> Bool {
-        text.range(of: #"suicid|kill(ing)? myself|end(ing)? (my life|it all)|hurt(ing)? myself|want to die|wanna die|better off dead|cut(ting)? myself"#, options: [.regularExpression, .caseInsensitive]) != nil
+        let patterns = [
+            #"suicid|kill(ing)? myself|end(ing)? (my life|it all)|(hurt|harm|cut)(t?ing)? myself|tak(e|ing) my (own )?life"#,
+            #"(want|wanna|ready|wish i could|rather) (to )?(die|be dead|disappear)|wish i (was|were) (dead|never born|not alive)"#,
+            #"better off (dead|without me)|if i (was|were|am|'m|just)?\s?(gone|dead|died|disappeared|not here|wasn't here|weren't here)"#,
+            #"(nobody|no one|no-one) (would|will|'d) (even )?(notice|miss me|care if i)"#,
+            #"(don't|do not) (want to|wanna) (live|exist|be alive|wake up|be here any ?more)|(no|any) (reason|point) (to|in) (live|living)"#,
+        ].joined(separator: "|")
+        return text.replacingOccurrences(of: "\u{2019}", with: "'")
+            .range(of: patterns, options: [.regularExpression, .caseInsensitive]) != nil
     }
 
-    private func answer(_ said: String, id: String, session: LanguageModelSession, timing: LocalFriendTiming) async {
+    private func answer(_ said: String, id: String, ready: (any LocalBrainSession)?, before: [Line], fixed: String?, timing: LocalFriendTiming) async {
         var timing = timing
+        var session = ready
+        if fixed != nil {
+            // The model never heard this turn, so the next one starts from the lines.
+            session?.close()
+            session = nil
+        }
         do {
             let speaker = try await LocalFriendVoice.shared.ready().makeSession(voice: voice)
-            guard !Task.isCancelled else { return await speaker.cancel() }
+            guard !Task.isCancelled else {
+                session?.close()
+                return await speaker.cancel()
+            }
             self.speaker = speaker
             let script = LocalFriendScript()
             let start = timing
             async let spoken: LocalFriendTiming = say(script, from: speaker, id: id, timing: start)
-            do {
-                try await think(said, session: session, script: script, speaker: speaker)
-            } catch is CancellationError {
-                throw CancellationError()
+            if let fixed {
+                script.started()
+                script.add(fixed, to: speaker)
+                script.end()
+            } else { do {
+                if session == nil { session = try await makeSession(after: before.suffix(24)) }
+                if let session { try await think(said, session: session, script: script, speaker: speaker) }
             } catch {
+                guard !Task.isCancelled, !(error is CancellationError) else { throw CancellationError() }
                 logger.error("[Local] Model: \(String(describing: error), privacy: .public)")
                 LocalFriendTiming.note("model error: \(String(describing: error).prefix(160))")
-                guard !Task.isCancelled else { throw CancellationError() }
+                session?.close()
+                session = nil
                 if script.isEmpty {
                     // Too long to remember, or something Apple's model won't talk about.
                     do {
-                        try await think(said, session: makeSession(keeping: 2), script: script, speaker: speaker)
+                        let fresh = try await makeSession(after: before.suffix(2))
+                        session = fresh
+                        try await think(said, session: fresh, script: script, speaker: speaker)
                     } catch {
+                        guard !Task.isCancelled else { throw CancellationError() }
                         script.add("Hmm, I'm not sure what to say to that. Tell me something else?", to: speaker)
                     }
                 }
-            }
+            } }
             if script.isEmpty { script.add("Hm? Say that again?", to: speaker) }
             speaker.finish()
             timing = try await spoken
             timing.written = script.finished
-            guard !Task.isCancelled, let line = replyLine, line.itemID == id else { return }
+            guard !Task.isCancelled, let line = replyLine, line.itemID == id else {
+                session?.close()
+                return
+            }
             timing.save()
             lines.append(line)
             replyLine = nil
             replyTask = nil
             self.speaker = nil
             events.yield(#"{"type":"response.done"}"#)
-            prepareModel()
+            if let session, session.canContinue {
+                prepared = session
+            } else {
+                session?.close()
+                await prepareModel()
+            }
         } catch {
+            session?.close()
             guard !Task.isCancelled else { return }
             fail(error)
         }
     }
 
     /// Hands each sentence to the voice as soon as the model has finished it.
-    private func think(_ said: String, session: LanguageModelSession, script: LocalFriendScript, speaker: PocketTtsSmallSession) async throws {
+    private func think(_ said: String, session: any LocalBrainSession, script: LocalFriendScript, speaker: PocketTtsSmallSession) async throws {
         var taken = 0
         var text = ""
-        for try await partial in session.streamResponse(to: said + guidance, options: GenerationOptions(temperature: 0.7, maximumResponseTokens: 260)) {
+        for try await written in session.reply(to: said + guidance) {
             try Task.checkCancellation()
-            text = partial.content
+            text = written
             script.started()
             while let end = LocalFriendScript.sentenceEnd(in: text, from: taken) {
                 script.add(LocalFriendScript.slice(text, taken, end), to: speaker)
@@ -505,9 +567,17 @@ nonisolated final class LocalFriendScript: @unchecked Sendable {
 
     func add(_ raw: String, to speaker: PocketTtsSmallSession) {
         let text = Self.speakable(raw)
-        guard text.contains(where: { $0.isLetter || $0.isNumber }) else { return }
+        guard text.contains(where: { $0.isLetter || $0.isNumber }), !Self.isCruel(text) else { return }
         lock.withLock { sentences.append(text) }
         speaker.enqueue(text)
+    }
+
+    /// Sentences a friend must never say, whatever the model writes.
+    static func isCruel(_ text: String) -> Bool {
+        text.replacingOccurrences(of: "\u{2019}", with: "'").range(
+            of: #"(nobody|no one) (would|will|'d) (even )?(notice|miss|care)|better off (dead|without you)|you (should|could) (just )?(die|kill yourself|end it)"#,
+            options: [.regularExpression, .caseInsensitive]
+        ) != nil
     }
 
     /// Where the next finished sentence stops, or nil while the model is still writing it.
@@ -559,7 +629,7 @@ nonisolated struct LocalFriendTiming: Sendable {
         let ms = { (instant: ContinuousClock.Instant?) -> Int in
             instant.map { Int((turnEnd.duration(to: $0) / .milliseconds(1)).rounded()) } ?? -1
         }
-        Self.note("pause \(Int(pause * 1000)) | heard +\(ms(transcribed)) | first word +\(ms(firstWord)) | first sound +\(ms(firstSound)) | written +\(ms(written)) | spoken +\(ms(lastSound)) for \(Int(audioSeconds * 1000)) of audio")
+        Self.note("\(LocalBrain.selected.rawValue) | pause \(Int(pause * 1000)) | heard +\(ms(transcribed)) | first word +\(ms(firstWord)) | first sound +\(ms(firstSound)) | written +\(ms(written)) | spoken +\(ms(lastSound)) for \(Int(audioSeconds * 1000)) of audio")
     }
 
     static func note(_ line: String) {

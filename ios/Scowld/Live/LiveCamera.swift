@@ -10,6 +10,10 @@ nonisolated private let logger = Logger(subsystem: "com.apoorvdarshan.Scowld", c
 /// Capture is native: the companion web page's hidden video went stale because
 /// WebKit stops updating video it doesn't show.
 nonisolated final class LiveCamera: NSObject, AVCaptureVideoDataOutputSampleBufferDelegate, @unchecked Sendable {
+    /// Off until it's turned on in Settings. A new key, so the eye left on in 2.2.0 or
+    /// earlier doesn't carry over.
+    static let enabledKey = "camera_in_settings"
+
     /// Frames are encoded at most this often (seconds); the provider gets them less often.
     static let encodeInterval: TimeInterval = 0.5
     static let maximumSide: CGFloat = 512

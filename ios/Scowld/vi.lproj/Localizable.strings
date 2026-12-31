@@ -171,8 +171,6 @@
 "Say \"%1$@\" or \"hey %1$@\" while hands-free is on. \"Bella\" still works too." = "Hãy nói “%1$@” hoặc “hey %1$@” khi chế độ rảnh tay đang bật. “Bella” vẫn dùng được.";
 "Live voice" = "Giọng nói trực tiếp";
 "Starts a live conversation. Talk naturally and speak anytime to interrupt. Tap stop to end it." = "Bắt đầu cuộc trò chuyện trực tiếp. Hãy nói tự nhiên và ngắt lời bất cứ lúc nào. Chạm vào nút dừng để kết thúc.";
-"Eye" = "Mắt";
-"Lets your companion see through the front camera during a conversation. Works with Gemini and OpenAI. It's off until you turn it on." = "Cho phép bạn đồng hành nhìn qua camera trước trong cuộc trò chuyện. Hoạt động với Gemini và OpenAI. Tắt cho đến khi bạn bật.";
 "Hands-free only listens when the app is open, idle, and the hands-free icon is enabled. A live conversation ends by itself after 90 seconds of silence." = "Chế độ rảnh tay chỉ lắng nghe khi ứng dụng đang mở, không trò chuyện và biểu tượng rảnh tay đang bật. Cuộc trò chuyện trực tiếp tự kết thúc sau 90 giây im lặng.";
 "Characters" = "Nhân vật";
 "Sample models by pixiv's VRoid Project" = "Mô hình mẫu từ VRoid Project của pixiv";

@@ -22,6 +22,8 @@ struct SettingsView: View {
     @AppStorage(QwenWire.workspaceKey) private var qwenWorkspace = ""
     @State private var fetchedModels: [String] = []
     @State private var voicePreviewer = VoicePreviewer()
+    @AppStorage(LiveCamera.enabledKey) private var cameraOn = false
+    @State private var cameraDenied = false
     @State private var liveMode: LiveMode = .premium
     @State private var premiumVoice = AIProvider.gemini.defaultVoice
     @State private var premiumSheet: PremiumSheet?
@@ -249,6 +251,47 @@ struct SettingsView: View {
         }
     }
 
+    // MARK: Camera
+
+    /// Off until it's turned on here. The camera itself runs only during a conversation.
+    private var cameraRow: some View {
+        Group {
+            settingRow {
+                Toggle(isOn: $cameraOn) {
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text("Show things on camera")
+                        Text("Turn on the camera and talk about what it sees.")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                }
+                .tint(.scowldBlue)
+                .accessibilityIdentifier("settings.camera")
+            }
+            .onChange(of: cameraOn) {
+                guard cameraOn else { return }
+                cameraDenied = LiveCamera.isDenied
+                if cameraDenied {
+                    cameraOn = false
+                } else if !LiveCamera.isAuthorized, !ScowldTestEnvironment.isRunningTests {
+                    Task {
+                        cameraDenied = await !LiveCamera.requestAccess()
+                        if cameraDenied { cameraOn = false }
+                    }
+                }
+            }
+            if cameraDenied {
+                settingsInfoRow(
+                    title: String.localizedStringWithFormat(
+                        NSLocalizedString("Allow camera access in iPhone Settings so %@ can see.", comment: "Camera denied"),
+                        CharacterPack.resolveCharacterName()
+                    ),
+                    systemImage: "eye.slash", color: .red
+                )
+            }
+        }
+    }
+
     // MARK: Premium
 
     @ViewBuilder
@@ -289,6 +332,8 @@ struct SettingsView: View {
         if case .failed(let message) = voicePreviewer.state {
             settingsInfoRow(title: message, systemImage: "exclamationmark.triangle.fill", color: .red)
         }
+
+        cameraRow
 
         if premium.isSubscribed {
             settingsActionRow(
@@ -488,7 +533,9 @@ struct SettingsView: View {
             openURL(selectedAIProvider.keyURL)
         }
 
-        if selectedAIProvider.cameraSupport == .unsupported {
+        if selectedAIProvider.cameraSupport != .unsupported {
+            cameraRow
+        } else {
             settingsInfoRow(
                 title: String.localizedStringWithFormat(
                     NSLocalizedString("%@ can't see the camera.", comment: "Audio-only provider"),
