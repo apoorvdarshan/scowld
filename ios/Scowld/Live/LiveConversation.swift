@@ -274,7 +274,7 @@ final class LiveConversation {
             assistantCaption = replyText
             tellCompanion?(.says(text))
         case .userText(let text, let replacing):
-            if provider == .openaiLive, !replyText.isEmpty { saveTurn() }
+            if session?.wire.reportsTurns == false, !replyText.isEmpty { saveTurn() }
             noteActivity()
             pendingUserText = replacing ? text : pendingUserText + text
             tellCompanion?(.hears(pendingUserText))

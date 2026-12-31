@@ -58,6 +58,9 @@ nonisolated protocol LiveWire: Sendable {
     /// Whether the provider expects audio all the time, so that even a preview without a
     /// microphone has to send silence.
     var needsContinuousAudio: Bool { get }
+    /// Whether the provider says when a reply ends. Those that listen while they speak don't,
+    /// so there the user's next words, or the end of the sound, end a reply.
+    var reportsTurns: Bool { get }
 
     func request(for config: LiveSessionConfig) throws -> URLRequest
     func setupMessages(for config: LiveSessionConfig, resumptionHandle: String?) -> [String]
@@ -74,6 +77,7 @@ nonisolated protocol LiveWire: Sendable {
 
 nonisolated extension LiveWire {
     var needsContinuousAudio: Bool { false }
+    var reportsTurns: Bool { true }
 
     /// Native transports (Bedrock and on-device inference) do not open WebSockets.
     func request(for config: LiveSessionConfig) throws -> URLRequest { throw LiveSocketError.unexpectedMessage }
@@ -127,6 +131,7 @@ nonisolated extension AIProvider {
         case .openai: OpenAIRealtimeWire()
         case .xai: XAIVoiceWire()
         case .qwen: QwenWire(workspace: UserDefaults.standard.string(forKey: QwenWire.workspaceKey) ?? "")
+        case .qwenLive: QwenLiveWire(workspace: UserDefaults.standard.string(forKey: QwenWire.workspaceKey) ?? "")
         case .lfm: LocalAudioWire()
         case .nova: NovaWire()
         case .openaiLive: GPTLiveWire(delegatesReasoning: UserDefaults.standard.bool(forKey: GPTLiveWire.delegationKey))

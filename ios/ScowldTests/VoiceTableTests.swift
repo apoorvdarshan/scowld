@@ -13,7 +13,7 @@ final class VoiceTableTests: XCTestCase {
 
     func testTheBestVoiceComesFirst() {
         let expected: [AIProvider: String] = [
-            .gemini: "Leda", .openai: "marin", .openaiLive: "marin", .qwen: "Tina", .nova: "tiffany",
+            .gemini: "Leda", .openai: "marin", .openaiLive: "marin", .qwen: "Tina", .qwenLive: "zhixia", .nova: "tiffany",
             .meta: "jade", .elevenlabs: "OZ0L6eISlOejga3XjDFt", .xai: "ara", .lfm: "female",
         ]
         for provider in AIProvider.allCases {

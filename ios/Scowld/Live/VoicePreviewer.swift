@@ -169,7 +169,7 @@ final class VoicePreviewer {
     }
 
     private func playbackFinished(preview current: Int) {
-        guard current == number, replyFinished || session?.wire is GPTLiveWire else { return }
+        guard current == number, replyFinished || session?.wire.reportsTurns == false else { return }
         finish()
     }
 

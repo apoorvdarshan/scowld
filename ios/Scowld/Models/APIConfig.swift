@@ -11,6 +11,7 @@ nonisolated enum AIProvider: String, CaseIterable, Codable, Sendable {
     case xai
     case elevenlabs
     case qwen
+    case qwenLive
     case nova
     case openaiLive
     case meta
@@ -22,6 +23,7 @@ nonisolated enum AIProvider: String, CaseIterable, Codable, Sendable {
         case .openai: "OpenAI Realtime"
         case .lfm: "LFM3 Audio (On Device)"
         case .qwen: "Alibaba Qwen Realtime"
+        case .qwenLive: "Alibaba Qwen Audio Live"
         case .nova: "Amazon Nova Sonic"
         case .openaiLive: "OpenAI GPT-Live"
         case .meta: "Meta Muse Realtime Voice"
@@ -36,7 +38,7 @@ nonisolated enum AIProvider: String, CaseIterable, Codable, Sendable {
         case .gemini: "Gemini"
         case .openai: "OpenAI"
         case .lfm: "LFM3"
-        case .qwen: "Qwen"
+        case .qwen, .qwenLive: "Qwen"
         case .nova: "AWS"
         case .openaiLive: "OpenAI Live"
         case .meta: "Meta"
@@ -53,6 +55,7 @@ nonisolated enum AIProvider: String, CaseIterable, Codable, Sendable {
             ["gpt-realtime-2.1-mini", "gpt-realtime-2.1"]
         case .lfm: ["LFM3-Audio-2B"]
         case .qwen: ["qwen3.8-omni-flash-realtime"]
+        case .qwenLive: ["qwen-audio-4-live"]
         case .nova: ["amazon.nova-2-5-sonic", "amazon.nova-2-sonic-v1:0"]
         case .openaiLive: ["gpt-live-1.2", "gpt-live-1.1", "gpt-live-1"]
         case .meta: ["muse-realtime-voice-1.0"]
@@ -122,6 +125,9 @@ nonisolated enum AIProvider: String, CaseIterable, Codable, Sendable {
                 LiveVoice(id: "Ingrid", style: "Norwegian"),
                 LiveVoice(id: "Sigga", style: "Icelandic"),
             ]
+        case .qwenLive:
+            // Alibaba lists 12 voices without genders. Add the others once heard.
+            [LiveVoice(id: "zhixia", style: "Friendly, natural")]
         case .nova:
             // Only the first one speaks every language Nova Sonic knows.
             [
@@ -211,6 +217,7 @@ nonisolated enum AIProvider: String, CaseIterable, Codable, Sendable {
         case .openai: .perTurn
         case .lfm: .unsupported
         case .qwen: .continuous
+        case .qwenLive: .unsupported
         case .nova: .unsupported
         case .openaiLive: .unsupported
         case .xai, .elevenlabs, .meta: .unsupported
@@ -220,7 +227,8 @@ nonisolated enum AIProvider: String, CaseIterable, Codable, Sendable {
     /// Keychain key for this provider's API key. These match the keys earlier
     /// versions used, so a saved Gemini, OpenAI or xAI key keeps working.
     var keychainKey: String {
-        "com.scowld.apikey.\(rawValue)"
+        // One Alibaba key serves both kinds of Qwen model.
+        "com.scowld.apikey.\(self == .qwenLive ? AIProvider.qwen.rawValue : rawValue)"
     }
 
     var modelDefaultsKey: String {
@@ -237,7 +245,7 @@ nonisolated enum AIProvider: String, CaseIterable, Codable, Sendable {
         case .gemini: URL(string: "https://aistudio.google.com/apikey")!
         case .openai: URL(string: "https://platform.openai.com/api-keys")!
         case .lfm: URL(string: "https://docs.liquid.ai/lfm/models/lfm3-audio-2b")!
-        case .qwen: URL(string: "https://modelstudio.console.alibabacloud.com/")!
+        case .qwen, .qwenLive: URL(string: "https://modelstudio.console.alibabacloud.com/")!
         case .nova: URL(string: "https://console.aws.amazon.com/bedrock/")!
         case .openaiLive: URL(string: "https://platform.openai.com/api-keys")!
         case .meta: URL(string: "https://dev.meta.ai/")!
@@ -294,7 +302,7 @@ nonisolated enum AIProvider: String, CaseIterable, Codable, Sendable {
                 "qwen-omni-turbo-realtime-2025-05-08": "qwen3.8-omni-flash-realtime",
             ]
         case .nova: ["amazon.nova-sonic-v1:0": "amazon.nova-2-5-sonic"]
-        case .openaiLive, .meta, .elevenlabs, .xai: [:]
+        case .qwenLive, .openaiLive, .meta, .elevenlabs, .xai: [:]
         }
     }
 }

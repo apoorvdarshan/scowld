@@ -52,6 +52,7 @@ This is the open-source repository for the Scowld iOS app and the marketing webs
 | OpenAI Realtime | `gpt-realtime-2.1-mini`, `gpt-realtime-2.1` | Marin (default), Shimmer, Coral, Sage | The latest frame with each thing you say |
 | OpenAI GPT-Live | `gpt-live-1.2`, `gpt-live-1.1`, `gpt-live-1` (until June 1, 2027), with optional Responses delegation for harder questions (billed separately by OpenAI) | 21, Marin by default | Not supported |
 | Alibaba Qwen Realtime | `qwen3.8-omni-flash-realtime` (Singapore workspace ID and corresponding key) | 21, Tina by default | A frame about every 2 seconds while the eye is on |
+| Alibaba Qwen Audio Live | `qwen-audio-4-live` (same workspace ID and key as Qwen Realtime) | Zhixia | Not supported |
 | Amazon Bedrock | `amazon.nova-2-5-sonic`, `amazon.nova-2-sonic-v1:0` (temporary AWS credentials, `us-east-1`, `bedrock:InvokeModel`) | 9, Tiffany by default | Not supported |
 | Meta Muse Realtime Voice | `muse-realtime-voice-1.0` | 20, Jade by default | Not supported |
 | ElevenLabs Realtime | `eleven_realtime_v1_mini` for quick replies, `eleven_realtime_v1_max` for reasoning before answering | Talia (default), Jade, Maisie | Not supported |

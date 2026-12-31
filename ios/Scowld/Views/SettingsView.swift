@@ -545,7 +545,7 @@ struct SettingsView: View {
         if selectedAIProvider == .elevenlabs {
             settingsInfoRow(title: ElevenRealtimeWire.paidPlanNote, systemImage: "creditcard")
         }
-        if selectedAIProvider == .qwen {
+        if selectedAIProvider == .qwen || selectedAIProvider == .qwenLive {
             TextField("Model Studio Workspace ID (Singapore)", text: $qwenWorkspace)
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()

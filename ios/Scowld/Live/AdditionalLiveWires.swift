@@ -9,6 +9,11 @@ nonisolated struct QwenWire: LiveWire {
     private let realtime = OpenAIRealtimeWire()
 
     func request(for config: LiveSessionConfig) throws -> URLRequest {
+        try Self.request(workspace: workspace, path: "/api-ws/v1/realtime", for: config)
+    }
+
+    /// Every Alibaba model answers at the host of the user's own workspace.
+    static func request(workspace: String, path: String, for config: LiveSessionConfig) throws -> URLRequest {
         let id = workspace.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
         guard id.range(of: "^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$", options: .regularExpression) != nil else {
             throw LiveSocketError.closed("Enter your Singapore Model Studio workspace ID in Settings.")
@@ -16,7 +21,7 @@ nonisolated struct QwenWire: LiveWire {
         var url = URLComponents()
         url.scheme = "wss"
         url.host = "\(id).ap-southeast-1.maas.aliyuncs.com"
-        url.path = "/api-ws/v1/realtime"
+        url.path = path
         url.queryItems = [.init(name: "model", value: config.model)]
         guard let endpoint = url.url else { throw LiveSocketError.unexpectedMessage }
         var request = URLRequest(url: endpoint)
@@ -44,6 +49,77 @@ nonisolated struct QwenWire: LiveWire {
     }
 }
 
+/// Alibaba's Qwen Audio Live, which listens while it speaks. It shares its workspace and key
+/// with Qwen Realtime but has its own events and voices, and it takes no images.
+nonisolated final class QwenLiveWire: LiveWire, @unchecked Sendable {
+    let workspace: String
+    let inputSampleRate = 16_000.0
+    let outputSampleRate = 24_000.0
+    let waitsForSetupAcknowledgement = true
+    let needsContinuousAudio = true
+    let reportsTurns = false
+    // Only the serial receive loop accesses it.
+    private var lastError: String?
+
+    init(workspace: String) {
+        self.workspace = workspace
+    }
+
+    func request(for config: LiveSessionConfig) throws -> URLRequest {
+        try QwenWire.request(workspace: workspace, path: "/api-ws/v1/live", for: config)
+    }
+
+    func setupMessages(for config: LiveSessionConfig, resumptionHandle: String?) -> [String] {
+        // Without delegation the model answers everything itself, and only Scowld's
+        // instructions shape the character.
+        [event("session.update", ["session": [
+            "modalities": ["text", "audio"], "voice": config.voice, "instructions": config.instructions,
+            "delegation": ["type": "none"],
+        ]])]
+    }
+
+    func audioMessage(_ pcm16: Data) -> String {
+        LiveJSON.string(["type": "session.input_audio.append", "audio": pcm16.base64EncodedString()])
+    }
+
+    func textMessages(_ text: String, image: Data?) -> [String] {
+        [event("session.item.create", ["item": [
+            "type": "message", "role": "user", "content": [["type": "input_text", "text": text]],
+        ]])]
+    }
+
+    func imageMessages(_ jpeg: Data) -> [String] { [] }
+    func truncateMessage(itemID: String, audioEndMs: Int) -> String? { nil }
+
+    func parse(_ message: String) -> [LiveEvent] {
+        guard let json = LiveJSON.object(message) else { return [] }
+        let delta = json["delta"] as? String ?? ""
+        switch json["type"] as? String {
+        case "session.updated": return [.ready]
+        case "session.output_audio.delta":
+            guard let pcm = Data(base64Encoded: delta), !pcm.isEmpty else { return [] }
+            return [.audio(pcm, itemID: nil)]
+        case "session.input_transcript.delta": return [.userText(delta, replacing: false)]
+        case "session.output_transcript.delta": return [.assistantText(delta)]
+        case "error":
+            guard let reason = (json["error"] as? [String: Any])?["message"] as? String else { return [] }
+            lastError = reason
+            return [.error(reason)]
+        case "session.closed":
+            switch json["reason"] as? String {
+            case "content": return [.closed(AIProvider.qwenLive.safetyNote)]
+            case "error": return [.closed(lastError)]
+            default: return [.closed(nil)]
+            }
+        default: return []
+        }
+    }
+
+    private func event(_ type: String, _ fields: [String: Any]) -> String {
+        LiveJSON.string(fields.merging(["type": type, "event_id": UUID().uuidString]) { _, new in new })
+    }
+}
+
 nonisolated private extension AIProvider {
     /// Shown when the provider's safety checks step in.
     var safetyNote: String {
@@ -61,6 +137,7 @@ nonisolated struct GPTLiveWire: LiveWire {
     let outputSampleRate = 24_000.0
     let waitsForSetupAcknowledgement = true
     let needsContinuousAudio = true
+    let reportsTurns = false
     func request(for config: LiveSessionConfig) -> URLRequest {
         var request = URLRequest(url: URL(string: "wss://api.openai.com/v1/live/sessions")!)
         request.setValue("Bearer \(config.apiKey)", forHTTPHeaderField: "Authorization")

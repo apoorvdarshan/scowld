@@ -85,8 +85,8 @@ nonisolated final class LiveSession: @unchecked Sendable {
 
     func protectReplyPlayback(_ chunk: LipSyncChunk) {
         guard !config.allowsInterruption else { return }
-        if config.provider == .openaiLive {
-            // GPT-Live can stream silence and has no turn-complete event. Protect
+        if !wire.reportsTurns {
+            // GPT-Live and Qwen Audio Live can stream silence and have no turn-complete event. Protect
             // audible output on the playback timeline, including short speech gaps.
             guard let lastSpeech = chunk.levels.lastIndex(where: { $0 > 0.005 }) else { return }
             let end = ProcessInfo.processInfo.systemUptime + chunk.delay + Double(lastSpeech + 1) * chunk.step

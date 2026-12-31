@@ -310,7 +310,9 @@ final class ProviderCatalogTests: XCTestCase {
             XCTAssertEqual(Set(provider.voices.map(\.id)).count, provider.voices.count, "\(provider) lists a voice twice")
             XCTAssertEqual(Set(provider.availableModels).count, provider.availableModels.count)
         }
-        XCTAssertEqual(Set(AIProvider.allCases.map(\.keychainKey)).count, AIProvider.allCases.count)
+        // Both kinds of Qwen model use the same Alibaba key.
+        XCTAssertEqual(AIProvider.qwenLive.keychainKey, AIProvider.qwen.keychainKey)
+        XCTAssertEqual(Set(AIProvider.allCases.map(\.keychainKey)).count, AIProvider.allCases.count - 1)
         XCTAssertEqual(Set(AIProvider.allCases.map(\.modelDefaultsKey)).count, AIProvider.allCases.count)
         XCTAssertEqual(Set(AIProvider.allCases.map(\.voiceDefaultsKey)).count, AIProvider.allCases.count)
     }

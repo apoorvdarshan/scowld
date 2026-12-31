@@ -40,7 +40,7 @@ final class LiveWireTests: XCTestCase {
         XCTAssertThrowsError(try QwenWire(workspace: "example.com/").request(for: config(.qwen)))
         XCTAssertEqual(qwen.parse(#"{"type":"session.updated"}"#), [.ready])
         XCTAssertEqual(qwen.imageMessages(Data([1])).count, 1)
-        for provider: AIProvider in [.nova, .lfm, .openaiLive, .elevenlabs, .meta] {
+        for provider: AIProvider in [.nova, .lfm, .openaiLive, .qwenLive, .elevenlabs, .meta] {
             XCTAssertEqual(provider.cameraSupport, .unsupported)
             XCTAssertTrue(provider.wire.imageMessages(Data([1])).isEmpty)
         }
@@ -131,6 +131,31 @@ final class LiveWireTests: XCTestCase {
         let session = try XCTUnwrap(try json(message)["session"] as? [String: Any])
         XCTAssertEqual(((session["audio"] as? [String: Any])?["output"] as? [String: Any])?["voice"] as? String, "Aiden")
         XCTAssertNil(session["voice"], "The field of earlier versions")
+    }
+
+    func testQwenAudioLiveSpeaksItsOwnProtocol() throws {
+        let wire = QwenLiveWire(workspace: "test-workspace")
+        let request = try wire.request(for: config(.qwenLive))
+        XCTAssertEqual(request.url?.absoluteString, "wss://test-workspace.ap-southeast-1.maas.aliyuncs.com/api-ws/v1/live?model=qwen-audio-4-live")
+        XCTAssertEqual(request.value(forHTTPHeaderField: "Authorization"), "Bearer test-key")
+        XCTAssertThrowsError(try QwenLiveWire(workspace: "").request(for: config(.qwenLive)))
+
+        let setup = try json(try XCTUnwrap(wire.setupMessages(for: config(.qwenLive), resumptionHandle: nil).first))
+        XCTAssertEqual(setup["type"] as? String, "session.update")
+        XCTAssertNotNil(setup["event_id"], "Alibaba requires one")
+        let session = try XCTUnwrap(setup["session"] as? [String: Any])
+        XCTAssertEqual(session["voice"] as? String, "zhixia")
+        XCTAssertEqual((session["delegation"] as? [String: Any])?["type"] as? String, "none")
+        XCTAssertEqual(try json(wire.audioMessage(Data([1, 2])))["type"] as? String, "session.input_audio.append")
+
+        XCTAssertEqual(wire.parse(#"{"type":"session.created"}"#), [], "The settings don't apply yet")
+        XCTAssertEqual(wire.parse(#"{"type":"session.updated"}"#), [.ready])
+        XCTAssertEqual(wire.parse(#"{"type":"session.output_audio.delta","delta":"AQI="}"#), [.audio(Data([1, 2]), itemID: nil)])
+        XCTAssertEqual(wire.parse(#"{"type":"session.input_transcript.delta","delta":"Hi"}"#), [.userText("Hi", replacing: false)])
+        XCTAssertEqual(wire.parse(#"{"type":"session.output_transcript.delta","delta":"Hey"}"#), [.assistantText("Hey")])
+        XCTAssertEqual(wire.parse(#"{"type":"error","error":{"message":"Invalid voice"}}"#), [.error("Invalid voice")])
+        XCTAssertEqual(wire.parse(#"{"type":"session.closed","reason":"error"}"#), [.closed("Invalid voice")])
+        XCTAssertFalse(wire.reportsTurns)
     }
 
     func testGPTLiveDelegatesOnlyWhenAskedAndExplainsASafetyStop() throws {
@@ -571,6 +596,7 @@ final class LiveWireTests: XCTestCase {
         XCTAssertTrue(AIProvider.openai.wire is OpenAIRealtimeWire)
         XCTAssertTrue(AIProvider.xai.wire is XAIVoiceWire)
         XCTAssertTrue(AIProvider.qwen.wire is QwenWire)
+        XCTAssertTrue(AIProvider.qwenLive.wire is QwenLiveWire)
         XCTAssertTrue(AIProvider.nova.wire is NovaWire)
         XCTAssertTrue(AIProvider.openaiLive.wire is GPTLiveWire)
         XCTAssertTrue(AIProvider.elevenlabs.wire is ElevenRealtimeWire)

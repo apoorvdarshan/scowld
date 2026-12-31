@@ -70,7 +70,7 @@ Scowld requests camera access for the optional vision feature. The camera is off
 - With Google Gemini Live or Alibaba Qwen Realtime, Scowld sends a camera frame about every 2 seconds.
 - With OpenAI Realtime, Scowld sends the latest frame with each thing you say.
 - With Scowld Premium, Scowld sends at most one camera frame every 2 seconds, through Scowld's server to Google Gemini Live.
-- GPT-Live, Nova Sonic, LFM3 Audio, Meta Muse Realtime Voice, ElevenLabs Realtime and xAI Grok Voice do not support the camera, so no frames are sent.
+- GPT-Live, Qwen Audio Live, Nova Sonic, LFM3 Audio, Meta Muse Realtime Voice, ElevenLabs Realtime and xAI Grok Voice do not support the camera, so no frames are sent.
 - Frames are captured on device and sent only to the selected provider (with Scowld Premium, through Scowld's server, which does not store them). Scowld does not record or store camera data, and does not save images to your photo library.
 - Camera access can be disabled from the app or iOS settings.
 - When the camera is off, Scowld does not capture camera frames.
