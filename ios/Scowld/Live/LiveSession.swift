@@ -63,7 +63,7 @@ nonisolated final class LiveSession: @unchecked Sendable {
                     let socket = try NovaSocket(config: config, closingMessages: nova.closingMessages)
                     open { socket }
                 } else if wire is LocalFriendWire {
-                    guard #available(iOS 26.0, *) else { throw LiveSocketError.closed("Scowld Premium needs iOS 26.") }
+                    guard #available(iOS 26.0, *) else { throw LiveSocketError.closed("Scowld Premium · iOS 26+") }
                     let socket = LocalFriendSocket(config: config)
                     open { socket }
                 } else {

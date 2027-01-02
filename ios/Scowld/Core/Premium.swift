@@ -305,6 +305,15 @@ final class PremiumModel {
     }
 
     func load() async {
+        #if DEBUG && targetEnvironment(simulator)
+        if ScowldTestEnvironment.previewTab == "paywall" {
+            for (plan, price) in [(PremiumPlan.yearly, "$39.99"), (.monthly, "$6.99"), (.lifetime, "$79.99")] {
+                products[plan.productID] = PremiumProduct(productID: plan.productID, localizedPrice: price,
+                                                          localizedMonthlyPrice: plan == .yearly ? "$3.33" : nil)
+            }
+            return
+        }
+        #endif
         guard let store else { return }
         // Plans first: they're known without a connection, the prices aren't.
         await refreshSubscriptions()

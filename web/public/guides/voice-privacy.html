@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Where do my voice, camera frames and API keys go? | Scowld</title>
-<meta name="description" content="The connection choice determines who processes a conversation. A chat transcript stored on the phone does not mean the speech model also ran there.">
+<title>Where do voice, camera frames and keys go? | Scowld</title>
+<meta name="description" content="Learn what stays private and how to keep a previous conversation out of cloud requests.">
 <meta name="author" content="Apoorv Darshan">
 <meta name="robots" content="index, follow">
-<meta name="revised" content="2026-12-26">
+<meta name="revised" content="2027-01-02">
 <link rel="canonical" href="https://www.scowld.xyz/guides/voice-privacy">
 <meta name="theme-color" content="#eef3fb">
 <link rel="icon" href="/favicon.ico" sizes="any">
@@ -20,19 +20,19 @@
 <meta property="og:site_name" content="Scowld">
 <meta property="og:locale" content="en_US">
 <meta property="og:url" content="https://www.scowld.xyz/guides/voice-privacy">
-<meta property="og:title" content="Where do my voice, camera frames and API keys go?">
-<meta property="og:description" content="The connection choice determines who processes a conversation. A chat transcript stored on the phone does not mean the speech model also ran there.">
+<meta property="og:title" content="Where do voice, camera frames and keys go?">
+<meta property="og:description" content="Learn what stays private and how to keep a previous conversation out of cloud requests.">
 <meta property="og:image" content="https://www.scowld.xyz/og-image-scowld.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="Scowld AI voice companion">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:creator" content="@apoorvdarshan">
-<meta name="twitter:title" content="Where do my voice, camera frames and API keys go?">
-<meta name="twitter:description" content="The connection choice determines who processes a conversation. A chat transcript stored on the phone does not mean the speech model also ran there.">
+<meta name="twitter:title" content="Where do voice, camera frames and keys go?">
+<meta name="twitter:description" content="Learn what stays private and how to keep a previous conversation out of cloud requests.">
 <meta name="twitter:image" content="https://www.scowld.xyz/og-image-scowld.jpg">
 <meta name="twitter:image:alt" content="Scowld AI voice companion for iOS">
-<script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "name": "Where do my voice, camera frames and API keys go?", "description": "The connection choice determines who processes a conversation. A chat transcript stored on the phone does not mean the speech model also ran there.", "url": "https://www.scowld.xyz/guides/voice-privacy", "dateModified":"2026-12-26"}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "name": "Where do voice, camera frames and keys go?", "description": "Learn what stays private and how to keep a previous conversation out of cloud requests.", "url": "https://www.scowld.xyz/guides/voice-privacy", "dateModified":"2027-01-02"}</script>
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to content</a>
@@ -48,16 +48,15 @@
 <main id="main">
 <div class="page-head">
 <p class="crumb"><a href="/guides">Voice guides</a></p>
-<h1>Where do my voice, camera frames and API keys go?</h1>
-<p class="dateline">The connection choice determines who processes a conversation. A chat transcript stored on the phone does not mean the speech model also ran there.</p>
+<h1>Where do voice, camera frames and keys go?</h1>
+<p class="dateline">Learn what stays private and how to keep a previous conversation out of cloud requests.</p>
 </div>
 <article class="prose">
-<h2>Follow the audio</h2>
-<p>On Device processes conversation audio locally after downloading weights from Hugging Face. Own API Key sends session input directly to your cloud provider. Premium relays input through Scowld’s Cloudflare Worker to Google Gemini Live. The relay does not store conversation content, but it does meter purchased minutes.</p>
-<h2>Separate camera, storage and billing</h2>
-<p>Camera frames are optional and available only for supported sessions. Cloud provider credentials live in iOS Keychain. RevenueCat handles app purchases; local inference needs no purchase. For the full disclosures, including older app versions and website hosting, see the Privacy Policy.</p>
-<p>See also: <a href="/privacy">Privacy Policy</a>.</p>
-<p>Applies to Scowld 2.2. Older versions may show different options.</p>
+<h2>Premium and downloads</h2>
+<p>Premium processes your speech, chat context and replies on your device. Setup and optional downloads contact Apple, Hugging Face or GitHub and their file hosts, which receive ordinary network information such as your IP address and requested file. Scowld also checks its provider list at scowld.xyz. These requests do not include your conversation. The app keeps performance timings and diagnostic information on your device. Deleting downloads in Settings keeps your chats. Switching to a cloud connection can send recent messages from the active chat, including earlier Premium exchanges. Start a new chat first to keep those separate.</p>
+<h2>Cloud conversations</h2>
+<p>Scowld is free with your own provider credentials. Your provider may charge for usage. Conversations go directly to that provider. Keys stay in Keychain and go only to the selected provider. Camera is off by default. In Settings → Live Voice, choose Own API Key and a compatible Gemini Live, Qwen Realtime or OpenAI Realtime model, then enable Show things on camera. Premium and Online Minutes are audio only. Gemini and Qwen receive a still about every two seconds. OpenAI Realtime gets the latest frame with each turn. Scowld does not save images. Your provider handles frames under its own terms. Earlier Online Minutes relay speech and context to Google through Scowld.</p>
+<p>See also: <a href="/guides/choose-a-voice-connection">Your own key or Scowld Premium?</a>.</p>
 </article>
 </main>
 <footer class="site-footer">

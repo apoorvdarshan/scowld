@@ -90,10 +90,7 @@ not newer than every existing version). The version needs the en-US language. A 
 
 ### In-app purchases
 
-Scowld sells optional Scowld Premium subscriptions (weekly and yearly), consumable
-minute packs, and optional one-time tips. All of
-them are App Store in-app purchases managed with RevenueCat; Premium minutes are
-enforced by the Worker in [`web/`](../web) (see the main README). Using your own API
+Scowld offers monthly and yearly Premium subscriptions, Lifetime and optional tips through RevenueCat. Earlier subscribers keep unlimited access on compatible devices. Only earlier Online Minutes are metered by the Worker in [`web/`](../web) (see the main README). Using your own API
 key needs no purchase. New subscriptions have no introductory free trial; the
 backend still honors any previously granted trial entitlement until it expires.
 
@@ -109,7 +106,7 @@ App Store Connect asks about each build by hand, and review submission fails wit
 `usesNonExemptEncryption` missing.
 
 `NO` is right because Scowld only uses exempt encryption: HTTPS and the live voice
-WebSockets (Gemini Live, OpenAI Realtime, xAI Grok Voice, and Scowld Premium's relay
+WebSockets (Gemini Live, OpenAI Realtime, xAI Grok Voice, and the Online Minutes relay
 at `wss://scowld.xyz/api/live`) through Apple's networking, the Keychain for provider
 keys, and Apple's system crypto (RevenueCat's hashing and signature checks). If the app ever adds its own encryption,
 set it to `YES` and add `INFOPLIST_KEY_ITSEncryptionExportComplianceCode` with the

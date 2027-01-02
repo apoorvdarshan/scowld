@@ -506,8 +506,8 @@
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.lifestyle";
 				INFOPLIST_KEY_NSCameraUsageDescription = "When you turn the camera on, Scowld shares what your front camera sees with the AI provider you chose, during a conversation. Scowld doesn't record or store it.";
-				INFOPLIST_KEY_NSMicrophoneUsageDescription = "During a live conversation, Scowld streams your voice to the AI provider you chose so you can talk with your companion.";
-				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "With hands-free on, Scowld listens on this iPhone for your companion's name to start a conversation. This stays on your device.";
+				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Scowld listens while you talk. With your own key or Online Minutes, your voice goes to the provider. Premium processes speech privately.";
+				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "Hands-free listens for your companion’s name to start a conversation. This audio stays private.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
@@ -547,8 +547,8 @@
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.lifestyle";
 				INFOPLIST_KEY_NSCameraUsageDescription = "When you turn the camera on, Scowld shares what your front camera sees with the AI provider you chose, during a conversation. Scowld doesn't record or store it.";
-				INFOPLIST_KEY_NSMicrophoneUsageDescription = "During a live conversation, Scowld streams your voice to the AI provider you chose so you can talk with your companion.";
-				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "With hands-free on, Scowld listens on this iPhone for your companion's name to start a conversation. This stays on your device.";
+				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Scowld listens while you talk. With your own key or Online Minutes, your voice goes to the provider. Premium processes speech privately.";
+				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "Hands-free listens for your companion’s name to start a conversation. This audio stays private.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;

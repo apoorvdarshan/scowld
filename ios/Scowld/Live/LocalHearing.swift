@@ -168,7 +168,7 @@ nonisolated final class HindiHearing {
         guard task == nil, !installed, #available(iOS 26.0, *) else { return task }
         let free = (try? URL.applicationSupportDirectory.resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey]).volumeAvailableCapacityForImportantUsage) ?? .max
         guard free > pack.bytes * 2 + 500_000_000 else {
-            error = "Free up about 1.5 GB of storage first."
+            error = String.localizedStringWithFormat(String(localized: "Free up %@ first."), Int64(1_500_000_000).formatted(.byteCount(style: .file)))
             return nil
         }
         error = nil
@@ -186,7 +186,7 @@ nonisolated final class HindiHearing {
                 installed = true
                 turn(on: true)
             } catch {
-                if !Task.isCancelled { self.error = error.localizedDescription }
+                if !Task.isCancelled { self.error = String(localized: "Download failed. Check your connection and storage.") }
                 installed = pack.installed
             }
             isPreparing = false

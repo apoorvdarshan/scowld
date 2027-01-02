@@ -36,7 +36,11 @@ import UIKit
         error = nil
         return Task {
             do {
-                try Self.checkModel()
+                guard case .available = SystemLanguageModel.default.availability else {
+                    self.error = String(localized: "Check Apple Intelligence in Settings and try again.")
+                    isWorking = false
+                    return
+                }
                 let transcriber = SpeechTranscriber(
                     locale: await LocalLanguage.all[0].locale(), transcriptionOptions: [],
                     reportingOptions: [.volatileResults, .fastResults], attributeOptions: []
@@ -49,7 +53,7 @@ import UIKit
                 ready = true
                 LocalFriendTiming.note("ready with \(Self.modelName)")
             } catch {
-                self.error = error.localizedDescription
+                self.error = String(localized: "Download failed. Check your connection and storage.")
             }
             isWorking = false
         }
@@ -65,18 +69,6 @@ import UIKit
         }
     }
 
-    @available(iOS 26.0, *)
-    private static func checkModel() throws {
-        switch SystemLanguageModel.default.availability {
-        case .available: return
-        case .unavailable(.appleIntelligenceNotEnabled):
-            throw LiveSocketError.closed("Turn on Apple Intelligence in iPhone Settings, then try again.")
-        case .unavailable(.modelNotReady):
-            throw LiveSocketError.closed("Your iPhone is still getting Apple Intelligence ready. Try again in a while.")
-        case .unavailable:
-            throw LiveSocketError.closed("Scowld Premium needs a device with Apple Intelligence.")
-        }
-    }
 
     @available(iOS 26.0, *)
     private static var modelName: String {
@@ -110,7 +102,7 @@ import UIKit
         guard task == nil, !installed, #available(iOS 26.0, *) else { return task }
         let free = (try? URL.applicationSupportDirectory.resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey]).volumeAvailableCapacityForImportantUsage) ?? .max
         guard free > GemmaFile.bytes + 2_000_000_000 else {
-            error = "Free up about 5 GB of storage first."
+            error = String.localizedStringWithFormat(String(localized: "Free up %@ first."), Int64(5_000_000_000).formatted(.byteCount(style: .file)))
             return nil
         }
         error = nil
@@ -130,7 +122,7 @@ import UIKit
                 installed = true
                 select(.gemma)
             } catch {
-                if !Task.isCancelled { self.error = error.localizedDescription }
+                if !Task.isCancelled { self.error = String(localized: "Download failed. Check your connection and storage.") }
                 installed = false
             }
             isPreparing = false
@@ -202,7 +194,7 @@ import UIKit
                 _ = try await manager.synthesize(text: language.sayAgain, language: language.code, style: WorldVoice.shared.style("F1"))
                 UserDefaults.standard.set(true, forKey: language.readyKey)
             } catch {
-                self.error = error.localizedDescription
+                self.error = String(localized: "Download failed. Check your connection and storage.")
             }
             UIApplication.shared.isIdleTimerDisabled = false
             isWorking = false
@@ -386,12 +378,12 @@ import UIKit
 nonisolated enum LocalFriendCast {
     static let voiceKey = "local_friend_voice"
     static let voices: [(id: String, name: String)] = [
-        ("en_us_Everly", "Everly · soft"), ("en_us_Juniper", "Juniper · cheerful"), ("en_us_Zoey", "Zoey · playful"),
-        ("en_us_Harper", "Harper · confident"), ("en_gb_Imogen", "Imogen · warm, British"), ("en_gb_Freya", "Freya · bubbly, British"),
+        ("en_us_Everly", "Everly"), ("en_us_Juniper", "Juniper"), ("en_us_Zoey", "Zoey"),
+        ("en_us_Harper", "Harper"), ("en_gb_Imogen", "Imogen"), ("en_gb_Freya", "Freya"),
     ]
 
     /// Supertonic's women, for every language but English.
-    static let worldVoices: [(id: String, name: String)] = (1...5).map { ("F\($0)", "Voice \($0)") }
+    static let worldVoices: [(id: String, name: String)] = (1...5).map { ("F\($0)", "\(String(localized: "Voice")) \($0.formatted())") }
 
     static func voices(in language: LocalLanguage) -> [(id: String, name: String)] {
         language.isEnglish ? voices : worldVoices

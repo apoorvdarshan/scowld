@@ -1,0 +1,2 @@
+"NSMicrophoneUsageDescription" = "Scowld lắng nghe khi bạn nói. Khi dùng khóa riêng hoặc phút trực tuyến, âm thanh được gửi cho nhà cung cấp. Premium xử lý giọng nói riêng tư.";
+"NSSpeechRecognitionUsageDescription" = "Chế độ rảnh tay nghe tên người bạn đồng hành để bắt đầu trò chuyện. Âm thanh này được giữ riêng tư.";

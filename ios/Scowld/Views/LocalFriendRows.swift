@@ -26,7 +26,7 @@ struct LocalFriendRows: View {
             } else {
                 Button(action: openSetup) {
                     Label(
-                        setup.isWorking ? "Getting \(CharacterPack.resolveCharacterName()) ready…" : "Set up \(CharacterPack.resolveCharacterName())",
+                        "Finish setting up \(CharacterPack.resolveCharacterName())",
                         systemImage: "arrow.down.circle.fill"
                     )
                     .frame(maxWidth: .infinity)
@@ -57,9 +57,8 @@ struct LocalFriendRows: View {
         )) {
             VStack(alignment: .leading, spacing: 3) {
                 Text("Better hearing")
-                Text(hearing.installed
-                    ? "Understands your words more accurately."
-                    : "Understands your words more accurately. Downloads \(PremiumSetup.size([part])).")
+                if !hearing.installed { Text(verbatim: PremiumSetup.size([part])).font(.caption) }
+                Text("Checks your words again after you speak.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
@@ -90,7 +89,7 @@ struct LocalFriendRows: View {
                         Image(systemName: "trash").foregroundStyle(.red).frame(width: 44, height: 44).contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
-                    .accessibilityLabel("Delete \(Text(label(part)))")
+                    .accessibilityLabel(Text("\(Text("Delete")) · \(Text(label(part)))"))
                     .accessibilityIdentifier("settings.premium.delete.\(part)")
                 }
             }
@@ -104,11 +103,11 @@ struct LocalFriendRows: View {
         }
         .disabled(setup.isWorking)
         .confirmationDialog(
-            removesAll ? "Delete all downloads?" : "Delete this download?",
+            removesAll ? LocalizedStringKey("Delete all downloads") : LocalizedStringKey("Delete"),
             isPresented: Binding(get: { removing != nil }, set: { if !$0 { removing = nil } }),
             titleVisibility: .visible, presenting: removing
         ) { part in
-            Button("Delete (\(PremiumSetup.size(removesAll ? setup.installed : [part])))", role: .destructive) {
+            Button("\(String(localized: "Delete")) (\(PremiumSetup.size(removesAll ? setup.installed : [part])))", role: .destructive) {
                 previewer.stop()
                 if removesAll { setup.remove() } else { setup.remove(part) }
                 voice = LocalFriendCast.voice(for: CharacterPack.selected.id, in: languages.chosen)
@@ -121,19 +120,18 @@ struct LocalFriendRows: View {
     private func label(_ part: PremiumSetup.Part) -> LocalizedStringKey {
         switch part {
         case .voice: "Voice"
-        case .language: "Other languages"
+        case .language: "Conversation languages"
         case .smarter: "Smarter replies"
         case .hearing: "Better hearing"
-        case .hindiHearing: "Better hearing in Hindi"
+        case .hindiHearing: "\(Text("Better hearing")) · \(Text("Hindi"))"
         }
     }
 
     private func warning(_ part: PremiumSetup.Part) -> LocalizedStringKey {
         switch part {
-        case .voice: "This frees up storage. To talk again, you download everything once more."
-        case .language: "\(CharacterPack.resolveCharacterName()) goes back to English. You can download it again at any time."
-        case .smarter where languages.chosen.needsGemma: "\(CharacterPack.resolveCharacterName()) needs this to speak \(String(localized: String.LocalizationValue(languages.chosen.name))) and speaks English until you download it again."
-        case .smarter, .hearing, .hindiHearing: "You can download it again at any time."
+        case .language: "English until downloaded again."
+        case .smarter where languages.chosen.needsGemma: "English until downloaded again."
+        default: "Download again to use this feature."
         }
     }
 
@@ -159,10 +157,8 @@ struct LocalFriendRows: View {
         )) {
             VStack(alignment: .leading, spacing: 3) {
                 Text("Smarter replies")
-                Text(isNeeded
-                    ? "Needed for \(String(localized: String.LocalizationValue(languages.chosen.name)))."
-                    : gemma.installed ? "Understands more and remembers better. Uses more battery."
-                    : "Understands more and remembers better. Downloads \(PremiumSetup.size([.smarter])) and uses more battery.")
+                if !gemma.installed { Text(verbatim: PremiumSetup.size([.smarter])).font(.caption) }
+                Text(isNeeded ? LocalizedStringKey("Required for Hindi") : LocalizedStringKey("More context, higher battery use."))
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
@@ -177,12 +173,12 @@ struct LocalFriendRows: View {
         let missing = setup.missing(smarter: false)
         if !missing.isEmpty {
             Button { setup.start(smarter: false) } label: {
-                Label("Download \(String(localized: String.LocalizationValue(languages.chosen.name))) (\(PremiumSetup.size(missing)))", systemImage: "arrow.down.circle.fill")
+                Label("\(String(localized: "Download")) \(String(localized: String.LocalizationValue(languages.chosen.name))) (\(PremiumSetup.size(missing)))", systemImage: "arrow.down.circle.fill")
                     .frame(maxWidth: .infinity)
             }
             .buttonStyle(.borderedProminent)
             .tint(.scowldBlue)
-            Text("Until then, \(CharacterPack.resolveCharacterName()) speaks English.")
+            Text("English until downloaded again.")
                 .font(.caption)
                 .foregroundStyle(.secondary)
         }
@@ -193,7 +189,7 @@ struct LocalFriendRows: View {
             Text("Voice").font(.headline)
             ForEach(LocalFriendCast.voices(in: languages.chosen), id: \.id) { voiceRow($0.id, name: $0.name) }
             if previewer.failed {
-                Text("Couldn't play the voice. Try again.")
+                Text("Couldn't play the voice preview. Try again.")
                     .font(.caption)
                     .foregroundStyle(.red)
             }
@@ -231,7 +227,7 @@ struct LocalFriendRows: View {
                 .frame(width: 44, height: 44)
                 .contentShape(Rectangle())
             }
-            .accessibilityLabel(Text(verbatim: "\(isOn ? "Stop" : "Play") \(name)"))
+            .accessibilityLabel(isOn ? Text("Stop voice preview") : Text("Play voice preview"))
         }
         .buttonStyle(.plain)
     }

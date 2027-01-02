@@ -225,6 +225,30 @@ final class ScowldUITests: XCTestCase {
     }
 
     @MainActor
+    func testPremiumLanguageWarningAndLifetimeDisclosure() {
+        let app = XCUIApplication()
+        app.launchArguments = ["--ui-testing", "--ui-testing-onboarded", "--premium-device",
+                               "--preview-tab", "paywall", "-AppleLanguages", "(en)", "-AppleLocale", "en_US",
+                               "-scowld_service_language", "uk"]
+        app.launch()
+        let warning = app.descendants(matching: .any)["premium.languageWarning"]
+        XCTAssertTrue(warning.waitForExistence(timeout: 10))
+        XCTAssertTrue(warning.label.contains("Ukrainian"))
+        XCTAssertTrue(app.staticTexts["premium.languages"].label.contains("Hindi"))
+        let lifetime = app.buttons["premium.plan.lifetime"]
+        reveal(lifetime, in: app)
+        lifetime.tap()
+        XCTAssertEqual(app.buttons["premium.subscribe"].label, "Buy Lifetime")
+        let notice = app.staticTexts["Lifetime doesn't cancel a subscription. Cancel it separately to avoid paying twice."]
+        reveal(notice, in: app)
+        XCTAssertTrue(notice.isHittable)
+        let capture = XCTAttachment(screenshot: app.screenshot())
+        capture.name = "Lifetime"
+        capture.lifetime = .keepAlways
+        add(capture)
+    }
+
+    @MainActor
     func testNewUsersAreOfferedPremiumOrTheirOwnKey() throws {
         let app = launchApp()
         // New users start with Scowld Premium; without a plan the chat offers it.

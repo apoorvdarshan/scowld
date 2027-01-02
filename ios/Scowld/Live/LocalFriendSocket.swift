@@ -181,9 +181,10 @@ actor LocalFriend {
                     gemma = try await GemmaEngine.shared.ready()
                     LocalFriendTiming.note("gemma loaded in \(started.duration(to: .now))")
                 } catch {
-                    // Apple's model is always there to take over.
-                    logger.error("[Local] Gemma: \(String(describing: error), privacy: .public)")
-                    LocalFriendTiming.note("gemma failed, using apple: \(String(describing: error).prefix(160))")
+                    // Hindi requires this download; the default reply engine cannot take over.
+                    if language.needsGemma { throw error }
+                    logger.error("[Local] Gemma: \(String(describing: type(of: error)), privacy: .public)")
+                    LocalFriendTiming.note("gemma failed, using apple: \(String(describing: type(of: error)))")
                 }
                 if stopped {
                     gemma = nil
@@ -231,7 +232,7 @@ actor LocalFriend {
             LocalFriendTiming.note("better hearing loaded in \(started.duration(to: .now))")
             hearsBetter = !stopped
         } catch {
-            LocalFriendTiming.note("no better hearing: \(String(describing: error).prefix(160))")
+            LocalFriendTiming.note("no better hearing: \(String(describing: type(of: error)))")
         }
         if stopped { await BetterHearingEngine.shared.releaseSoon() }
     }
@@ -260,8 +261,8 @@ actor LocalFriend {
 
     private func fail(_ error: Error) {
         guard !stopped, !(error is CancellationError) else { return }
-        logger.error("[Local] \(error.localizedDescription, privacy: .public)")
-        events.finish(throwing: LiveSocketError.closed("On-device voice stopped: \(error.localizedDescription)"))
+        logger.error("[Local] \(String(describing: type(of: error)), privacy: .public)")
+        events.finish(throwing: LiveSocketError.closed(String(localized: "Scowld Premium is unavailable right now. Try again soon.")))
     }
 
     // MARK: Hearing
@@ -370,6 +371,9 @@ actor LocalFriend {
         }
     }
 
+    // Keep safety signals even when recognition changes or two utterances merge.
+    private var pendingCare = false
+
     /// A finished sentence is answered sooner than one that trails off.
     private func closeTurnIfDone() {
         guard userIsTalking, !isClosingTurn else { return }
@@ -405,9 +409,10 @@ actor LocalFriend {
         isClosingTurn = false
         guard !stopped, !said.isEmpty else { return }
         // They went on meanwhile: answer both parts together.
+        pendingCare = pendingCare || language.isUnsafe(live) || better.map(language.isUnsafe) == true
         guard !userIsTalking else { return unanswered += said + " " }
         let timing = LocalFriendTiming(turnEnd: started, pause: waited, transcribed: ContinuousClock.now, heardAgain: again.map { _ in better != nil })
-        reply(to: said, alsoHeard: live, timing: timing)
+        reply(to: said, timing: timing)
     }
 
     private func buffer(from pcm: Data) -> AVAudioPCMBuffer? {
@@ -482,7 +487,7 @@ actor LocalFriend {
         prepared = nil
     }
 
-    private func reply(to words: String, alsoHeard live: String, timing: LocalFriendTiming) {
+    private func reply(to words: String, timing: LocalFriendTiming) {
         let said = unanswered + words
         unanswered = ""
         replyNumber += 1
@@ -490,7 +495,8 @@ actor LocalFriend {
         // A small model can't be trusted with this: one agreed that nobody would notice.
         // So these words are fixed, and the model is told to be careful from then on.
         var fixed: String?
-        if language.isUnsafe(said) || language.isUnsafe(live) {
+        if pendingCare || language.isUnsafe(said) {
+            pendingCare = false
             fixed = language.careReplies[careCount % language.careReplies.count]
             careCount += 1
         }
@@ -531,8 +537,8 @@ actor LocalFriend {
                 if let session { try await think(said, session: session, script: script, speaker: speaker) }
             } catch {
                 guard !Task.isCancelled, !(error is CancellationError) else { throw CancellationError() }
-                logger.error("[Local] Model: \(String(describing: error), privacy: .public)")
-                LocalFriendTiming.note("model error: \(String(describing: error).prefix(160))")
+                logger.error("[Local] Model: \(String(describing: type(of: error)), privacy: .public)")
+                LocalFriendTiming.note("model error: \(String(describing: type(of: error)))")
                 session?.close()
                 session = nil
                 if script.isEmpty {

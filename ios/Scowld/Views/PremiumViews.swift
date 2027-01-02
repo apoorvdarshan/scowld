@@ -29,10 +29,10 @@ struct PremiumPaywallView: View {
             ScrollView {
                 VStack(spacing: 22) {
                     header
+                    languageInfo
                     plans
                     purchaseButton
                     finePrint
-                    benefits
                     links
                     if let onUseOwnKey {
                         Button {
@@ -83,42 +83,49 @@ struct PremiumPaywallView: View {
     private var header: some View {
         VStack(spacing: 10) {
             CompanionCover(character: .selected, title: "Scowld Premium", symbol: "sparkles", titleID: "premium.title")
-            Text(String.localizedStringWithFormat(
-                NSLocalizedString("Talk with %@ as long as you like.", comment: "Paywall subtitle"),
-                CharacterPack.resolveCharacterName()
-            ))
-            .font(.headline)
-            .foregroundStyle(.secondary)
-            .multilineTextAlignment(.center)
+            Text("Unlimited talking").font(.headline)
+            Text("No API key needed").foregroundStyle(.secondary)
         }
     }
 
-    private var benefits: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            benefit("infinity", "Unlimited talking", "No minutes to count. Talk whenever you want.")
-            benefit("lock.fill", "Just between you two", "What you say stays on your device.")
-            benefit("key.slash", "No API key needed", "Tap the mic and talk.")
-            benefit("globe", "Speaks your language", "English, Spanish, French, German, Italian, Portuguese, Japanese, Korean and, on most devices, Hindi.")
-        }
-        .padding(18)
-        .background(.white.opacity(0.05), in: .rect(cornerRadius: 22))
-    }
-
-    private func benefit(_ icon: String, _ title: LocalizedStringKey, _ text: LocalizedStringKey) -> some View {
-        HStack(spacing: 14) {
-            Image(systemName: icon)
-                .font(.headline)
-                .foregroundStyle(Color.scowldBlue)
-                .frame(width: 38, height: 38)
-                .background(.white.opacity(0.08), in: Circle())
-                .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(title).font(.subheadline.weight(.semibold))
-                Text(text).font(.footnote).foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
+    private var languageInfo: some View {
+        let offered = LocalLanguage.offered
+        let names = offered.map { NSLocalizedString($0.name, comment: "Conversation language") }
+        let preferred = HostedServiceConfig.deviceLanguageCode()
+        let saved = UserDefaults.standard.string(forKey: HostedServiceConfig.serviceLanguageDefaultsKey)
+        let selected = saved.flatMap { ScowldLanguageLibrary.option(for: $0)?.code }
+        let code = selected.flatMap { id in offered.contains { $0.code == id } ? nil : id } ?? preferred
+        let option = code.flatMap { ScowldLanguageLibrary.option(for: $0) }
+        let name = option.map { NSLocalizedString($0.name, comment: "Conversation language") }
+            ?? HostedServiceConfig.currentDeviceLanguageName()
+        return VStack(alignment: .leading, spacing: 8) {
+            Label("Conversation languages", systemImage: "globe").font(.headline)
+            Text(names.formatted(.list(type: .and))).accessibilityIdentifier("premium.languages")
+            if PremiumSetup.canBeSmarter {
+                Text(verbatim: [String(localized: "Smarter replies"), String(localized: "Required for Hindi"), PremiumSetup.size([.smarter])].joined(separator: " · "))
+                    .foregroundStyle(.secondary)
             }
-            Spacer(minLength: 0)
+            if !offered.contains(where: { $0.code == code }) {
+                Label("Premium can't speak \(name) here.", systemImage: "exclamationmark.triangle.fill")
+                    .fontWeight(.semibold).foregroundStyle(.orange).accessibilityIdentifier("premium.languageWarning")
+                Text("Own key: free in Scowld. Providers may charge. Check language support first.")
+                if let code {
+                    let providers = AIProvider.allCases.filter {
+                        $0 != .local && $0 != .openai && $0 != .openaiLive && ($0.languages?.contains(code) ?? true)
+                    }.map { $0 == .gemini ? "Google" : $0 == .qwen ? "Alibaba" : $0.shortName }
+                    Text(verbatim: name + ": " + providers.formatted(.list(type: .or)))
+                }
+            }
+            Divider()
+            Text("Requires Apple Intelligence")
+            Text("Camera only with a compatible provider and your own key.")
+            Text("Premium processes speech privately.")
+            HStack { Text("Download"); Text(verbatim: "\(PremiumSetup.size([.voice]))+") }
         }
+        .font(.footnote)
+        .fixedSize(horizontal: false, vertical: true)
+        .padding(16)
+        .background(.white.opacity(0.05), in: .rect(cornerRadius: 20))
     }
 
     private var plans: some View {
@@ -204,6 +211,7 @@ struct PremiumPaywallView: View {
         let product = premium.products[selected.productID]
         let isPurchasing = premium.status == .purchasing(selected.productID)
         return Button {
+            guard ScowldTestEnvironment.previewTab != "paywall" else { return }
             if skipsStore { premium.unlockForTesting(true) } else {
                 Task { await premium.purchase(selected.productID) }
             }
@@ -230,17 +238,11 @@ struct PremiumPaywallView: View {
     private var finePrint: some View {
         let product = premium.products[selected.productID]
         VStack(spacing: 6) {
-            if !PremiumSetup.shared.isReady {
-                Text(String.localizedStringWithFormat(
-                    NSLocalizedString("Once you have Premium, %1$@ downloads to your device (from %2$@).", comment: "Name, download size"),
-                    CharacterPack.resolveCharacterName(), PremiumSetup.size([.voice])
-                ))
-            }
-            if premium.access.renews, selected == .lifetime {
-                Text("Your subscription won't end by itself. After buying Lifetime, cancel it so you don't pay for both.")
+            if selected == .lifetime {
+                Text("Lifetime doesn't cancel a subscription. Cancel it separately to avoid paying twice.")
             }
             if skipsStore {
-                Text(verbatim: "Test version: nothing is charged. Prices show here once the plans are in the App Store.")
+                Text("Test purchase. No charge.")
             } else if let product {
                 Text(renewalTerms(product))
             } else {
@@ -265,7 +267,7 @@ struct PremiumPaywallView: View {
                 product.localizedPrice
             )
         case .lifetime:
-            return String.localizedStringWithFormat(NSLocalizedString("%@ once. It never renews.", comment: "Lifetime terms"), product.localizedPrice)
+            return product.localizedPrice + " · " + String(localized: "Pay once, no subscription")
         case .monthly:
             return String.localizedStringWithFormat(
                 NSLocalizedString("%@ a month. Renews automatically until canceled. Cancel anytime in Settings at least 24 hours before it renews.", comment: "Monthly terms"),
@@ -327,10 +329,10 @@ struct PremiumSetupView: View {
                                 .font(.subheadline)
                                 .foregroundStyle(.red)
                         }
-                        action(setup.error == nil ? "Download \(PremiumSetup.size(missing))" : "Try Again", id: "setup.download") {
+                        action(setup.error == nil ? "\(String(localized: "Download")) · \(PremiumSetup.size(missing))" : "Try Again", id: "setup.download") {
                             setup.start(smarter: smarter)
                         }
-                        Text("Best on Wi-Fi. You only do this once.")
+                        Text("Requires Apple Intelligence")
                             .font(.caption)
                             .foregroundStyle(.secondary)
                     }
@@ -355,16 +357,12 @@ struct PremiumSetupView: View {
     }
 
     private var title: LocalizedStringKey {
-        if setup.isWorking { return "Getting \(name) ready" }
-        return missing.isEmpty ? "\(name) is ready" : "Bring \(name) home"
+        missing.isEmpty ? "Ready" : "Finish setting up \(name)"
     }
 
     private var subtitle: LocalizedStringKey {
-        if setup.isWorking { return "Keep Scowld open. You can close this page and look around." }
-        if missing.isEmpty { return "Tap the mic and say hi." }
-        return isNewForOldPlan
-            ? "Your plan now includes unlimited talking. One download and you're ready to talk."
-            : "One download, then talk as long as you like."
+        if setup.isWorking { return "Keep Scowld open." }
+        return isNewForOldPlan ? "Unused minutes still work through Google via Scowld." : "Unlimited talking"
     }
 
     private var choices: some View {
@@ -380,9 +378,7 @@ struct PremiumSetupView: View {
                 Toggle(isOn: languages.chosen.needsGemma ? .constant(true) : $smarter) {
                     VStack(alignment: .leading, spacing: 3) {
                         Text("Smarter replies")
-                        Text(languages.chosen.needsGemma
-                            ? "\(name) needs this to speak \(String(localized: String.LocalizationValue(languages.chosen.name)))."
-                            : "Understands more and remembers better. Adds \(PremiumSetup.size([.smarter])) and uses more battery. You can add it later.")
+                        Text(languages.chosen.needsGemma ? LocalizedStringKey("Required for Hindi") : LocalizedStringKey("More context, higher battery use."))
                             .font(.caption)
                             .foregroundStyle(.secondary)
                     }
@@ -424,11 +420,11 @@ struct PremiumSetupView: View {
 
     private func label(_ part: PremiumSetup.Part) -> LocalizedStringKey {
         switch part {
-        case .voice: "\(name)'s voice"
-        case .language: "Learning \(String(localized: String.LocalizationValue(languages.chosen.name)))"
+        case .voice: "Voice"
+        case .language: LocalizedStringKey(languages.chosen.name)
         case .smarter: "Smarter replies"
         case .hearing: "Better hearing"
-        case .hindiHearing: "Better hearing in Hindi"
+        case .hindiHearing: "\(Text("Better hearing")) · \(Text("Hindi"))"
         }
     }
 
@@ -453,7 +449,7 @@ struct PremiumProgress: View {
         VStack(alignment: .leading, spacing: 8) {
             ProgressView(value: setup.fraction).tint(.scowldBlue)
             HStack {
-                Text(setup.isFinishing ? "Almost done…" : "Downloading… \(setup.fraction.formatted(.percent.precision(.fractionLength(0))))")
+                Text(verbatim: setup.isFinishing ? "…" : setup.fraction.formatted(.percent.precision(.fractionLength(0))))
                     .monospacedDigit()
                 Spacer()
                 if setup.canCancel {

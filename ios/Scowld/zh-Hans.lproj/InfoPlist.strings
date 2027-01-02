@@ -1,0 +1,2 @@
+"NSMicrophoneUsageDescription" = "Scowld 在对话时聆听。使用自备密钥或在线分钟时，语音会发送给提供商。Premium 私密处理语音。";
+"NSSpeechRecognitionUsageDescription" = "免提模式会聆听伙伴的名字以开始对话。这段音频会保持私密。";

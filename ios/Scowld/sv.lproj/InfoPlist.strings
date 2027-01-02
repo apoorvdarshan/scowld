@@ -1,0 +1,2 @@
+"NSMicrophoneUsageDescription" = "Scowld lyssnar när du pratar. Med egen nyckel eller onlineminuter skickas ljudet till leverantören. Premium behandlar tal privat.";
+"NSSpeechRecognitionUsageDescription" = "Handsfree lyssnar efter din följeslagares namn för att starta ett samtal. Det ljudet förblir privat.";

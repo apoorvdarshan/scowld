@@ -1,0 +1,2 @@
+"NSMicrophoneUsageDescription" = "Scowldは会話中に音声を聞き取ります。自分のキーやオンライン通話では提供元に音声を送信します。Premiumでは音声を非公開で処理します。";
+"NSSpeechRecognitionUsageDescription" = "ハンズフリーでは相手の名前を聞き取って会話を始めます。この音声は非公開です。";

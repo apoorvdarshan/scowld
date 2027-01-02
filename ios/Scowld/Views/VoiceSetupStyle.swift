@@ -32,7 +32,7 @@ struct CompanionCover: View {
 /// Shown where Premium can't run, so nobody wonders where it is.
 struct PremiumRequirement: View {
     var body: some View {
-        Label("Scowld Premium needs iOS 26 and a device with Apple Intelligence, such as iPhone 15 Pro or newer.", systemImage: "info.circle")
+        Label("Scowld Premium · iOS 26+ · \(Text("Requires Apple Intelligence"))", systemImage: "info.circle")
             .font(.footnote)
             .foregroundStyle(.secondary)
             .fixedSize(horizontal: false, vertical: true)
@@ -46,9 +46,9 @@ struct VoiceConnectionChoice: View {
 
     private var content: (LocalizedStringKey, String, String) {
         switch mode {
-        case .onDevice: ("Scowld Premium", String(localized: "Unlimited talking. No API key needed."), "sparkles")
+        case .onDevice: ("Scowld Premium", String(localized: "Unlimited talking"), "sparkles")
         case .ownKey: ("Own API Key", String(localized: "Add your API key in Settings."), "key.fill")
-        case .premium: ("Online Minutes", String(localized: "Use the minutes you already bought."), "clock")
+        case .premium: ("Online Minutes", String(localized: "Unused minutes still work through Google via Scowld."), "clock")
         }
     }
 

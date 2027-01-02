@@ -34,7 +34,7 @@ final class LiveConversation {
 
     /// What the status line calls the connection: Scowld Premium or the provider.
     var connectionName: String {
-        mode == .ownKey ? provider.shortName : NSLocalizedString("Scowld Premium", comment: "Product name")
+        mode == .ownKey ? provider.shortName : (mode == .premium ? String(localized: "Online Minutes") : "Scowld Premium")
     }
 
     var isActive: Bool { phase != .idle }
@@ -119,7 +119,7 @@ final class LiveConversation {
             credential = userID
         case .onDevice:
             guard LocalFriendSetup.shared.ready else {
-                showError(NSLocalizedString("Finish setting up Scowld Premium in Settings.", comment: "Premium needs its download"))
+                showError(String.localizedStringWithFormat(String(localized: "Finish setting up %@"), CharacterPack.resolveCharacterName()))
                 return
             }
             wire = provider.wire
@@ -291,7 +291,7 @@ final class LiveConversation {
             saveTurn()
         case .premiumOutOfMinutes:
             ranOutOfMinutes = true
-            end(error: NSLocalizedString("You're out of Premium minutes.", comment: "Premium minutes ran out"))
+            end(error: NSLocalizedString("No online minutes left.", comment: "Premium minutes ran out"))
         case .premiumUnavailable:
             end(error: NSLocalizedString("Scowld Premium is unavailable right now. Try again soon.", comment: "Premium unavailable"))
         case .error(let message):

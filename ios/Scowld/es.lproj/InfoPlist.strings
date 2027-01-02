@@ -1,0 +1,2 @@
+"NSMicrophoneUsageDescription" = "Scowld escucha cuando hablas. Con tu clave o minutos en línea, el audio va al proveedor. Premium procesa la voz de forma privada.";
+"NSSpeechRecognitionUsageDescription" = "El modo manos libres escucha el nombre de tu compañera para iniciar una conversación. Ese audio es privado.";

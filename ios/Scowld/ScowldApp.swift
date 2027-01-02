@@ -315,8 +315,8 @@ struct AboutView: View {
                             systemImage: "cube.fill"
                         )
                         linkRow(
-                            title: NSLocalizedString("Open-source software", comment: "Credits row"),
-                            subtitle: NSLocalizedString("What Scowld Premium is built with", comment: "Credits row"),
+                            title: NSLocalizedString("Credits", comment: "Credits row"),
+                            subtitle: "Scowld Premium",
                             systemImage: "shippingbox.fill",
                             url: URL(string: "https://github.com/apoorvdarshan/scowld#credits")!
                         )

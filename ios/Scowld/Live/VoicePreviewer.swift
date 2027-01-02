@@ -151,7 +151,7 @@ final class VoicePreviewer {
                 session = nil
             }
         case .premiumOutOfMinutes:
-            fail(NSLocalizedString("You're out of Premium minutes.", comment: "Premium minutes ran out"))
+            fail(NSLocalizedString("No online minutes left.", comment: "Premium minutes ran out"))
         case .premiumUnavailable:
             fail(NSLocalizedString("Scowld Premium is unavailable right now. Try again soon.", comment: "Premium unavailable"))
         case .error(let message):

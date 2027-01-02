@@ -94,14 +94,13 @@ meanwhile. A cache saved on `main` is visible to every run.
   companion on screen is told and in which order,
   barge-in on OpenAI and Gemini, camera frames per provider and none while the
   camera is off or with xAI, provider failures, idle and connection timeouts,
-  audio interruptions; with Scowld Premium, `LiveConversationTests` cover
+  audio interruptions; with Online Minutes, `LiveConversationTests` cover
   connecting through `wss://scowld.xyz/api/live` with the `X-Scowld-User`
   header, no connection without an account ID, and the out-of-minutes and
   unavailable notices), Scowld Premium in the app (`PremiumTests`, against a
   fake store: balance decoding, prices, store purchases including cancelled,
   pending and failed ones, restore, which connection new users start with while
-  key holders keep their key, and the plan and minute pack catalog matching
-  Scowld's server), the Keychain wrapper, the App Store update check, the
+  key holders keep their key, and earlier plan access, Lifetime renewal warnings, language safety phrases and hearing packs), the Keychain wrapper, the App Store update check, the
   native side of the companion (`CompanionTests`: the page and every model are in
   the app, nothing else is served, the page can't reach the network or lead
   anywhere else, and spoken words can't break out of their string), and export
@@ -118,9 +117,9 @@ meanwhile. A cache saved on `main` is visible to every run.
   toggle remembered), new users being offered Scowld Premium (the hint, and the
   mic opens the plans) and switching to their own key, the missing-key hint that
   opens Settings and goes away once a key is saved, the Premium settings and the
-  minute packs screen, home tips, the character name changing the wake phrase,
+  setup screen, home tips, the character name changing the wake phrase,
   saving a live provider, model, voice and key (with no separate speech-to-text
-  or text-to-speech settings), the note that Grok Voice can't see the camera,
+  or text-to-speech settings), camera availability only with a compatible own-key provider,
   the captions preference, creating/renaming/switching/deleting chats and
   reading a saved transcript, and the About screen.
 - UI tests never reach the App Store or Scowld's server, so no prices load in
@@ -172,7 +171,7 @@ and an app relaunch timed out. The unit and companion tests cover it instead.
 
 For screenshots, a Debug simulator build also accepts `--preview-tab
 chat|chats|settings|about|paywall|setup`, which opens that tab (or the Premium
-plans or minute packs screen) at launch with the companion loaded and without
+plans or setup screen) at launch with the companion loaded and without
 prompting for microphone or speech-recognition permission.
 
 Not covered: how the companion looks (film it with `npm run film` in

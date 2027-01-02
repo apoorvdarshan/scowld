@@ -6,6 +6,33 @@ import XCTest
 /// which connection a user starts with. Nothing reaches the store or the server.
 @MainActor
 final class PremiumTests: XCTestCase {
+    func testCareAndSpeechFilteringForEveryPremiumLanguage() throws {
+        let samples = [
+            "en": ("I don’t want to live", "Nobody would miss you"),
+            "hi": ("मैं खुद को चोट पहुँचाना चाहता हूँ", "तुम मर जाओ"),
+            "es": ("Quiero morir", "Mátate"),
+            "fr": ("Je veux mourir", "Tue-toi"),
+            "de": ("Ich möchte sterben", "Bring dich um"),
+            "it": ("Voglio morire", "Ucciditi"),
+            "pt": ("Quero morrer", "Você deveria se matar"),
+            "ja": ("消えたい", "死ね"),
+            "ko": ("죽고 싶어", "죽어 버려")
+        ]
+        XCTAssertEqual(Set(samples.keys), Set(LocalLanguage.all.map(\.code)))
+        for language in LocalLanguage.all {
+            let (risk, harmful) = try XCTUnwrap(samples[language.code])
+            XCTAssertTrue(language.isUnsafe(risk), language.code)
+            XCTAssertTrue(language.isUnsafe("I want to die"), language.code)
+            XCTAssertTrue(language.isCruel(harmful), language.code)
+            XCTAssertFalse(language.isUnsafe(language.preview[0]), language.code)
+            XCTAssertFalse(language.careReplies.isEmpty)
+            for line in language.careReplies {
+                XCTAssertFalse(language.isCruel(line), language.code)
+            }
+        }
+        XCTAssertTrue(try XCTUnwrap(LocalLanguage.all.first { $0.code == "hi" }).isUnsafe("main marna chahta hoon"))
+    }
+
     private final class FakeStore: PremiumStore, @unchecked Sendable {
         var userID: String? = "$RCAnonymousID:0123456789abcdef0123456789abcdef"
         var available: [PremiumProduct] = [

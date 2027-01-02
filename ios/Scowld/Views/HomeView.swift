@@ -305,14 +305,14 @@ struct HomeView: View {
             return nil
         case .premium:
             guard !premium.canTalkOnline, LocalFriendSetup.supported else { return nil }
-            return (NSLocalizedString("You're out of online minutes. Talk without limits instead.", comment: "Online minutes ran out"), premium.isSubscribed ? .setup : .paywall)
+            return (NSLocalizedString("No online minutes left.", comment: "Online minutes ran out"), premium.isSubscribed ? .setup : .paywall)
         case .onDevice:
             let setup = PremiumSetup.shared
             if premium.isSubscribed {
                 if setup.isReady { return nil }
                 if setup.isWorking {
                     let percent = setup.fraction.formatted(.percent.precision(.fractionLength(0)))
-                    return (String.localizedStringWithFormat(NSLocalizedString("Getting %1$@ ready… %2$@", comment: "Name, percent"), name, percent), .setup)
+                    return (String.localizedStringWithFormat(NSLocalizedString("Finish setting up %@", comment: "Name"), name) + " · " + percent, .setup)
                 }
                 return (String.localizedStringWithFormat(NSLocalizedString("Finish setting up %@", comment: "Premium needs its download"), name), .setup)
             }

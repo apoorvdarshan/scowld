@@ -1,0 +1,2 @@
+"NSMicrophoneUsageDescription" = "Scowld는 대화 중에 음성을 듣습니다. 본인 키나 온라인 통화 시간 사용 시 제공업체에 음성을 보냅니다. Premium은 음성을 비공개로 처리합니다.";
+"NSSpeechRecognitionUsageDescription" = "핸즈프리 모드는 대화 상대의 이름을 듣고 대화를 시작합니다. 이 음성은 비공개입니다.";

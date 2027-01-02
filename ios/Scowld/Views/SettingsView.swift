@@ -214,9 +214,9 @@ struct SettingsView: View {
 
     private var connectionFooter: LocalizedStringKey {
         switch liveMode {
-        case .onDevice: "\(namingThisDevice(String(localized: "What you say stays on this iPhone.")))"
+        case .onDevice: "Premium processes speech privately."
         case .ownKey: "Scowld streams your voice to the provider you choose and plays the reply back. Your API key stays in the iOS Keychain and is sent only to that provider."
-        case .premium: "Online minutes relay your conversation to Google Gemini Live with Scowld's own key. Nothing is stored on the way. They're no longer sold, but yours still work."
+        case .premium: "Unused minutes still work through Google via Scowld."
         }
     }
 
@@ -306,7 +306,7 @@ struct SettingsView: View {
                     .background(.white.opacity(0.08), in: Circle())
                 VStack(alignment: .leading, spacing: 3) {
                     Text(premiumPlanTitle).font(.body.weight(.medium))
-                    Text(premium.hasLifetime ? LocalizedStringKey("Unlimited talking, yours to keep") : LocalizedStringKey("Unlimited talking"))
+                    Text("Unlimited talking")
                         .font(.caption).foregroundStyle(.secondary)
                 }
                 .accessibilityElement(children: .combine)
@@ -314,19 +314,19 @@ struct SettingsView: View {
             }
             LocalFriendRows { openPremium(.setup) }
             if premium.isUnlockedForTesting {
-                settingsActionRow(title: "Test version: lock Premium again", systemImage: "lock.fill") {
+                settingsActionRow(title: "TEST · Scowld Premium · 🔒", systemImage: "lock.fill") {
                     premium.unlockForTesting(false)
                 }
             }
             if premium.paysTwice {
                 settingsInfoRow(
-                    title: NSLocalizedString("You have Lifetime. Cancel your subscription below so you don't pay for both.", comment: "Lifetime with a running subscription"),
+                    title: NSLocalizedString("Lifetime doesn't cancel a subscription. Cancel it separately to avoid paying twice.", comment: "Lifetime with a running subscription"),
                     systemImage: "exclamationmark.triangle.fill", color: .orange
                 )
             }
             if !premium.hasLifetime {
                 settingsActionRow(
-                    title: NSLocalizedString("Get Lifetime", comment: "Settings row"),
+                    title: NSLocalizedString("Buy Lifetime", comment: "Settings row"),
                     subtitle: NSLocalizedString("Pay once, no subscription", comment: "Lifetime detail"),
                     systemImage: "sparkles",
                     tint: .scowldBlue
@@ -347,7 +347,7 @@ struct SettingsView: View {
         } else {
             settingsActionRow(
                 title: NSLocalizedString("See Premium Plans", comment: "Settings row"),
-                subtitle: NSLocalizedString("Talk as long as you like", comment: "Settings row subtitle"),
+                subtitle: NSLocalizedString("Unlimited talking", comment: "Settings row subtitle"),
                 systemImage: "sparkles",
                 tint: .scowldBlue
             ) {
@@ -369,7 +369,7 @@ struct SettingsView: View {
     private var premiumPlanTitle: String {
         switch premium.activePlan {
         case .yearly: NSLocalizedString("Yearly plan", comment: "Premium plan name")
-        case .monthly: NSLocalizedString("Monthly plan", comment: "Premium plan name")
+        case .monthly: NSLocalizedString("Monthly", comment: "Premium plan name")
         case .lifetime: NSLocalizedString("Lifetime", comment: "Premium plan name")
         case nil: NSLocalizedString("Scowld Premium", comment: "Product name")
         }
@@ -458,7 +458,7 @@ struct SettingsView: View {
         .buttonStyle(.plain)
         .disabled(!canPlay)
         .accessibilityLabel(isBusy ? "Stop voice preview" : "Play voice preview")
-        .accessibilityHint("Plays a short line in this voice using a few seconds of your Premium minutes.")
+        .accessibilityHint("Voice previews use online minutes.")
         .accessibilityIdentifier("settings.premium.voicePreview")
     }
 

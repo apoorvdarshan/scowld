@@ -141,7 +141,7 @@ final class LiveConversationTests: XCTestCase {
         h.conversation.start()
         XCTAssertEqual(h.conversation.phase, .connecting)
         XCTAssertEqual(h.conversation.provider, .gemini)
-        XCTAssertEqual(h.conversation.connectionName, "Scowld Premium")
+        XCTAssertEqual(h.conversation.connectionName, "Online Minutes")
 
         let socket = try XCTUnwrap(h.sockets.last)
         XCTAssertEqual(socket.request.url?.absoluteString, "wss://scowld.xyz/api/live")
@@ -172,7 +172,7 @@ final class LiveConversationTests: XCTestCase {
         socket.deliver(["scowld": ["event": "out_of_minutes"]])
         await waitUntil { h.conversation.phase == .idle }
         XCTAssertTrue(h.conversation.ranOutOfMinutes)
-        XCTAssertEqual(h.conversation.errorMessage, "You're out of Premium minutes.")
+        XCTAssertEqual(h.conversation.errorMessage, "No online minutes left.")
         XCTAssertTrue(socket.isClosed)
 
         // The next conversation starts fresh.

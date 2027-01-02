@@ -84,7 +84,7 @@ enum HostedServiceConfig {
         deviceLanguageCode().flatMap { code in ScowldLanguageLibrary.options(for: provider).contains { $0.code == code } ? code : nil }
     }
 
-    private static func deviceLanguageCode() -> String? {
+    static func deviceLanguageCode() -> String? {
         guard let preferred = Locale.preferredLanguages.first else { return nil }
         let normalized = preferred.replacingOccurrences(of: "_", with: "-").lowercased()
         if normalized.hasPrefix("zh-hant") || normalized.hasPrefix("zh-tw") || normalized.hasPrefix("zh-hk") {

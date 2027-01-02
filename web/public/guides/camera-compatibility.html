@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Which Scowld voice models can see the camera? | Scowld</title>
-<meta name="description" content="Making a camera permission change cannot give an audio-only model vision. Check the connection and model first.">
+<title>Which Scowld connections support the camera? | Scowld</title>
+<meta name="description" content="Check your connection before granting camera access. Only compatible own-key models accept pictures.">
 <meta name="author" content="Apoorv Darshan">
 <meta name="robots" content="index, follow">
-<meta name="revised" content="2026-12-26">
+<meta name="revised" content="2027-01-02">
 <link rel="canonical" href="https://www.scowld.xyz/guides/camera-compatibility">
 <meta name="theme-color" content="#eef3fb">
 <link rel="icon" href="/favicon.ico" sizes="any">
@@ -20,19 +20,19 @@
 <meta property="og:site_name" content="Scowld">
 <meta property="og:locale" content="en_US">
 <meta property="og:url" content="https://www.scowld.xyz/guides/camera-compatibility">
-<meta property="og:title" content="Which Scowld voice models can see the camera?">
-<meta property="og:description" content="Making a camera permission change cannot give an audio-only model vision. Check the connection and model first.">
+<meta property="og:title" content="Which Scowld connections support the camera?">
+<meta property="og:description" content="Check your connection before granting camera access. Only compatible own-key models accept pictures.">
 <meta property="og:image" content="https://www.scowld.xyz/og-image-scowld.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="Scowld AI voice companion">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:creator" content="@apoorvdarshan">
-<meta name="twitter:title" content="Which Scowld voice models can see the camera?">
-<meta name="twitter:description" content="Making a camera permission change cannot give an audio-only model vision. Check the connection and model first.">
+<meta name="twitter:title" content="Which Scowld connections support the camera?">
+<meta name="twitter:description" content="Check your connection before granting camera access. Only compatible own-key models accept pictures.">
 <meta name="twitter:image" content="https://www.scowld.xyz/og-image-scowld.jpg">
 <meta name="twitter:image:alt" content="Scowld AI voice companion for iOS">
-<script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "name": "Which Scowld voice models can see the camera?", "description": "Making a camera permission change cannot give an audio-only model vision. Check the connection and model first.", "url": "https://www.scowld.xyz/guides/camera-compatibility", "dateModified":"2026-12-26"}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "name": "Which Scowld connections support the camera?", "description": "Check your connection before granting camera access. Only compatible own-key models accept pictures.", "url": "https://www.scowld.xyz/guides/camera-compatibility", "dateModified":"2027-01-02"}</script>
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to content</a>
@@ -48,16 +48,15 @@
 <main id="main">
 <div class="page-head">
 <p class="crumb"><a href="/guides">Voice guides</a></p>
-<h1>Which Scowld voice models can see the camera?</h1>
-<p class="dateline">Making a camera permission change cannot give an audio-only model vision. Check the connection and model first.</p>
+<h1>Which Scowld connections support the camera?</h1>
+<p class="dateline">Check your connection before granting camera access. Only compatible own-key models accept pictures.</p>
 </div>
 <article class="prose">
-<h2>Choose a connection with vision</h2>
-<p>Premium and Gemini Live send a still about every two seconds while the eye is on. Qwen Realtime also sends periodic frames. OpenAI Realtime sends the latest frame with each spoken turn: hold the object in view while asking about it.</p>
-<h2>When the eye is disabled</h2>
-<p>GPT-Live, Nova Sonic, Meta, ElevenLabs, Grok and local LFM3 are audio-only in Scowld. To show an object, switch to a compatible connection in Settings → Live Voice, return to Chat and turn the eye on. Scowld does not save the frames to Photos.</p>
-<p>See also: <a href="/blog/ai-companion-that-can-see">How camera frames work</a>.</p>
-<p>Applies to Scowld 2.2. Older versions may show different options.</p>
+<h2>Turn on the camera</h2>
+<p>Camera is off by default. In Settings → Live Voice, choose Own API Key and a compatible Gemini Live, Qwen Realtime or OpenAI Realtime model, then enable Show things on camera. Premium and Online Minutes are audio only.</p>
+<h2>What gets sent?</h2>
+<p>Gemini and Qwen receive a still about every two seconds. OpenAI Realtime gets the latest frame with each turn. Scowld does not save images. Your provider handles frames under its own terms. Turn the switch off in Settings to stop sharing. GPT-Live, Nova Sonic, Meta, ElevenLabs and xAI are audio only.</p>
+<p>See also: <a href="/guides/voice-privacy">Where do voice, camera frames and keys go?</a>.</p>
 </article>
 </main>
 <footer class="site-footer">
