@@ -1,3 +1,4 @@
+import FluidAudio
 import XCTest
 @testable import Scowld
 
@@ -93,10 +94,20 @@ final class PremiumTests: XCTestCase {
         XCTAssertEqual(BetterHearing.pick("Thank you for watching this video", over: "Hm"), "Hm")
     }
 
-    func testBetterHearingCoversEveryLanguageButHindi() {
-        XCTAssertEqual(LocalLanguage.all.filter { !BetterHearing.supports($0) }.map(\.code), ["hi"])
-        XCTAssertEqual(Double(BetterHearingFiles.bytes) / 1_000_000, PremiumSetup.Part.hearing.megabytes, accuracy: 1)
-        XCTAssertFalse(PremiumSetup.shared.missing(smarter: false).contains(.hearing))
+    func testHindiIsHeardByItsOwnModel() throws {
+        let hindi = try XCTUnwrap(LocalLanguage.all.first { $0.code == "hi" })
+        XCTAssertEqual(LocalLanguage.all.filter { HearingPack($0) == .hindi }.map(\.code), ["hi"])
+        for language in LocalLanguage.all where language.code != "hi" {
+            XCTAssertNotNil(CohereAsrConfig.Language(rawValue: language.code), language.name)
+        }
+        XCTAssertEqual(Double(HearingPack.world.bytes) / 1_000_000, PremiumSetup.Part.hearing.megabytes, accuracy: 1)
+        XCTAssertEqual(Double(HearingPack.hindi.bytes) / 1_000_000, PremiumSetup.Part.hindiHearing.megabytes, accuracy: 1)
+        XCTAssertEqual(HearingPack.hindi.remote("hindi.mlmodelc/weights/weight.bin").lastPathComponent, "hindi.mlmodelc.weights.weight.bin")
+        // Apple writes Hindi in Latin letters, so the better text is much shorter.
+        XCTAssertEqual(BetterHearing.pick("आज मौसम अच्छा है", over: "aaj mausam achchha hai", in: hindi), "आज मौसम अच्छा है")
+        if #available(iOS 26.0, *) {
+            XCTAssertEqual(HindiHearing.text([256, 1, 1, 256, 2, 3, 256, 3], pieces: [1: "▁क", 2: "म", 3: "ल"]), "कमलल")
+        }
     }
 
     func testEarlierPlansGetPremiumAndKeepTheirMinutes() async {

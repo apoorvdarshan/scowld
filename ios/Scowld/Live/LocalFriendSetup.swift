@@ -228,7 +228,9 @@ import UIKit
     static let shared = PremiumSetup()
 
     enum Part: CaseIterable {
-        case voice, language, smarter, hearing
+        case voice, language, smarter, hearing, hindiHearing
+
+        static func hearing(in language: LocalLanguage) -> Part { HearingPack(language) == .hindi ? .hindiHearing : .hearing }
 
         var megabytes: Double {
             switch self {
@@ -236,6 +238,7 @@ import UIKit
             case .language: 211
             case .smarter: 2_482
             case .hearing: 455
+            case .hindiHearing: 125
             }
         }
     }
@@ -258,7 +261,8 @@ import UIKit
             case .voice: !LocalFriendSetup.shared.ready
             case .language: !language.hasVoice
             case .smarter: Self.canBeSmarter && (smarter || language.chosen.needsGemma) && !GemmaSetup.shared.installed
-            case .hearing: hearing && !BetterHearingSetup.shared.installed
+            case .hearing, .hindiHearing:
+                hearing && $0 == .hearing(in: language.chosen) && !BetterHearingSetup.of(HearingPack(language.chosen)).installed
             }
         }
     }
@@ -281,7 +285,8 @@ import UIKit
         case .voice: LocalFriendSetup.shared.fraction
         case .language: LocalLanguageSetup.shared.fraction
         case .smarter: GemmaSetup.shared.fraction
-        case .hearing: BetterHearingSetup.shared.fraction
+        case .hearing: BetterHearingSetup.world.fraction
+        case .hindiHearing: BetterHearingSetup.hindi.fraction
         case nil: 0
         }
     }
@@ -306,9 +311,10 @@ import UIKit
                 case .smarter:
                     await GemmaSetup.shared.start()?.value
                     error = GemmaSetup.shared.error
-                case .hearing:
-                    await BetterHearingSetup.shared.start()?.value
-                    error = BetterHearingSetup.shared.error
+                case .hearing, .hindiHearing:
+                    let hearing = part == .hindiHearing ? BetterHearingSetup.hindi : .world
+                    await hearing.start()?.value
+                    error = hearing.error
                 }
                 if error != nil || Task.isCancelled || missing(smarter: smarter, hearing: hearing).contains(part) { break }
             }
@@ -321,11 +327,13 @@ import UIKit
 
     /// Only the big downloads can be stopped; the others are over quickly.
     var canCancel: Bool {
-        (current == .smarter && !GemmaSetup.shared.isPreparing) || (current == .hearing && !BetterHearingSetup.shared.isPreparing)
+        (current == .smarter && !GemmaSetup.shared.isPreparing) || (current == .hearing && !BetterHearingSetup.world.isPreparing)
+            || (current == .hindiHearing && !BetterHearingSetup.hindi.isPreparing)
     }
     func cancel() {
         GemmaSetup.shared.cancel()
-        BetterHearingSetup.shared.cancel()
+        BetterHearingSetup.world.cancel()
+        BetterHearingSetup.hindi.cancel()
     }
 
     /// What's on this device now, each part with its own way out.
@@ -335,7 +343,8 @@ import UIKit
             case .voice: LocalFriendSetup.shared.ready
             case .language: LocalLanguageSetup.shared.isInstalled
             case .smarter: GemmaSetup.shared.installed
-            case .hearing: BetterHearingSetup.shared.installed
+            case .hearing: BetterHearingSetup.world.installed
+            case .hindiHearing: BetterHearingSetup.hindi.installed
             }
         }
     }
@@ -346,7 +355,8 @@ import UIKit
         case .voice: return remove()
         case .language: LocalLanguageSetup.shared.remove()
         case .smarter: GemmaSetup.shared.remove()
-        case .hearing: BetterHearingSetup.shared.remove()
+        case .hearing: BetterHearingSetup.world.remove()
+        case .hindiHearing: BetterHearingSetup.hindi.remove()
         }
         NotificationCenter.default.post(name: .scowldSettingsChanged, object: nil)
     }
@@ -354,7 +364,8 @@ import UIKit
     func remove() {
         guard task == nil else { return }
         GemmaSetup.shared.remove()
-        BetterHearingSetup.shared.remove()
+        BetterHearingSetup.world.remove()
+        BetterHearingSetup.hindi.remove()
         LocalLanguageSetup.shared.remove()
         LocalFriendSetup.shared.remove()
         NotificationCenter.default.post(name: .scowldSettingsChanged, object: nil)

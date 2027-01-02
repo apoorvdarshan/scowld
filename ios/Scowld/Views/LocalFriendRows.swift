@@ -15,7 +15,7 @@ struct LocalFriendRows: View {
             if setup.isReady {
                 languageRow
                 if PremiumSetup.canBeSmarter { smarterRow }
-                if BetterHearing.supports(languages.chosen) { hearingRow }
+                hearingRow
                 if setup.isWorking {
                     PremiumProgress()
                 } else {
@@ -47,9 +47,10 @@ struct LocalFriendRows: View {
     }
 
     private var hearingRow: some View {
-        let hearing = BetterHearingSetup.shared
+        let hearing = BetterHearingSetup.of(HearingPack(languages.chosen))
+        let part = PremiumSetup.Part.hearing(in: languages.chosen)
         return Toggle(isOn: Binding(
-            get: { hearing.installed ? hearing.isOn : setup.current == .hearing },
+            get: { hearing.installed ? hearing.isOn : setup.current == part },
             set: { isOn in
                 if isOn, !hearing.installed { setup.start(hearing: true) } else { hearing.turn(on: isOn) }
             }
@@ -58,7 +59,7 @@ struct LocalFriendRows: View {
                 Text("Better hearing")
                 Text(hearing.installed
                     ? "Understands your words more accurately."
-                    : "Understands your words more accurately. Downloads \(PremiumSetup.size([.hearing])).")
+                    : "Understands your words more accurately. Downloads \(PremiumSetup.size([part])).")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
@@ -123,6 +124,7 @@ struct LocalFriendRows: View {
         case .language: "Other languages"
         case .smarter: "Smarter replies"
         case .hearing: "Better hearing"
+        case .hindiHearing: "Better hearing in Hindi"
         }
     }
 
@@ -131,7 +133,7 @@ struct LocalFriendRows: View {
         case .voice: "This frees up storage. To talk again, you download everything once more."
         case .language: "\(CharacterPack.resolveCharacterName()) goes back to English. You can download it again at any time."
         case .smarter where languages.chosen.needsGemma: "\(CharacterPack.resolveCharacterName()) needs this to speak \(String(localized: String.LocalizationValue(languages.chosen.name))) and speaks English until you download it again."
-        case .smarter, .hearing: "You can download it again at any time."
+        case .smarter, .hearing, .hindiHearing: "You can download it again at any time."
         }
     }
 

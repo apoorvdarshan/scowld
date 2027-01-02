@@ -190,7 +190,7 @@ actor LocalFriend {
                     return await GemmaEngine.shared.releaseSoon()
                 }
             }
-            if BetterHearing.isOn, BetterHearing.supports(language) {
+            if HearingPack(language).isOn {
                 // Not worth waiting for: until it's ready, Apple's recognizer is enough.
                 Task { await loadBetterHearing() }
             }
@@ -227,7 +227,7 @@ actor LocalFriend {
     private func loadBetterHearing() async {
         let started = ContinuousClock.now
         do {
-            try await BetterHearingEngine.shared.prepare()
+            try await BetterHearingEngine.shared.prepare(HearingPack(language))
             LocalFriendTiming.note("better hearing loaded in \(started.duration(to: .now))")
             hearsBetter = !stopped
         } catch {
@@ -294,7 +294,7 @@ actor LocalFriend {
             }
         }
         // Trimmed now and then, since every trim moves all of it.
-        let most = Int((BetterHearingEngine.longestSeconds + 1) * Self.sampleRate)
+        let most = Int((HearingPack(language).longestSeconds + 1) * Self.sampleRate)
         if recent.count > most + Int(5 * Self.sampleRate) { recent.removeFirst(recent.count - most) }
     }
 
@@ -303,7 +303,7 @@ actor LocalFriend {
         guard let first = pieces.first?.range.start else { return nil }
         let start = max(answeredThrough.seconds, first.seconds - 0.5, 0)
         let count = Int(samplesHeard) - Int(start * Self.sampleRate)
-        guard count > 0, count <= recent.count, Double(count) <= BetterHearingEngine.longestSeconds * Self.sampleRate else { return nil }
+        guard count > 0, count <= recent.count, Double(count) <= HearingPack(language).longestSeconds * Self.sampleRate else { return nil }
         return Array(recent.suffix(count))
     }
 
@@ -400,7 +400,7 @@ actor LocalFriend {
         var better: String?
         if let again, !live.isEmpty {
             better = await Self.text(of: again.text, within: .milliseconds(1_200))
-            said = BetterHearing.pick(better, over: live)
+            said = BetterHearing.pick(better, over: live, in: language)
         }
         isClosingTurn = false
         guard !stopped, !said.isEmpty else { return }

@@ -1,3 +1,4 @@
+import CoreML
 import CryptoKit
 import FluidAudio
 import Foundation
@@ -5,23 +6,19 @@ import Observation
 import UIKit
 import os
 
-// "Better hearing": Cohere Transcribe 2.0 Nano (Apache-2.0) listens to each finished
-// sentence again. Apple's recognizer still hears live and decides when a turn is over.
+// "Better hearing" listens to each finished sentence again: Cohere Transcribe 2.0 Nano
+// (Apache-2.0), or AI4Bharat's IndicConformer (MIT) for Hindi, which Cohere doesn't know.
+// Apple's recognizer still hears live and decides when a turn is over.
 
 nonisolated enum BetterHearing {
-    static let defaultsKey = "local_better_hearing"
-
-    /// It doesn't know Hindi.
-    static func supports(_ language: LocalLanguage) -> Bool { CohereAsrConfig.Language(rawValue: language.code) != nil }
-
-    static var isOn: Bool { UserDefaults.standard.bool(forKey: defaultsKey) && BetterHearingFiles.installed }
-
     /// The second opinion, unless it's so much shorter or longer that it must have missed
     /// or made up something.
-    static func pick(_ better: String?, over live: String) -> String {
+    static func pick(_ better: String?, over live: String, in language: LocalLanguage = LocalLanguage.all[0]) -> String {
         let better = better?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         let letters = { (text: String) in Double(text.count { $0.isLetter || $0.isNumber }) }
-        guard letters(better) > 0, (0.6...1.7).contains(letters(better) / max(1, letters(live))) else { return live }
+        // Apple writes Hindi in Latin letters, which takes about twice as many.
+        let likely = language.code == "hi" ? 0.3...1.7 : 0.6...1.7
+        guard letters(better) > 0, likely.contains(letters(better) / max(1, letters(live))) else { return live }
         return better
     }
 }
@@ -30,39 +27,48 @@ nonisolated enum BetterHearing {
 @available(iOS 26.0, macOS 26.0, *)
 actor BetterHearingEngine {
     static let shared = BetterHearingEngine()
-    /// The model takes 35 seconds at most.
-    static let longestSeconds = 34.0
+
+    private enum Model {
+        case world(CoherePipeline.LoadedModels)
+        case hindi(HindiHearing)
+    }
 
     private let pipeline = CoherePipeline()
-    private var models: CoherePipeline.LoadedModels?
-    private var loading: Task<CoherePipeline.LoadedModels, Error>?
+    private var model: (pack: HearingPack, model: Model)?
     private var release: Task<Void, Never>?
 
-    func prepare() async throws {
+    func prepare(_ pack: HearingPack) async throws {
         release?.cancel()
-        if models != nil { return }
-        if let loading { return models = try await loading.value }
+        if model?.pack == pack { return }
+        model = nil
         #if os(iOS)
         let free = os_proc_available_memory()
-        guard free == 0 || free > 700_000_000 else {
+        guard free == 0 || free > pack.memory else {
             throw LiveSocketError.closed("There isn't enough free memory for better hearing. Close Scowld completely, open it and try again.")
         }
         #endif
-        let task = Task {
-            let folder = BetterHearingFiles.directory
-            return try await CoherePipeline.loadModels(
+        let folder = pack.directory
+        switch pack {
+        case .world:
+            model = (pack, .world(try await CoherePipeline.loadModels(
                 encoderDir: folder, decoderDir: folder, vocabDir: folder, model: .transcribe2Nano, wordTimestamps: false
-            )
+            )))
+        case .hindi:
+            model = (pack, .hindi(try await HindiHearing(folder: folder)))
         }
-        loading = task
-        defer { loading = nil }
-        models = try await task.value
     }
 
     /// `nil` until it's loaded, and when it can't make out any words.
     func transcribe(_ audio: [Float], language: LocalLanguage) async -> String? {
-        guard let models, !Task.isCancelled, let language = CohereAsrConfig.Language(rawValue: language.code) else { return nil }
-        let text = try? await pipeline.transcribe(audio: audio, models: models, language: language, transcriptMode: .clean).text
+        guard let model, model.pack == HearingPack(language), !Task.isCancelled else { return nil }
+        let text: String?
+        switch model.model {
+        case .world(let models):
+            guard let language = CohereAsrConfig.Language(rawValue: language.code) else { return nil }
+            text = try? await pipeline.transcribe(audio: audio, models: models, language: language, transcriptMode: .clean).text
+        case .hindi(let hindi):
+            text = try? hindi.transcribe(audio)
+        }
         return text?.isEmpty == false ? text : nil
     }
 
@@ -70,38 +76,98 @@ actor BetterHearingEngine {
         release?.cancel()
         release = Task {
             try? await Task.sleep(for: .seconds(120))
-            if !Task.isCancelled { models = nil }
+            if !Task.isCancelled { model = nil }
         }
     }
 
     func releaseNow() {
         release?.cancel()
-        models = nil
+        model = nil
+    }
+}
+
+/// IndicConformer's Hindi model: sound in, one piece of a word (or nothing) out for every 40 ms.
+@available(iOS 26.0, macOS 26.0, *)
+nonisolated final class HindiHearing {
+    private static let bands = 80
+    private static let frames = 2_000
+    private static let blank = 256
+
+    private let model: MLModel
+    private let pieces: [Int: Substring]
+    private let spectrogram = CohereMelSpectrogram(config: .init(nMels: bands))
+
+    init(folder: URL) async throws {
+        let configuration = MLModelConfiguration()
+        configuration.computeUnits = .cpuAndNeuralEngine
+        model = try await MLModel.load(contentsOf: folder.appending(path: "hindi.mlmodelc"), configuration: configuration)
+        let lines = try String(contentsOf: folder.appending(path: "vocab.txt"), encoding: .utf8).split(separator: "\n")
+        pieces = Dictionary(uniqueKeysWithValues: lines.compactMap { line in
+            let parts = line.split(separator: " ")
+            return parts.count == 2 ? Int(parts[1]).map { ($0, parts[0]) } : nil
+        })
+    }
+
+    func transcribe(_ audio: [Float]) throws -> String {
+        let sound = spectrogram.compute(audio: audio)
+        let count = min(sound.validFrames, Self.frames)
+        let input = try MLMultiArray(shape: [1, Self.bands as NSNumber, Self.frames as NSNumber], dataType: .float32)
+        input.withUnsafeMutableBufferPointer(ofType: Float.self) { buffer, _ in
+            buffer.update(repeating: 0)
+            for band in 0..<Self.bands {
+                for frame in 0..<count { buffer[band * Self.frames + frame] = sound.mel[band][frame] }
+            }
+        }
+        let length = try MLMultiArray(shape: [1], dataType: .int32)
+        length[0] = count as NSNumber
+        let output = try model.prediction(from: MLDictionaryFeatureProvider(dictionary: ["mel": input, "length": length]))
+        guard let tokens = output.featureValue(for: "tokens")?.multiArrayValue else { return "" }
+        return Self.text((0..<min(tokens.count, (count + 3) / 4)).map { tokens[$0].intValue }, pieces: pieces)
+    }
+
+    /// The same piece twice in a row is one long sound, unless a blank is between them.
+    static func text(_ tokens: [Int], pieces: [Int: Substring]) -> String {
+        var last = blank
+        var text = ""
+        for token in tokens {
+            if token != last, token != blank { text += pieces[token] ?? "" }
+            last = token
+        }
+        return text.replacingOccurrences(of: "▁", with: " ").trimmingCharacters(in: .whitespaces)
     }
 }
 
 /// Downloads it when it's asked for, and loads it once so this device's version of it is
 /// ready before the first conversation.
 @MainActor @Observable final class BetterHearingSetup {
-    static let shared = BetterHearingSetup()
+    static let world = BetterHearingSetup(.world)
+    static let hindi = BetterHearingSetup(.hindi)
+    static func of(_ pack: HearingPack) -> BetterHearingSetup { pack == .hindi ? hindi : world }
 
-    private(set) var installed = BetterHearingFiles.installed
-    private(set) var isOn = BetterHearing.isOn
+    private let pack: HearingPack
+    private(set) var installed: Bool
+    private(set) var isOn: Bool
     private(set) var fraction = 0.0
     private(set) var isPreparing = false
     private(set) var task: Task<Void, Never>?
     private(set) var error: String?
 
+    private init(_ pack: HearingPack) {
+        self.pack = pack
+        installed = pack.installed
+        isOn = pack.isOn
+    }
+
     func turn(on: Bool) {
-        UserDefaults.standard.set(on, forKey: BetterHearing.defaultsKey)
-        isOn = BetterHearing.isOn
+        UserDefaults.standard.set(on, forKey: pack.defaultsKey)
+        isOn = pack.isOn
         NotificationCenter.default.post(name: .scowldSettingsChanged, object: nil)
     }
 
     @discardableResult func start() -> Task<Void, Never>? {
         guard task == nil, !installed, #available(iOS 26.0, *) else { return task }
         let free = (try? URL.applicationSupportDirectory.resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey]).volumeAvailableCapacityForImportantUsage) ?? .max
-        guard free > BetterHearingFiles.bytes * 2 + 500_000_000 else {
+        guard free > pack.bytes * 2 + 500_000_000 else {
             error = "Free up about 1.5 GB of storage first."
             return nil
         }
@@ -109,19 +175,19 @@ actor BetterHearingEngine {
         fraction = 0
         task = Task {
             do {
-                try await BetterHearingFiles.download { fraction in
+                try await pack.download { fraction in
                     Task { @MainActor in
                         if abs(fraction - self.fraction) >= 0.01 || fraction == 1 { self.fraction = fraction }
                     }
                 }
                 isPreparing = true
-                try await BetterHearingEngine.shared.prepare()
+                try await BetterHearingEngine.shared.prepare(pack)
                 await BetterHearingEngine.shared.releaseSoon()
                 installed = true
                 turn(on: true)
             } catch {
                 if !Task.isCancelled { self.error = error.localizedDescription }
-                installed = BetterHearingFiles.installed
+                installed = pack.installed
             }
             isPreparing = false
             task = nil
@@ -135,20 +201,25 @@ actor BetterHearingEngine {
         guard task == nil, #available(iOS 26.0, *) else { return }
         installed = false
         turn(on: false)
+        let folder = pack.directory
         Task {
             await BetterHearingEngine.shared.releaseNow()
-            try? FileManager.default.removeItem(at: BetterHearingFiles.directory)
+            try? FileManager.default.removeItem(at: folder)
         }
     }
 }
 
 // MARK: - Files
 
-/// The model's files, pinned to one version and checked before they're used.
-nonisolated enum BetterHearingFiles {
-    static let directory = URL.applicationSupportDirectory.appending(path: "LocalVoiceModels/Hearing")
-    private static let remote = URL(string: "https://huggingface.co/FluidInference/cohere-transcribe-2.0-nano-coreml/resolve/e7abe35295a4d6e7cea3d8c81655f7223f10b31f/q8")!
-    static let files: [(path: String, bytes: Int64, hash: String)] = [
+/// The files of one model, pinned to one version and checked before they're used.
+nonisolated enum HearingPack: Sendable {
+    case world, hindi
+
+    init(_ language: LocalLanguage) { self = language.code == "hi" ? .hindi : .world }
+
+    typealias File = (path: String, bytes: Int64, hash: String)
+
+    private static let worldFiles: [File] = [
         ("cohere_cross_kv.mlmodelc/analytics/coremldata.bin", 243, "d0a57fa09e967b8dc6cf4c7eee3f18573851e5fad59f88ec8d9342c87e544393"),
         ("cohere_cross_kv.mlmodelc/coremldata.bin", 708, "31d91870cebca71a254aaac74d610a9bfb5255a69e35314b0c4acaf1979fdf56"),
         ("cohere_cross_kv.mlmodelc/metadata.json", 4_245, "1a6b24a3e0a9061e104950c7cb67f4aba648f8318973b8477b7ed9abc6392bff"),
@@ -166,16 +237,43 @@ nonisolated enum BetterHearingFiles {
         ("cohere_encoder_v3.mlmodelc/weights/weight.bin", 359_977_728, "6c7432dab450c7ada136c3b7efaceaac68cbddfba32c0cf664b07e79c8229475"),
         ("vocab.json", 322_131, "43439bf10b6818ed8df748a119abd0c8bd8d4d783baf5fa470d3a16903311076"),
     ]
-    static let bytes = files.reduce(0) { $0 + $1.bytes }
+    /// Converted from https://huggingface.co/ai4bharat/indicconformer_stt_hi_hybrid_ctc_rnnt_large
+    private static let hindiFiles: [File] = [
+        ("hindi.mlmodelc/analytics/coremldata.bin", 243, "4162080d07b58a6cdf33015174e49e0562b4575e766b3074e2ce25d18533563d"),
+        ("hindi.mlmodelc/coremldata.bin", 390, "a39fc3bd74aae611c5a7307e8895869e5954f0dbe3b17716fb55989b08b73835"),
+        ("hindi.mlmodelc/metadata.json", 2_663, "edd131769c5c0601021d835dbf43e42a8a7a5cb3813a1acebb6e238455b9672d"),
+        ("hindi.mlmodelc/model.mil", 679_348, "ce23c7fbfcead577d25bb646b0d4ae106b1b0e70c4864dc81fd10902fe0a7159"),
+        ("hindi.mlmodelc/weights/weight.bin", 124_389_698, "b6970c8351f2a4d64d89f59a0a661e2563497de3a5cb2dfd85f9516511cc2c8e"),
+        ("vocab.txt", 2_700, "152e58dc9469feb8f74fb006245616ad7cd91b3f7a5ace72ec53f970db10c981"),
+    ]
 
-    static var installed: Bool { files.allSatisfy { isHere($0.path, $0.bytes) } }
+    var files: [File] { self == .hindi ? Self.hindiFiles : Self.worldFiles }
+    var bytes: Int64 { files.reduce(0) { $0 + $1.bytes } }
+    var directory: URL { .applicationSupportDirectory.appending(path: "LocalVoiceModels/\(self == .hindi ? "HearingHindi" : "Hearing")") }
+    var defaultsKey: String { self == .hindi ? "local_better_hearing_hi" : "local_better_hearing" }
+    var isOn: Bool { UserDefaults.standard.bool(forKey: defaultsKey) && installed }
+    var installed: Bool { files.allSatisfy { isHere($0.path, $0.bytes) } }
+    /// What has to be free to load it.
+    var memory: Int { self == .hindi ? 400_000_000 : 700_000_000 }
+    /// The longest turn it takes, a little under the model's own limit.
+    var longestSeconds: Double { self == .hindi ? 19.5 : 34 }
 
-    private static func isHere(_ path: String, _ bytes: Int64) -> Bool {
+    func remote(_ path: String) -> URL {
+        switch self {
+        case .world:
+            URL(string: "https://huggingface.co/FluidInference/cohere-transcribe-2.0-nano-coreml/resolve/e7abe35295a4d6e7cea3d8c81655f7223f10b31f/q8/\(path)")!
+        case .hindi:
+            // A release holds no folders.
+            URL(string: "https://github.com/apoorvdarshan/scowld/releases/download/hindi-hearing-1/\(path.replacingOccurrences(of: "/", with: "."))")!
+        }
+    }
+
+    private func isHere(_ path: String, _ bytes: Int64) -> Bool {
         (try? URL(filePath: directory.appending(path: path).path).resourceValues(forKeys: [.fileSizeKey]).fileSize) == Int(bytes)
     }
 
     /// Files that are already there are kept, so a download that was cut off goes on.
-    static func download(progress: @escaping @Sendable (Double) -> Void) async throws {
+    func download(progress: @escaping @Sendable (Double) -> Void) async throws {
         let manager = FileManager.default
         var folder = directory
         try manager.createDirectory(at: folder, withIntermediateDirectories: true)
@@ -185,6 +283,7 @@ nonisolated enum BetterHearingFiles {
         let staged = folder.appending(path: "downloading")
         let resume = folder.appending(path: "resume")
         defer { for url in [staged, resume] { try? manager.removeItem(at: url) } }
+        let bytes = bytes
         var done: Int64 = 0
         for file in files {
             try Task.checkCancellation()
@@ -193,7 +292,7 @@ nonisolated enum BetterHearingFiles {
                 let before = done
                 try await FileDownload(destination: staged, resumeFile: resume) {
                     progress(min(1, Double(before + $0) / Double(bytes)))
-                }.run(remote.appending(path: file.path), resuming: nil)
+                }.run(remote(file.path), resuming: nil)
                 guard try FileDigest.sha256(of: staged) == file.hash else { throw URLError(.cannotDecodeContentData) }
                 let target = folder.appending(path: file.path)
                 try manager.createDirectory(at: target.deletingLastPathComponent(), withIntermediateDirectories: true)
