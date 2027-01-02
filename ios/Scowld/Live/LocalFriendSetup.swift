@@ -159,6 +159,8 @@ import UIKit
 
     private(set) var chosen = LocalLanguage.chosen
     private(set) var hasVoice = LocalLanguage.chosen.hasVoice
+    /// Any language besides English; they share one voice file.
+    private(set) var isInstalled = LocalLanguage.all.contains { !$0.isEnglish && $0.hasVoice }
     private(set) var isWorking = false
     private(set) var fraction = 0.0
     private(set) var error: String?
@@ -173,6 +175,7 @@ import UIKit
     private func update() {
         chosen = LocalLanguage.chosen
         hasVoice = chosen.hasVoice
+        isInstalled = LocalLanguage.all.contains { !$0.isEnglish && $0.hasVoice }
         GemmaSetup.shared.refresh()
         NotificationCenter.default.post(name: .scowldSettingsChanged, object: nil)
     }
@@ -225,13 +228,14 @@ import UIKit
     static let shared = PremiumSetup()
 
     enum Part: CaseIterable {
-        case voice, language, smarter
+        case voice, language, smarter, hearing
 
         var megabytes: Double {
             switch self {
             case .voice: 175
             case .language: 211
             case .smarter: 2_482
+            case .hearing: 455
             }
         }
     }
@@ -247,13 +251,14 @@ import UIKit
     static var canBeSmarter: Bool { LocalBrain.offered.contains(.gemma) }
 
     /// What's still missing.
-    func missing(smarter: Bool) -> [Part] {
+    func missing(smarter: Bool, hearing: Bool = false) -> [Part] {
         let language = LocalLanguageSetup.shared
         return Part.allCases.filter {
             switch $0 {
             case .voice: !LocalFriendSetup.shared.ready
             case .language: !language.hasVoice
             case .smarter: Self.canBeSmarter && (smarter || language.chosen.needsGemma) && !GemmaSetup.shared.installed
+            case .hearing: hearing && !BetterHearingSetup.shared.installed
             }
         }
     }
@@ -276,13 +281,14 @@ import UIKit
         case .voice: LocalFriendSetup.shared.fraction
         case .language: LocalLanguageSetup.shared.fraction
         case .smarter: GemmaSetup.shared.fraction
+        case .hearing: BetterHearingSetup.shared.fraction
         case nil: 0
         }
     }
 
-    func start(smarter: Bool) {
+    func start(smarter: Bool = false, hearing: Bool = false) {
         guard task == nil else { return }
-        parts = missing(smarter: smarter)
+        parts = missing(smarter: smarter, hearing: hearing)
         error = nil
         guard let first = parts.first else { return }
         current = first
@@ -300,8 +306,11 @@ import UIKit
                 case .smarter:
                     await GemmaSetup.shared.start()?.value
                     error = GemmaSetup.shared.error
+                case .hearing:
+                    await BetterHearingSetup.shared.start()?.value
+                    error = BetterHearingSetup.shared.error
                 }
-                if error != nil || Task.isCancelled || missing(smarter: smarter).contains(part) { break }
+                if error != nil || Task.isCancelled || missing(smarter: smarter, hearing: hearing).contains(part) { break }
             }
             UIApplication.shared.isIdleTimerDisabled = false
             current = nil
@@ -310,13 +319,42 @@ import UIKit
         }
     }
 
-    /// Only the big download can be stopped; the others are over quickly.
-    var canCancel: Bool { current == .smarter && !GemmaSetup.shared.isPreparing }
-    func cancel() { GemmaSetup.shared.cancel() }
+    /// Only the big downloads can be stopped; the others are over quickly.
+    var canCancel: Bool {
+        (current == .smarter && !GemmaSetup.shared.isPreparing) || (current == .hearing && !BetterHearingSetup.shared.isPreparing)
+    }
+    func cancel() {
+        GemmaSetup.shared.cancel()
+        BetterHearingSetup.shared.cancel()
+    }
+
+    /// What's on this device now, each part with its own way out.
+    var installed: [Part] {
+        Part.allCases.filter {
+            switch $0 {
+            case .voice: LocalFriendSetup.shared.ready
+            case .language: LocalLanguageSetup.shared.isInstalled
+            case .smarter: GemmaSetup.shared.installed
+            case .hearing: BetterHearingSetup.shared.installed
+            }
+        }
+    }
+
+    func remove(_ part: Part) {
+        guard task == nil else { return }
+        switch part {
+        case .voice: return remove()
+        case .language: LocalLanguageSetup.shared.remove()
+        case .smarter: GemmaSetup.shared.remove()
+        case .hearing: BetterHearingSetup.shared.remove()
+        }
+        NotificationCenter.default.post(name: .scowldSettingsChanged, object: nil)
+    }
 
     func remove() {
         guard task == nil else { return }
         GemmaSetup.shared.remove()
+        BetterHearingSetup.shared.remove()
         LocalLanguageSetup.shared.remove()
         LocalFriendSetup.shared.remove()
         NotificationCenter.default.post(name: .scowldSettingsChanged, object: nil)

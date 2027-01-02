@@ -5,7 +5,8 @@ struct LocalFriendRows: View {
     var openSetup: () -> Void = {}
     @State private var voice = LocalFriendCast.voice(for: CharacterPack.selected.id, in: .chosen)
     @State private var previewer = LocalVoicePreviewer()
-    @State private var confirmsRemoval = false
+    @State private var removing: PremiumSetup.Part?
+    @State private var removesAll = false
     private var setup: PremiumSetup { .shared }
     private var languages: LocalLanguageSetup { .shared }
 
@@ -14,23 +15,14 @@ struct LocalFriendRows: View {
             if setup.isReady {
                 languageRow
                 if PremiumSetup.canBeSmarter { smarterRow }
+                if BetterHearing.supports(languages.chosen) { hearingRow }
                 if setup.isWorking {
                     PremiumProgress()
                 } else {
                     downloadRow
                 }
                 if languages.hasVoice { voices }
-                Button("Remove downloads", role: .destructive) { confirmsRemoval = true }
-                    .font(.subheadline)
-                    .disabled(setup.isWorking)
-                    .confirmationDialog("Remove downloads?", isPresented: $confirmsRemoval, titleVisibility: .visible) {
-                        Button("Remove downloads", role: .destructive) {
-                            previewer.stop()
-                            setup.remove()
-                        }
-                    } message: {
-                        Text("This frees up storage. To talk again, you download everything once more.")
-                    }
+                storage
             } else {
                 Button(action: openSetup) {
                     Label(
@@ -52,6 +44,95 @@ struct LocalFriendRows: View {
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
         .onDisappear { previewer.stop() }
+    }
+
+    private var hearingRow: some View {
+        let hearing = BetterHearingSetup.shared
+        return Toggle(isOn: Binding(
+            get: { hearing.installed ? hearing.isOn : setup.current == .hearing },
+            set: { isOn in
+                if isOn, !hearing.installed { setup.start(hearing: true) } else { hearing.turn(on: isOn) }
+            }
+        )) {
+            VStack(alignment: .leading, spacing: 3) {
+                Text("Better hearing")
+                Text(hearing.installed
+                    ? "Understands your words more accurately."
+                    : "Understands your words more accurately. Downloads \(PremiumSetup.size([.hearing])).")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .tint(.scowldBlue)
+        .disabled(setup.isWorking)
+        .accessibilityIdentifier("settings.premium.hearing")
+    }
+
+    // MARK: Storage
+
+    private var storage: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            HStack {
+                Text("Storage").font(.headline)
+                Spacer()
+                Text(verbatim: PremiumSetup.size(setup.installed)).foregroundStyle(.secondary)
+            }
+            ForEach(setup.installed.filter { $0 != .voice }, id: \.self) { part in
+                HStack {
+                    Text(label(part))
+                    Spacer(minLength: 8)
+                    Text(verbatim: PremiumSetup.size([part])).font(.subheadline).foregroundStyle(.secondary)
+                    Button {
+                        removing = part
+                        removesAll = false
+                    } label: {
+                        Image(systemName: "trash").foregroundStyle(.red).frame(width: 44, height: 44).contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Delete \(Text(label(part)))")
+                    .accessibilityIdentifier("settings.premium.delete.\(part)")
+                }
+            }
+            Button("Delete all downloads", role: .destructive) {
+                removing = .voice
+                removesAll = true
+            }
+            .font(.subheadline)
+            .frame(minHeight: 44)
+            .accessibilityIdentifier("settings.premium.delete.all")
+        }
+        .disabled(setup.isWorking)
+        .confirmationDialog(
+            removesAll ? "Delete all downloads?" : "Delete this download?",
+            isPresented: Binding(get: { removing != nil }, set: { if !$0 { removing = nil } }),
+            titleVisibility: .visible, presenting: removing
+        ) { part in
+            Button("Delete (\(PremiumSetup.size(removesAll ? setup.installed : [part])))", role: .destructive) {
+                previewer.stop()
+                if removesAll { setup.remove() } else { setup.remove(part) }
+                voice = LocalFriendCast.voice(for: CharacterPack.selected.id, in: languages.chosen)
+            }
+        } message: { part in
+            Text(warning(part))
+        }
+    }
+
+    private func label(_ part: PremiumSetup.Part) -> LocalizedStringKey {
+        switch part {
+        case .voice: "Voice"
+        case .language: "Other languages"
+        case .smarter: "Smarter replies"
+        case .hearing: "Better hearing"
+        }
+    }
+
+    private func warning(_ part: PremiumSetup.Part) -> LocalizedStringKey {
+        switch part {
+        case .voice: "This frees up storage. To talk again, you download everything once more."
+        case .language: "\(CharacterPack.resolveCharacterName()) goes back to English. You can download it again at any time."
+        case .smarter where languages.chosen.needsGemma: "\(CharacterPack.resolveCharacterName()) needs this to speak \(String(localized: String.LocalizationValue(languages.chosen.name))) and speaks English until you download it again."
+        case .smarter, .hearing: "You can download it again at any time."
+        }
     }
 
     private var languageRow: some View {

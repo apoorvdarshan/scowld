@@ -233,7 +233,15 @@ nonisolated enum GemmaFile {
             try? files.removeItem(at: staged)
             try await download().run(remote, resuming: nil)
         }
-        let handle = try FileHandle(forReadingFrom: staged)
+        guard try FileDigest.sha256(of: staged) == hash else { throw URLError(.cannotDecodeContentData) }
+        try? files.removeItem(at: url)
+        try files.moveItem(at: staged, to: url)
+    }
+}
+
+nonisolated enum FileDigest {
+    static func sha256(of url: URL) throws -> String {
+        let handle = try FileHandle(forReadingFrom: url)
         defer { try? handle.close() }
         var digest = SHA256()
         var isAtEnd = false
@@ -246,13 +254,11 @@ nonisolated enum GemmaFile {
                 digest.update(data: data)
             }
         }
-        guard digest.finalize().map({ String(format: "%02x", $0) }).joined() == hash else { throw URLError(.cannotDecodeContentData) }
-        try? files.removeItem(at: url)
-        try files.moveItem(at: staged, to: url)
+        return digest.finalize().map { String(format: "%02x", $0) }.joined()
     }
 }
 
-nonisolated private final class FileDownload: NSObject, URLSessionDownloadDelegate, @unchecked Sendable {
+nonisolated final class FileDownload: NSObject, URLSessionDownloadDelegate, @unchecked Sendable {
     private let destination: URL
     private let resumeFile: URL
     private let progress: @Sendable (Int64) -> Void

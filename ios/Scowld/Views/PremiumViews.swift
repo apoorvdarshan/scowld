@@ -427,6 +427,7 @@ struct PremiumSetupView: View {
         case .voice: "\(name)'s voice"
         case .language: "Learning \(String(localized: String.LocalizationValue(languages.chosen.name)))"
         case .smarter: "Smarter replies"
+        case .hearing: "Better hearing"
         }
     }
 

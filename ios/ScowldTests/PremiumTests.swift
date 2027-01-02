@@ -85,6 +85,20 @@ final class PremiumTests: XCTestCase {
         XCTAssertFalse(model.paysTwice)
     }
 
+    func testBetterHearingOnlyReplacesWhatItPlausiblyHeard() {
+        XCTAssertEqual(BetterHearing.pick("I met Ciel today.", over: "I met seal today"), "I met Ciel today.")
+        XCTAssertEqual(BetterHearing.pick(nil, over: "Hello there"), "Hello there")
+        XCTAssertEqual(BetterHearing.pick(" ...", over: "Hello there"), "Hello there")
+        XCTAssertEqual(BetterHearing.pick("Hello", over: "Hello, can you tell me a story"), "Hello, can you tell me a story")
+        XCTAssertEqual(BetterHearing.pick("Thank you for watching this video", over: "Hm"), "Hm")
+    }
+
+    func testBetterHearingCoversEveryLanguageButHindi() {
+        XCTAssertEqual(LocalLanguage.all.filter { !BetterHearing.supports($0) }.map(\.code), ["hi"])
+        XCTAssertEqual(Double(BetterHearingFiles.bytes) / 1_000_000, PremiumSetup.Part.hearing.megabytes, accuracy: 1)
+        XCTAssertFalse(PremiumSetup.shared.missing(smarter: false).contains(.hearing))
+    }
+
     func testEarlierPlansGetPremiumAndKeepTheirMinutes() async {
         for productID in ["com.apoorvdarshan.Scowld.premium.yearly", "com.apoorvdarshan.Scowld.premium.weekly"] {
             cleanDefaults()

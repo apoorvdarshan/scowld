@@ -131,6 +131,13 @@ actor LocalFriend {
     private var userIsTalking = false
     private var isClosingTurn = false
 
+    // Better hearing
+    private var hearsBetter = false
+    /// The latest sound, ending at `samplesHeard`.
+    private var recent: [Float] = []
+    /// A second opinion asked for in a pause, so it's there when the turn turns out to be over.
+    private var guess: (loudUntil: Int64, text: Task<String?, Never>)?
+
     // Thinking and speaking
     private var lines: [Line] = []
     /// What the user said before a reply that never made a sound.
@@ -183,6 +190,10 @@ actor LocalFriend {
                     return await GemmaEngine.shared.releaseSoon()
                 }
             }
+            if BetterHearing.isOn, BetterHearing.supports(language) {
+                // Not worth waiting for: until it's ready, Apple's recognizer is enough.
+                Task { await loadBetterHearing() }
+            }
             let transcriber = SpeechTranscriber(
                 locale: await language.locale(), transcriptionOptions: [],
                 reportingOptions: [.volatileResults, .fastResults], attributeOptions: []
@@ -213,8 +224,27 @@ actor LocalFriend {
         }
     }
 
+    private func loadBetterHearing() async {
+        let started = ContinuousClock.now
+        do {
+            try await BetterHearingEngine.shared.prepare()
+            LocalFriendTiming.note("better hearing loaded in \(started.duration(to: .now))")
+            hearsBetter = !stopped
+        } catch {
+            LocalFriendTiming.note("no better hearing: \(String(describing: error).prefix(160))")
+        }
+        if stopped { await BetterHearingEngine.shared.releaseSoon() }
+    }
+
     func stop() async {
         stopped = true
+        guess?.text.cancel()
+        guess = nil
+        recent = []
+        if hearsBetter {
+            hearsBetter = false
+            await BetterHearingEngine.shared.releaseSoon()
+        }
         replyTask?.cancel()
         resultsTask?.cancel()
         microphone?.finish()
@@ -250,7 +280,61 @@ actor LocalFriend {
         samplesHeard += Int64(count)
         if loudness > 0.01 { lastLoud = samplesHeard }
         microphone.yield(AnalyzerInput(buffer: buffer))
+        if hearsBetter {
+            remember(pcm)
+            listenAgainInPause()
+        }
         closeTurnIfDone()
+    }
+
+    private func remember(_ pcm: Data) {
+        pcm.withUnsafeBytes { bytes in
+            for i in 0..<(pcm.count / 2) {
+                recent.append(Float(bytes.loadUnaligned(fromByteOffset: i * 2, as: Int16.self)) / 32_768)
+            }
+        }
+        // Trimmed now and then, since every trim moves all of it.
+        let most = Int((BetterHearingEngine.longestSeconds + 1) * Self.sampleRate)
+        if recent.count > most + Int(5 * Self.sampleRate) { recent.removeFirst(recent.count - most) }
+    }
+
+    /// The sound of this turn, from a little before its first word. `nil` when it's too long.
+    private func turnAudio() -> [Float]? {
+        guard let first = pieces.first?.range.start else { return nil }
+        let start = max(answeredThrough.seconds, first.seconds - 0.5, 0)
+        let count = Int(samplesHeard) - Int(start * Self.sampleRate)
+        guard count > 0, count <= recent.count, Double(count) <= BetterHearingEngine.longestSeconds * Self.sampleRate else { return nil }
+        return Array(recent.suffix(count))
+    }
+
+    private func listenAgainInPause() {
+        guard userIsTalking, !isClosingTurn, guess?.loudUntil != lastLoud,
+              Double(samplesHeard - lastLoud) >= 0.3 * Self.sampleRate else { return }
+        listenAgain()
+    }
+
+    private func listenAgain() {
+        guess?.text.cancel()
+        guess = nil
+        guard let audio = turnAudio() else { return }
+        let language = language
+        guess = (lastLoud, Task { await BetterHearingEngine.shared.transcribe(audio, language: language) })
+    }
+
+    /// Never holds up the reply for long.
+    private static func text(of task: Task<String?, Never>, within limit: Duration) async -> String? {
+        let first = AsyncStream<String?>.makeStream()
+        let answer = Task { first.continuation.yield(await task.value) }
+        let timer = Task {
+            try? await Task.sleep(for: limit)
+            first.continuation.yield(nil)
+        }
+        defer {
+            answer.cancel()
+            timer.cancel()
+        }
+        for await text in first.stream { return text }
+        return nil
     }
 
     private var heardSoFar: String {
@@ -302,16 +386,28 @@ actor LocalFriend {
         let started = ContinuousClock.now
         let end = CMTime(value: samplesHeard, timescale: CMTimeScale(Self.sampleRate))
         let waited = Double(samplesHeard - speechEnd) / Self.sampleRate
+        if hearsBetter, guess?.loudUntil != speechEnd { listenAgain() }
+        let again = hearsBetter ? guess : nil
+        guess = nil
         try? await analyzer?.finalize(through: end)
         // The last words arrive on the results stream a moment after finalize returns.
         for _ in 0..<15 where pieces.contains(where: { !$0.isFinal }) { try? await Task.sleep(for: .milliseconds(20)) }
-        let said = heardSoFar
+        let live = heardSoFar
         pieces.removeAll()
         answeredThrough = end
         userIsTalking = false
+        var said = live
+        var better: String?
+        if let again, !live.isEmpty {
+            better = await Self.text(of: again.text, within: .milliseconds(1_200))
+            said = BetterHearing.pick(better, over: live)
+        }
         isClosingTurn = false
         guard !stopped, !said.isEmpty else { return }
-        reply(to: said, timing: LocalFriendTiming(turnEnd: started, pause: waited, transcribed: ContinuousClock.now))
+        // They went on meanwhile: answer both parts together.
+        guard !userIsTalking else { return unanswered += said + " " }
+        let timing = LocalFriendTiming(turnEnd: started, pause: waited, transcribed: ContinuousClock.now, heardAgain: again.map { _ in better != nil })
+        reply(to: said, alsoHeard: live, timing: timing)
     }
 
     private func buffer(from pcm: Data) -> AVAudioPCMBuffer? {
@@ -386,7 +482,7 @@ actor LocalFriend {
         prepared = nil
     }
 
-    private func reply(to words: String, timing: LocalFriendTiming) {
+    private func reply(to words: String, alsoHeard live: String, timing: LocalFriendTiming) {
         let said = unanswered + words
         unanswered = ""
         replyNumber += 1
@@ -394,7 +490,7 @@ actor LocalFriend {
         // A small model can't be trusted with this: one agreed that nobody would notice.
         // So these words are fixed, and the model is told to be careful from then on.
         var fixed: String?
-        if language.isUnsafe(said) {
+        if language.isUnsafe(said) || language.isUnsafe(live) {
             fixed = language.careReplies[careCount % language.careReplies.count]
             careCount += 1
         }
@@ -596,6 +692,8 @@ nonisolated struct LocalFriendTiming: Sendable {
     /// Silence that had to pass before the turn counted as over.
     let pause: Double
     let transcribed: ContinuousClock.Instant
+    /// Whether better hearing answered in time; `nil` when it's off.
+    var heardAgain: Bool?
     var firstWord: ContinuousClock.Instant?
     var firstSound: ContinuousClock.Instant?
     var written: ContinuousClock.Instant?
@@ -608,7 +706,7 @@ nonisolated struct LocalFriendTiming: Sendable {
         let ms = { (instant: ContinuousClock.Instant?) -> Int in
             instant.map { Int((turnEnd.duration(to: $0) / .milliseconds(1)).rounded()) } ?? -1
         }
-        Self.note("\(LocalBrain.selected.rawValue) | pause \(Int(pause * 1000)) | heard +\(ms(transcribed)) | first word +\(ms(firstWord)) | first sound +\(ms(firstSound)) | written +\(ms(written)) | spoken +\(ms(lastSound)) for \(Int(audioSeconds * 1000)) of audio")
+        Self.note("\(LocalBrain.selected.rawValue) | pause \(Int(pause * 1000)) | heard +\(ms(transcribed))\(heardAgain.map { $0 ? " twice" : " once" } ?? "") | first word +\(ms(firstWord)) | first sound +\(ms(firstSound)) | written +\(ms(written)) | spoken +\(ms(lastSound)) for \(Int(audioSeconds * 1000)) of audio")
     }
 
     static func note(_ line: String) {
